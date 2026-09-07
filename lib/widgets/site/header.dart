@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+
+import '../../app/locaja_app.dart';
+import '../../theme/app_theme.dart';
+
+class SiteHeader extends StatelessWidget {
+  const SiteHeader({
+    super.key,
+    required this.currentPage,
+    required this.onNavigate,
+    required this.onOpenMenu,
+  });
+
+  final AppPage currentPage;
+  final ValueChanged<AppPage> onNavigate;
+  final VoidCallback onOpenMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      child: SafeArea(
+        bottom: false,
+        child: Container(
+          height: 100,
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1180),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 900;
+                    return Row(
+                      children: [
+                        _Logo(onTap: () => onNavigate(AppPage.home)),
+                        const Spacer(),
+                        if (compact)
+                          IconButton(
+                            tooltip: 'Abrir menu',
+                            onPressed: onOpenMenu,
+                            icon: const Icon(Icons.menu),
+                          )
+                        else ...[
+                          _NavButton(
+                            label: 'Inicio',
+                            page: AppPage.home,
+                            currentPage: currentPage,
+                            onNavigate: onNavigate,
+                          ),
+                          _NavButton(
+                            label: 'Motos',
+                            page: AppPage.motos,
+                            currentPage: currentPage,
+                            onNavigate: onNavigate,
+                          ),
+                          _NavButton(
+                            label: 'Simulacao',
+                            page: AppPage.simulacao,
+                            currentPage: currentPage,
+                            onNavigate: onNavigate,
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton.icon(
+                            onPressed: () => onNavigate(AppPage.entrar),
+                            icon: const Icon(Icons.person_outline, size: 18),
+                            label: const Text('Entrar'),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: () => onNavigate(AppPage.motos),
+                            child: const Text('Alugar agora'),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MobileMenu extends StatelessWidget {
+  const MobileMenu({
+    super.key,
+    required this.currentPage,
+    required this.onNavigate,
+  });
+
+  final AppPage currentPage;
+  final ValueChanged<AppPage> onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: _Logo(onTap: () => onNavigate(AppPage.home)),
+            ),
+            const Divider(height: 1),
+            _MenuTile(
+              icon: Icons.home_outlined,
+              label: 'Inicio',
+              selected: currentPage == AppPage.home,
+              onTap: () => onNavigate(AppPage.home),
+            ),
+            _MenuTile(
+              icon: Icons.two_wheeler,
+              label: 'Motos',
+              selected: currentPage == AppPage.motos,
+              onTap: () => onNavigate(AppPage.motos),
+            ),
+            _MenuTile(
+              icon: Icons.calculate_outlined,
+              label: 'Simulacao',
+              selected: currentPage == AppPage.simulacao,
+              onTap: () => onNavigate(AppPage.simulacao),
+            ),
+            _MenuTile(
+              icon: Icons.person_outline,
+              label: 'Entrar',
+              selected: currentPage == AppPage.entrar,
+              onTap: () => onNavigate(AppPage.entrar),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Logo extends StatelessWidget {
+  const _Logo({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Image.asset(
+          'assets/images/locaja-logo.png',
+          width: 112,
+          height: 84,
+          fit: BoxFit.contain,
+          semanticLabel: 'Loca Já - início',
+        ),
+      ),
+    );
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  const _NavButton({
+    required this.label,
+    required this.page,
+    required this.currentPage,
+    required this.onNavigate,
+  });
+
+  final String label;
+  final AppPage page;
+  final AppPage currentPage;
+  final ValueChanged<AppPage> onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = page == currentPage;
+    return TextButton(
+      onPressed: () => onNavigate(page),
+      style: TextButton.styleFrom(
+        foregroundColor: selected ? AppColors.primary : AppColors.muted,
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0),
+      ),
+    );
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      selected: selected,
+      selectedColor: AppColors.primary,
+      title: Text(label),
+      onTap: onTap,
+    );
+  }
+}
