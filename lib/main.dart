@@ -16,3 +16,4 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const locajaApp();
 }
+/// tem que colocar acentos em algumas palavras///
