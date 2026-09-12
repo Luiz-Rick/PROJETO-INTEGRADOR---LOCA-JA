@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 class AppColors {
   const AppColors._();
 
-  static const primary = Color(0xFFA54F18);
-  static const primaryDark = Color(0xFF304B38);
-  static const primarySoft = Color(0xFFF5EBDD);
-  static const ink = Color(0xFF30372F);
-  static const muted = Color(0xFF716B5D);
-  static const border = Color(0xFFE2D9CA);
-  static const surface = Color(0xFFFAF7F0);
-  static const accent = Color(0xFFB96324);
+  static const primary = Color(0xFF006B3F);
+  static const primaryDark = Color(0xFF003D29);
+  static const primarySoft = Color(0xFFE8F4EE);
+  static const ink = Color(0xFF1F2F28);
+  static const muted = Color(0xFF647169);
+  static const border = Color(0xFFD7E3DC);
+  static const surface = Color(0xFFF5F8F6);
+  static const accent = Color(0xFFFFC400);
 }
 
 ThemeData buildAppTheme() {
@@ -39,8 +39,8 @@ ThemeData buildAppTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.accent,
+        foregroundColor: AppColors.primaryDark,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),

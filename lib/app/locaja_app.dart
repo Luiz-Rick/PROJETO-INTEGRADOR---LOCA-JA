@@ -5,7 +5,7 @@ import '../pages/home_page.dart';
 import '../pages/motos_page.dart';
 import '../pages/simulacao_page.dart';
 import '../theme/app_theme.dart';
-import '../widgets/site/Assistente_de_IA.dart';
+//import '../widgets/site/Assistente_de_IA.dart'
 import '../widgets/site/rodapé.dart';
 import '../widgets/site/header.dart';
 
@@ -13,7 +13,6 @@ enum AppPage { home, motos, simulacao, entrar }
 
 class locajaApp extends StatelessWidget {
   const locajaApp({super.key});
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -76,7 +75,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
               ),
             ],
           ),
-          const AssistantPanel(),
+       //   const AssistantPanel(),// ------------------------------
         ],
       ),
     );

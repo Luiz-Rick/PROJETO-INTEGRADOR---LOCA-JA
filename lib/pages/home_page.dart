@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app/locaja_app.dart';
@@ -26,31 +28,115 @@ class HomePage extends StatelessWidget {
   }
 }
 
-class _Hero extends StatelessWidget {
+class _Hero extends StatefulWidget {
   const _Hero({required this.onNavigate});
 
   final ValueChanged<AppPage> onNavigate;
 
   @override
+  State<_Hero> createState() => _HeroState();
+}
+
+class _HeroState extends State<_Hero> {
+  final _controller = PageController();
+  var _currentSlide = 0;
+  Timer? _timer;
+
+  static const _slides = [
+    _HeroSlide(
+      image: 'assets/images/image.jpg',
+      badge: 'Sahara 300 em destaque',
+      title: 'Alugue sua moto e siga sem parar',
+      subtitle:
+          'Frota revisada, seguro e capacete inclusos, retirada rapida e assistencia 24 horas em todo o Brasil.',
+      price: 'Diarias a partir de R\$ 69',
+    ),
+    _HeroSlide(
+      image: 'assets/images/moto-xre300.jpg',
+      badge: 'Aventura',
+      title: 'Potencia para cidade, estrada e trabalho',
+      subtitle:
+          'Escolha modelos trail, urbanos ou scooters com planos flexiveis para o seu ritmo.',
+      price: 'XRE 300 a partir de R\$ 189',
+    ),
+    _HeroSlide(
+      image: 'assets/images/moto-pcx160.jpg',
+      badge: 'Retirada rapida',
+      title: 'Reserve online e saia rodando com facilidade',
+      subtitle:
+          'Informe onde quer retirar, selecione as datas e encontre a moto ideal em poucos cliques.',
+      price: 'Planos diario, semanal e mensal',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_controller.hasClients) return;
+      _goToSlide((_currentSlide + 1) % _slides.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _goToSlide(int index) {
+    _controller.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _previousSlide() {
+    _goToSlide((_currentSlide - 1 + _slides.length) % _slides.length);
+  }
+
+  void _nextSlide() {
+    _goToSlide((_currentSlide + 1) % _slides.length);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 720;
+    final compact = MediaQuery.sizeOf(context).width < 900;
     return SizedBox(
-      height: compact ? 460 : 520,
+      height: compact ? 540 : 560,
       width: double.infinity,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/images/image.jpg', fit: BoxFit.cover),
+          PageView.builder(
+            controller: _controller,
+            itemCount: _slides.length,
+            onPageChanged: (index) => setState(() => _currentSlide = index),
+            itemBuilder: (context, index) {
+              return Image.asset(_slides[index].image, fit: BoxFit.cover);
+            },
+          ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
                 colors: [
-                  Color(0xEE304B38),
-                  Color(0xAA304B38),
-                  Color(0x33304B38),
+                  Color(0xF0003D29),
+                  Color(0xB8006B3F),
+                  Color(0x33003D29),
                 ],
+              ),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [Color(0x8A003D29), Color(0x00003D29)],
               ),
             ),
           ),
@@ -58,77 +144,128 @@ class _Hero extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1180),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 36, 20, 76),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                padding: const EdgeInsets.fromLTRB(20, 34, 20, 84),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final slide = _slides[_currentSlide];
+
+                    return Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Text(
-                            'Diarias a partir de R\$ 69',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 12,
+                        Expanded(
+                          flex: compact ? 1 : 11,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _HeroBadge(label: slide.price),
+                                const SizedBox(height: 16),
+                                Text(
+                                  slide.badge.toUpperCase(),
+                                  style: const TextStyle(
+                                    color: AppColors.accent,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  slide.title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .displaySmall
+                                      ?.copyWith(
+                                        color: Colors.white,
+                                        fontSize: compact ? 34 : 52,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.05,
+                                        letterSpacing: 0,
+                                      ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  slide.subtitle,
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.9,
+                                        ),
+                                        height: 1.45,
+                                      ),
+                                ),
+                                const SizedBox(height: 24),
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  children: [
+                                    ElevatedButton.icon(
+                                      onPressed: () =>
+                                          widget.onNavigate(AppPage.motos),
+                                      icon: const Icon(Icons.search),
+                                      label: const Text('Buscar motos'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: () =>
+                                          widget.onNavigate(AppPage.simulacao),
+                                      icon: const Icon(
+                                        Icons.calculate_outlined,
+                                      ),
+                                      label: const Text('Simular agora'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        side: const BorderSide(
+                                          color: Colors.white70,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 18),
-                        Text(
-                          'Alugue sua moto e siga sem parar',
-                          style: Theme.of(context).textTheme.displaySmall
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontSize: compact ? 36 : 52,
-                                fontWeight: FontWeight.w900,
-                                height: 1.05,
-                                letterSpacing: 0,
-                              ),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'Frota revisada, seguro e capacete inclusos, retirada rapida e assistencia 24 horas em todo o Brasil.',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.88),
-                                height: 1.45,
-                              ),
-                        ),
-                        const SizedBox(height: 24),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            ElevatedButton.icon(
-                              onPressed: () => onNavigate(AppPage.motos),
-                              icon: const Icon(Icons.search),
-                              label: const Text('Buscar motos'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () => onNavigate(AppPage.simulacao),
-                              icon: const Icon(Icons.calculate_outlined),
-                              label: const Text('Simular agora'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: const BorderSide(color: Colors.white70),
-                              ),
-                            ),
-                          ],
-                        ),
+                        if (!compact) ...[
+                          const Spacer(),
+                          _HeroReserveCard(onNavigate: widget.onNavigate),
+                        ],
                       ],
-                    ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: compact ? 58 : 66,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1180),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      _CarouselIconButton(
+                        icon: Icons.chevron_left,
+                        tooltip: 'Slide anterior',
+                        onPressed: _previousSlide,
+                      ),
+                      const SizedBox(width: 8),
+                      _CarouselIconButton(
+                        icon: Icons.chevron_right,
+                        tooltip: 'Proximo slide',
+                        onPressed: _nextSlide,
+                      ),
+                      const SizedBox(width: 16),
+                      for (var index = 0; index < _slides.length; index++)
+                        _SlideIndicator(
+                          selected: index == _currentSlide,
+                          onTap: () => _goToSlide(index),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -138,6 +275,174 @@ class _Hero extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HeroBadge extends StatelessWidget {
+  const _HeroBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.accent,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: AppColors.primaryDark,
+          fontWeight: FontWeight.w900,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroReserveCard extends StatelessWidget {
+  const _HeroReserveCard({required this.onNavigate});
+
+  final ValueChanged<AppPage> onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 340,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Reserve sua moto',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppColors.primaryDark,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const TextField(
+            decoration: InputDecoration(
+              labelText: 'Local de retirada',
+              prefixIcon: Icon(Icons.location_on_outlined),
+              hintText: 'Cidade ou unidade',
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  decoration: InputDecoration(
+                    labelText: 'Retirada',
+                    prefixIcon: Icon(Icons.event_outlined),
+                  ),
+                ),
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  decoration: InputDecoration(
+                    labelText: 'Devolucao',
+                    prefixIcon: Icon(Icons.event_available_outlined),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () => onNavigate(AppPage.motos),
+            icon: const Icon(Icons.search),
+            label: const Text('Buscar motos'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CarouselIconButton extends StatelessWidget {
+  const _CarouselIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton.filled(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon),
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.primaryDark,
+        fixedSize: const Size(42, 42),
+      ),
+    );
+  }
+}
+
+class _SlideIndicator extends StatelessWidget {
+  const _SlideIndicator({required this.selected, required this.onTap});
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          width: selected ? 30 : 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.accent : Colors.white70,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroSlide {
+  const _HeroSlide({
+    required this.image,
+    required this.badge,
+    required this.title,
+    required this.subtitle,
+    required this.price,
+  });
+
+  final String image;
+  final String badge;
+  final String title;
+  final String subtitle;
+  final String price;
 }
 
 class _SearchPanel extends StatelessWidget {
@@ -169,7 +474,7 @@ class _SearchPanel extends StatelessWidget {
                           decoration: InputDecoration(
                             labelText: 'Local de retirada',
                             prefixIcon: Icon(Icons.location_on_outlined),
-                            hintText: 'Cidade ou unidade LocaG',
+                            hintText: 'Cidade ou unidade LocaJa',
                           ),
                         ),
                       ),

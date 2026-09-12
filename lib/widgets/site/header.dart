@@ -74,6 +74,11 @@ class SiteHeader extends StatelessWidget {
                             onPressed: () => onNavigate(AppPage.motos),
                             child: const Text('Alugar agora'),
                           ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: () => onNavigate(AppPage.entrar),
+                            child: const Text('Alugar o seu veículo?'),
+                          ),
                         ],
                       ],
                     );
@@ -131,6 +136,12 @@ class MobileMenu extends StatelessWidget {
             _MenuTile(
               icon: Icons.person_outline,
               label: 'Entrar',
+              selected: currentPage == AppPage.entrar,
+              onTap: () => onNavigate(AppPage.entrar),
+            ),
+              _MenuTile(
+              icon: Icons.person_outline,
+              label: 'Alugar o seu veículo',
               selected: currentPage == AppPage.entrar,
               onTap: () => onNavigate(AppPage.entrar),
             ),

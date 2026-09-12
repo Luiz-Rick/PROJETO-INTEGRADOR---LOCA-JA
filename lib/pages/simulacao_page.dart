@@ -57,7 +57,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Monte sua locacao em 3 passos e veja o valor estimado. Simulacao sem compromisso.',
+                'Monte sua locaçao em 3 passos e veja o valor estimado. Simulacao sem compromisso.',
                 style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 24),
@@ -539,7 +539,7 @@ class _SummaryCard extends StatelessWidget {
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Simulacao registrada. Em um site real, um consultor entraria em contato.',
+                        '....',
                       ),
                     ),
                   ],

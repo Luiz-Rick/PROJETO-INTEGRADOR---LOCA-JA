@@ -31,43 +31,37 @@ class Footer extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(
-                              Icons.two_wheeler,
-                              color: Colors.white,
-                            ),
+                          Image.asset(
+                            'assets/images/locaja-logo.png',
+                            width: 50,
+                            height: 50,
+                            fit: BoxFit.contain,
                           ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Locajá',  /// aqui precisa ser alterado para a logo da Locaja///
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w900),
+                          const SizedBox(height: 14),
+                          const Text(
+                        'Locaja',     // ALTERAR O TAMANHO DA LETRA E LOGO TEM QUE SER MAIOR
+                        
+                        style: TextStyle(color: Color.fromARGB(255, 253, 68, 0), height: 1.45),
                           ),
                         ],
                       ),
                       const SizedBox(height: 14),
                       const Text(
-                        'Locacao de motos por diaria, semana ou mes. Retirada rapida, seguro incluso e assistencia 24 horas.',
+                        'Locação de motos por diaria, semana ou mês. Retirada rapida, seguro incluso e assistencia 24 horas.',
                         style: TextStyle(color: AppColors.muted, height: 1.45),
                       ),
                     ],
                   ),
                 ),
                 _FooterColumn(
-                  title: 'Navegacao',
+                  title: 'Navegação',
                   items: [
                     _FooterAction(
                       'Nossas motos',
                       () => onNavigate(AppPage.motos),
                     ),
                     _FooterAction(
-                      'Simular contratacao',
+                      'Simular contratação',
                       () => onNavigate(AppPage.simulacao),
                     ),
                     _FooterAction(
