@@ -33,13 +33,13 @@ class Footer extends StatelessWidget {
                         children: [
                           Image.asset(
                             'assets/images/locaja-logo.png',
-                            width: 50,
-                            height: 50,
+                            width:100,
+                            height:100,
                             fit: BoxFit.contain,
                           ),
                           const SizedBox(height: 14),
                           const Text(
-                        'Locaja',     // ALTERAR O TAMANHO DA LETRA E LOGO TEM QUE SER MAIOR
+                        '',     // ALTERAR O TAMANHO DA LETRA E LOGO TEM QUE SER MAIOR
                         
                         style: TextStyle(color: Color.fromARGB(255, 253, 68, 0), height: 1.45),
                           ),

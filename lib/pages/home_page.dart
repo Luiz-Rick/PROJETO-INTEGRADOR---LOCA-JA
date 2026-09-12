@@ -52,15 +52,15 @@ class _HeroState extends State<_Hero> {
       price: 'Diarias a partir de R\$ 69',
     ),
     _HeroSlide(
-      image: 'assets/images/moto-xre300.jpg',
+      image: 'assets/images/Carroceu.jpg',
       badge: 'Aventura',
       title: 'Potencia para cidade, estrada e trabalho',
       subtitle:
-          'Escolha modelos trail, urbanos ou scooters com planos flexiveis para o seu ritmo.',
-      price: 'XRE 300 a partir de R\$ 189',
-    ),
+          'Desempenho e conforto para suas aventuras.',
+      price: 'Honda CG 160 (modelo 2025) R\$ 200',
+    ),  
     _HeroSlide(
-      image: 'assets/images/moto-pcx160.jpg',
+      image: 'assets/images/moto-2.jpg',
       badge: 'Retirada rapida',
       title: 'Reserve online e saia rodando com facilidade',
       subtitle:
