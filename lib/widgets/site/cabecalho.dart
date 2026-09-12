@@ -72,7 +72,7 @@ class SiteHeader extends StatelessWidget {
                           const SizedBox(width: 8),
                           TextButton.icon(
                             onPressed: () => onNavigate(AppPage.entrar),
-                            icon: const Icon(Icons.person_outline, size: 18),
+                            icon: null,
                             label: const Text('Alugar seu veículo?'),
                           ),
                           const SizedBox(width: 8),
