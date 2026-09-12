@@ -5,7 +5,7 @@ import '../pages/home_page.dart';
 import '../pages/motos_page.dart';
 import '../pages/simulacao_page.dart';
 import '../theme/app_theme.dart';
-//import '../widgets/site/Assistente_de_IA.dart'
+import '../widgets/site/Assistente_de_IA.dart';
 import '../widgets/site/rodapé.dart';
 import '../widgets/site/header.dart';
 
@@ -75,7 +75,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
               ),
             ],
           ),
-       //   const AssistantPanel(),// ------------------------------
+       const AssistantPanel(),// Assistente de IA apenas mensgens rapidas, sem respostas longas, sem respostas detalhadas, sem respostas complexas, apenas mensagens curtas e rápidas.
         ],
       ),
     );
