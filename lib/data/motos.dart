@@ -140,14 +140,14 @@ const motos = [
     imagem: 'assets/images/moto-lander250.jpg',
   ),
   Moto(
-    id: 'sahara-300',
-    nome: 'Honda Sahara 300',
+    id: '###########', 
+    nome: '###########',
     categoria: 'Trail',
     cilindrada: '300cc',
     cambio: 'Manual',
     consumo: '30 km/l',
-    precoDia: 199,
-    imagem: 'assets/images/image.jpg',
+    precoDia: 250,
+    imagem: 'assets/images/', ///alterar foto para uma nova moto 
     destaque: 'Viagem',
   ),
   Moto(
