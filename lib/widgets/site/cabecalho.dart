@@ -70,15 +70,15 @@ class SiteHeader extends StatelessWidget {
                             label: const Text('Entrar'),
                           ),
                           const SizedBox(width: 8),
-                          ElevatedButton(
-                            onPressed: () => onNavigate(AppPage.motos),
-                            child: const Text('Alugar agora'),
-                          ),
-                          const SizedBox(width: 8),
                           TextButton.icon(
                             onPressed: () => onNavigate(AppPage.entrar),
                             icon: const Icon(Icons.person_outline, size: 18),
                             label: const Text('Alugar seu veículo?'),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: () => onNavigate(AppPage.motos),
+                            child: const Text('Alugar agora'),
                           ),
                         ],
                       ],
