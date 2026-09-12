@@ -68,13 +68,13 @@ const motos = [
   ),
   Moto(
     id: 'lander-250',
-    nome: 'Yamaha Lander 250',
+    nome: 'XRE 19 ABS',
     categoria: 'Trail',
     cilindrada: '250cc',
     cambio: 'Manual',
     consumo: '28 km/l',
     precoDia: 159,
-    imagem: 'assets/images/moto-lander250.jpg',
+    imagem: 'assets/images/XRE-190-ABS.jpg',
   ),
   Moto(
     id: 'Sahara',

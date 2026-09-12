@@ -50,14 +50,14 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Simulacao de contratacao',
+                'Simulação de contratação',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w900,
                 ),
               ),
               const SizedBox(height: 8),
               const Text(
-                'Monte sua locaçao em 3 passos e veja o valor estimado. Simulacao sem compromisso.',
+                'Monte sua locação em 3 passos e veja o valor estimado. Simulação sem compromisso.',
                 style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 24),
@@ -201,7 +201,7 @@ class _FormCard extends StatelessWidget {
                 ElevatedButton.icon(
                   onPressed: onNext,
                   icon: Icon(step < 2 ? Icons.chevron_right : Icons.check),
-                  label: Text(step < 2 ? 'Continuar' : 'Confirmar simulacao'),
+                  label: Text(step < 2 ? 'Continuar' : 'Confirmar simulação'),
                 ),
               ],
             ),
@@ -343,7 +343,7 @@ class _MotoAndPeriod extends StatelessWidget {
                 const Expanded(
                   child: TextField(
                     decoration: InputDecoration(
-                      labelText: 'Data de devolucao',
+                      labelText: 'Data de devolução',
                       prefixIcon: Icon(Icons.event_available_outlined),
                     ),
                   ),

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../pages/entrar_page.dart';
-import '../pages/home_page.dart';
+import '../pages/Inicio.dart';
 import '../pages/motos_page.dart';
 import '../pages/simulacao_page.dart';
 import '../theme/app_theme.dart';
 import '../widgets/site/Assistente_de_IA.dart';
 import '../widgets/site/rodapé.dart';
-import '../widgets/site/header.dart';
+import '../widgets/site/cabecalho.dart';
 
 enum AppPage { home, motos, simulacao, entrar, }
 
