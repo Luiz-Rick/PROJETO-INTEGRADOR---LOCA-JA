@@ -9,7 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/site/rodapé.dart';
 import '../widgets/site/header.dart';
 
-enum AppPage { home, motos, simulacao, entrar }
+enum AppPage { home, motos, simulacao, entrar, }
 
 class locajaApp extends StatelessWidget {
   const locajaApp({super.key});

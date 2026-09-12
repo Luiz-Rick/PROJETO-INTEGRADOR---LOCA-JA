@@ -22,11 +22,11 @@ class _MotosPageState extends State<MotosPage> {
     'Esportiva',
     'Trail',
   ];
-  static const _cambios = ['Todos', 'Manual', 'Automatico'];
+  static const _cambios = ['Todos', 'Manual', 'Automatico', 'Semi-automatico'];
 
   var _categoria = 'Todas';
   var _cambio = 'Todos';
-  var _precoMax = 200.0;
+  var _precoMax = 260.0;
 
   @override
   Widget build(BuildContext context) {
@@ -193,8 +193,8 @@ class _Filters extends StatelessWidget {
             Slider(
               value: precoMax,
               min: 60,
-              max: 200,
-              divisions: 14,
+              max: 260,
+              divisions: 20,
               label: formatarPreco(precoMax),
               onChanged: onPreco,
             ),

@@ -44,23 +44,22 @@ class _HeroState extends State<_Hero> {
 
   static const _slides = [
     _HeroSlide(
-      image: 'assets/images/image.jpg',
-      badge: 'Sahara 300 em destaque',
+      image: 'assets/images/carrossel-moto.jpg',
+      badge: 'Frota para todos os trajetos',
       title: 'Alugue sua moto e siga sem parar',
       subtitle:
           'Frota revisada, seguro e capacete inclusos, retirada rapida e assistencia 24 horas em todo o Brasil.',
       price: 'Diarias a partir de R\$ 69',
     ),
     _HeroSlide(
-      image: 'assets/images/Carroceu.jpg',
+      image: 'assets/images/moto-2.jpg',
       badge: 'Aventura',
       title: 'Potencia para cidade, estrada e trabalho',
-      subtitle:
-          'Desempenho e conforto para suas aventuras.',
+      subtitle: 'Desempenho e conforto para suas aventuras.',
       price: 'Honda CG 160 (modelo 2025) R\$ 200',
-    ),  
+    ),
     _HeroSlide(
-      image: 'assets/images/moto-2.jpg',
+      image: 'assets/images/image.jpg',
       badge: 'Retirada rapida',
       title: 'Reserve online e saia rodando com facilidade',
       subtitle:
@@ -546,6 +545,10 @@ class _AvailableMotos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final motosDisponiveis = motos
+        .where((moto) => moto.id != 'sahara-300')
+        .toList();
+
     return _Section(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -585,12 +588,15 @@ class _AvailableMotos extends StatelessWidget {
             height: 520,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: motos.length,
+              itemCount: motosDisponiveis.length,
               separatorBuilder: (_, _) => const SizedBox(width: 16),
               itemBuilder: (context, index) {
                 return SizedBox(
                   width: 330,
-                  child: MotoCard(moto: motos[index], onNavigate: onNavigate),
+                  child: MotoCard(
+                    moto: motosDisponiveis[index],
+                    onNavigate: onNavigate,
+                  ),
                 );
               },
             ),
