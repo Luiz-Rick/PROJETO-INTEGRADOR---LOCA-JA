@@ -58,7 +58,7 @@ class SiteHeader extends StatelessWidget {
                             onNavigate: onNavigate,
                           ),
                           _NavButton(
-                            label: 'Simulacao',
+                            label: 'Simulação',
                             page: AppPage.simulacao,
                             currentPage: currentPage,
                             onNavigate: onNavigate,
@@ -130,7 +130,7 @@ class MobileMenu extends StatelessWidget {
             ),
             _MenuTile(
               icon: Icons.calculate_outlined,
-              label: 'Simulacao',
+              label: 'Simulação',
               selected: currentPage == AppPage.simulacao,
               onTap: () => onNavigate(AppPage.simulacao),
             ),

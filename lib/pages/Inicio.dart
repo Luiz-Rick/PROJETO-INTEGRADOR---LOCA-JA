@@ -957,7 +957,7 @@ class _Cta extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              'Faca uma simulacao em 3 passos e descubra o valor da sua locacao agora mesmo.',
+              'Faça uma simulação em 3 passos e descubra o valor da sua locação agora mesmo.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white.withValues(alpha: 0.88)),
             ),
