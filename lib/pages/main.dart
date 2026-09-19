@@ -444,6 +444,7 @@ class CustomerAreaPage extends StatefulWidget {
 
 class _CustomerAreaPageState extends State<CustomerAreaPage> {
   _CustomerSection _section = _CustomerSection.overview;
+  bool _sidebarExpanded = true;
 
   Future<void> _unavailable(String feature) => showDialog<void>(
     context: context,
@@ -509,41 +510,49 @@ class _CustomerAreaPageState extends State<CustomerAreaPage> {
     ),
   );
 
-  Widget _sidebar() => Container(
-    width: 260,
+  Widget _sidebar() => AnimatedContainer(
+    duration: const Duration(milliseconds: 260),
+    curve: Curves.easeInOut,
+    width: _sidebarExpanded ? 260 : 0,
+    clipBehavior: Clip.hardEdge,
     color: _dark,
-    padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Image.asset(
-              'assets/images/locaja-logo.png',
-              width: 132,
-              height: 76,
-              fit: BoxFit.contain,
-              alignment: Alignment.centerLeft,
-              semanticLabel: 'Loca Já',
+    child: SizedBox(
+      width: 260,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Image.asset(
+                  'assets/images/locaja-logo.png',
+                  width: 132,
+                  height: 76,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.centerLeft,
+                  semanticLabel: 'Loca Já',
+                ),
+              ),
             ),
-          ),
+            ..._CustomerSection.values.map(_navigationTile),
+            const Spacer(),
+            const Divider(color: Color(0xFF356754)),
+            ListTile(
+              leading: const Icon(Icons.logout_rounded, color: Colors.white70),
+              title: const Text(
+                'Sair da conta',
+                style: TextStyle(color: Colors.white),
+              ),
+              onTap: () {
+                if (Navigator.canPop(context)) Navigator.pop(context);
+              },
+            ),
+          ],
         ),
-        ..._CustomerSection.values.map(_navigationTile),
-        const Spacer(),
-        const Divider(color: Color(0xFF356754)),
-        ListTile(
-          leading: const Icon(Icons.logout_rounded, color: Colors.white70),
-          title: const Text(
-            'Sair da conta',
-            style: TextStyle(color: Colors.white),
-          ),
-          onTap: () {
-            if (Navigator.canPop(context)) Navigator.pop(context);
-          },
-        ),
-      ],
+      ),
     ),
   );
 
@@ -592,6 +601,18 @@ class _CustomerAreaPageState extends State<CustomerAreaPage> {
     ),
     child: Row(
       children: [
+        if (desktop)
+          IconButton(
+            tooltip: _sidebarExpanded ? 'Recolher menu' : 'Mostrar menu',
+            onPressed: () => setState(
+              () => _sidebarExpanded = !_sidebarExpanded,
+            ),
+            icon: Icon(
+              _sidebarExpanded
+                  ? Icons.keyboard_double_arrow_left_rounded
+                  : Icons.keyboard_double_arrow_right_rounded,
+            ),
+          ),
         if (!desktop) ...[
           Image.asset(
             'assets/images/locaja-logo.png',
