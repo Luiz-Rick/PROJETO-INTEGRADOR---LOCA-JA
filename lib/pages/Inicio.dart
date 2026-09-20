@@ -968,7 +968,8 @@ class _Cta extends StatelessWidget {
                 backgroundColor: Colors.white,
                 foregroundColor: AppColors.primaryDark,
               ),
-              child: const Text('Simular contratacao'),
+              child: const Text('Simular contratação'),
+              
             ),
           ],
         ),

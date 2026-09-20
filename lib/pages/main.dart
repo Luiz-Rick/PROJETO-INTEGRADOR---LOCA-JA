@@ -16,7 +16,7 @@ class LoginDemoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,                                                                                    //a tela não esta conectado com o resto do site, a tela esta carregando com erro\\ 19/09/2026 (pendente correção)
+    debugShowCheckedModeBanner: false,    //a tela não esta conectado com o resto do site, a tela esta carregando com erro\\ 19/09/2026 (pendente correção )
     title: 'LocaJá | Área do cliente',
     theme: ThemeData(
       useMaterial3: true,
