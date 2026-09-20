@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import '../data/motos.dart';
+import '../app/locaja_app.dart';
+import '../pages/motos_page.dart';
+import '../theme/app_theme.dart';
+import '../widgets/site/card_das_motos.dart';
 
 // Execute isoladamente: flutter run -t lib/pages/main.dart
 void main() => runApp(const LoginDemoApp());
@@ -11,7 +16,7 @@ class LoginDemoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
+    debugShowCheckedModeBanner: false,                                                                                    //a tela não esta conectado com o resto do site, a tela esta carregando com erro\\ 19/09/2026 (pendente correção)
     title: 'LocaJá | Área do cliente',
     theme: ThemeData(
       useMaterial3: true,
@@ -604,9 +609,8 @@ class _CustomerAreaPageState extends State<CustomerAreaPage> {
         if (desktop)
           IconButton(
             tooltip: _sidebarExpanded ? 'Recolher menu' : 'Mostrar menu',
-            onPressed: () => setState(
-              () => _sidebarExpanded = !_sidebarExpanded,
-            ),
+            onPressed: () =>
+                setState(() => _sidebarExpanded = !_sidebarExpanded),
             icon: Icon(
               _sidebarExpanded
                   ? Icons.keyboard_double_arrow_left_rounded
@@ -695,6 +699,21 @@ class _CustomerAreaPageState extends State<CustomerAreaPage> {
       const Text(
         'Acompanhe sua conta e suas locações em um só lugar.',
         style: TextStyle(color: Colors.black54, fontSize: 16),
+      ),
+      const SizedBox(height: 16),
+      ElevatedButton.icon(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) =>
+                MotosPage(onNavigate: (_) => Navigator.of(context).pop()),
+          ),
+        ),
+        icon: const Icon(Icons.two_wheeler_rounded),
+        label: const Text('Alugar agora'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _green,
+          foregroundColor: Colors.white,
+        ),
       ),
       const SizedBox(height: 26),
       LayoutBuilder(
