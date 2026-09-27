@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../pages/entrar_page.dart';
-import '../pages/Inicio.dart';
+import '../pages/inicio_page.dart';
 import '../pages/motos_page.dart';
 import '../pages/simulacao_page.dart';
 import '../theme/app_theme.dart';
-import '../widgets/site/Assistente_de_IA.dart';
-import '../widgets/site/rodapé.dart';
+import '../widgets/site/assistente_de_ia.dart';
+import '../widgets/site/rodape.dart';
 import '../widgets/site/cabecalho.dart';
 
-enum AppPage { home, motos, simulacao, entrar, }
+enum AppPage { home, motos, simulacao, entrar }
 
-class locajaApp extends StatelessWidget {
-  const locajaApp({super.key});
+class LocaJaApp extends StatelessWidget {
+  const LocaJaApp({super.key});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -75,7 +75,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
               ),
             ],
           ),
-       const AssistantPanel(),// Assistente de IA apenas mensgens rapidas, sem respostas longas, sem respostas detalhadas, sem respostas complexas, apenas mensagens curtas e rápidas.
+          const AssistantPanel(), // Assistente de IA apenas mensgens rapidas, sem respostas longas, sem respostas detalhadas, sem respostas complexas, apenas mensagens curtas e rápidas.
         ],
       ),
     );

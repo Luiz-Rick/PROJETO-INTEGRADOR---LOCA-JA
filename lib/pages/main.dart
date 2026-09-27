@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
-import '../data/motos.dart';
-import '../app/locaja_app.dart';
 import '../pages/motos_page.dart';
-import '../theme/app_theme.dart';
-import '../widgets/site/card_das_motos.dart';
 
 // Execute isoladamente: flutter run -t lib/pages/main.dart
 void main() => runApp(const LoginDemoApp());
@@ -16,7 +12,8 @@ class LoginDemoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,    //a tela não esta conectado com o resto do site, a tela esta carregando com erro\\ 19/09/2026 (pendente correção )
+    debugShowCheckedModeBanner:
+        false, //a tela não esta conectado com o resto do site, a tela esta carregando com erro\\ 19/09/2026 (pendente correção )
     title: 'LocaJá | Área do cliente',
     theme: ThemeData(
       useMaterial3: true,

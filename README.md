@@ -1,17 +1,42 @@
-# aplicacao_loca_ja
+# LocaJá
 
-A new Flutter project.
+Aplicativo Flutter para locação de motos.
 
-## Getting Started
+## Executar
 
-This project is a starting point for a Flutter application.
+Na raiz do projeto, execute:
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+flutter pub get
+flutter run
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+O ponto de entrada principal é `lib/main.dart`.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Organização
+
+```text
+lib/
+	main.dart                 Inicialização do aplicativo
+	app/                      Aplicação e navegação entre páginas
+	data/                     Dados usados pelas telas
+	pages/                    Telas do aplicativo
+	theme/                    Tema visual compartilhado
+	widgets/site/             Componentes reutilizados do site
+assets/images/              Imagens utilizadas pelo aplicativo
+docs/                       Documentos do projeto
+test/                       Testes Flutter
+web/, android/, ios/, ...   Arquivos das plataformas Flutter
+```
+
+`lib/pages/main.dart` é uma demonstração de login independente. Para executá-la
+separadamente, use `flutter run -t lib/pages/main.dart`; ela não substitui a
+entrada principal do aplicativo.
+
+## Convenções atuais
+
+- Mantenha telas em `lib/pages/`, dados compartilhados em `lib/data/` e
+	componentes reutilizáveis em `lib/widgets/`.
+- Importe arquivos Dart usando os caminhos relativos já adotados no projeto.
+- Preserve os caminhos de `assets/images/` ao adicionar ou mover imagens, pois
+	essa pasta está declarada em `pubspec.yaml`.
