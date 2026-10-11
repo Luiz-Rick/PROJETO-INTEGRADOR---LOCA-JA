@@ -6,9 +6,10 @@ import '../theme/app_theme.dart';
 import '../widgets/site/card_das_motos.dart';
 
 class MotosPage extends StatefulWidget {
-  const MotosPage({super.key, required this.onNavigate});
+  const MotosPage({super.key, required this.onNavigate, required this.motos});
 
   final ValueChanged<AppPage> onNavigate;
+  final List<Moto> motos;
 
   @override
   State<MotosPage> createState() => _MotosPageState();
@@ -30,7 +31,8 @@ class _MotosPageState extends State<MotosPage> {
 
   @override
   Widget build(BuildContext context) {
-    final filtradas = motos.where((moto) {
+    final filtradas = widget.motos.where((moto) {
+      if (!moto.disponivelParaAluguel) return false;
       final categoriaOk = _categoria == 'Todas' || moto.categoria == _categoria;
       final cambioOk = _cambio == 'Todos' || moto.cambio == _cambio;
       final precoOk = moto.precoDia <= _precoMax;

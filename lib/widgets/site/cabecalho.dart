@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../app/locaja_app.dart';
+import '../../data/app_repository.dart';
 import '../../theme/app_theme.dart';
 
 class SiteHeader extends StatelessWidget {
   const SiteHeader({
     super.key,
     required this.currentPage,
+    required this.currentRole,
     required this.onNavigate,
+    required this.onLogout,
     required this.onOpenMenu,
   });
 
   final AppPage currentPage;
+  final PerfilAcesso? currentRole;
   final ValueChanged<AppPage> onNavigate;
+  final VoidCallback onLogout;
   final VoidCallback onOpenMenu;
 
   @override
@@ -58,6 +63,12 @@ class SiteHeader extends StatelessWidget {
                             onNavigate: onNavigate,
                           ),
                           _NavButton(
+                            label: 'Comprar',
+                            page: AppPage.venda,
+                            currentPage: currentPage,
+                            onNavigate: onNavigate,
+                          ),
+                          _NavButton(
                             label: 'Simulação',
                             page: AppPage.simulacao,
                             currentPage: currentPage,
@@ -65,16 +76,35 @@ class SiteHeader extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           TextButton.icon(
-                            onPressed: () => onNavigate(AppPage.entrar),
-                            icon: const Icon(Icons.person_outline, size: 18),
-                            label: const Text('Entrar'),
+                            onPressed: () => onNavigate(
+                              currentRole == PerfilAcesso.cliente
+                                  ? AppPage.perfilCliente
+                                  : currentRole == PerfilAcesso.administrador
+                                  ? AppPage.painelAdmin
+                                  : AppPage.entrar,
+                            ),
+                            icon: Icon(
+                              currentRole == null
+                                  ? Icons.person_outline
+                                  : currentRole == PerfilAcesso.cliente
+                                  ? Icons.account_circle_outlined
+                                  : Icons.admin_panel_settings_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              currentRole == PerfilAcesso.cliente
+                                  ? 'Meu perfil'
+                                  : currentRole == PerfilAcesso.administrador
+                                  ? 'Painel'
+                                  : 'Entrar',
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          TextButton.icon(
-                            onPressed: () => onNavigate(AppPage.entrar),
-                            icon: null,
-                            label: const Text('Alugar seu veículo?'),
-                          ),
+                          if (currentRole != null)
+                            IconButton(
+                              tooltip: 'Sair',
+                              onPressed: onLogout,
+                              icon: const Icon(Icons.logout),
+                            ),
                           const SizedBox(width: 8),
                           ElevatedButton(
                             onPressed: () => onNavigate(AppPage.motos),
@@ -98,11 +128,15 @@ class MobileMenu extends StatelessWidget {
   const MobileMenu({
     super.key,
     required this.currentPage,
+    required this.currentRole,
     required this.onNavigate,
+    required this.onLogout,
   });
 
   final AppPage currentPage;
+  final PerfilAcesso? currentRole;
   final ValueChanged<AppPage> onNavigate;
+  final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -129,23 +163,48 @@ class MobileMenu extends StatelessWidget {
               onTap: () => onNavigate(AppPage.motos),
             ),
             _MenuTile(
+              icon: Icons.storefront_outlined,
+              label: 'Comprar motos',
+              selected: currentPage == AppPage.venda,
+              onTap: () => onNavigate(AppPage.venda),
+            ),
+            _MenuTile(
               icon: Icons.calculate_outlined,
               label: 'Simulação',
               selected: currentPage == AppPage.simulacao,
               onTap: () => onNavigate(AppPage.simulacao),
             ),
-            _MenuTile(
-              icon: Icons.person_outline,
-              label: 'Entrar',
-              selected: currentPage == AppPage.entrar,
-              onTap: () => onNavigate(AppPage.entrar),
-            ),
-             _MenuTile(
-              icon: Icons.car_rental_outlined,
-              label: 'Alugar seu veículo?',
-              selected: currentPage == AppPage.entrar,
-              onTap: () => onNavigate(AppPage.entrar),
-            ),
+            if (currentRole == null)
+              _MenuTile(
+                icon: Icons.person_outline,
+                label: 'Entrar',
+                selected: currentPage == AppPage.entrar,
+                onTap: () => onNavigate(AppPage.entrar),
+              )
+            else
+              _MenuTile(
+                icon: currentRole == PerfilAcesso.cliente
+                    ? Icons.account_circle_outlined
+                    : Icons.admin_panel_settings_outlined,
+                label: currentRole == PerfilAcesso.cliente
+                    ? 'Meu perfil'
+                    : 'Painel administrativo',
+                selected:
+                    currentPage == AppPage.perfilCliente ||
+                    currentPage == AppPage.painelAdmin,
+                onTap: () => onNavigate(
+                  currentRole == PerfilAcesso.cliente
+                      ? AppPage.perfilCliente
+                      : AppPage.painelAdmin,
+                ),
+              ),
+            if (currentRole != null)
+              _MenuTile(
+                icon: Icons.logout,
+                label: 'Sair',
+                selected: false,
+                onTap: onLogout,
+              ),
           ],
         ),
       ),
@@ -165,12 +224,26 @@ class _Logo extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Image.asset(
-          'assets/images/locaja-logo.png',
-          width: 112,
-          height: 84,
-          fit: BoxFit.contain,
-          semanticLabel: 'Loca Já - início',
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/locaja-logo.png',
+              width: 112,
+              height: 84,
+              fit: BoxFit.contain,
+              semanticLabel: 'Loca Já - início',
+            ),
+            const SizedBox(width: 8),
+            const Text(
+              'LocaJa',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: AppColors.primary,
+              ),
+            ),
+          ],
         ),
       ),
     );

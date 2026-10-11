@@ -3,16 +3,26 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/app_repository.dart';
 import '../theme/app_theme.dart';
 
-class EntrarPage extends StatelessWidget {
-  const EntrarPage({super.key});
+class EntrarPage extends StatefulWidget {
+  const EntrarPage({super.key, required this.onLogin});
+
+  final void Function(PerfilAcesso perfil, String email) onLogin;
+
+  @override
+  State<EntrarPage> createState() => _EntrarPageState();
+}
+
+class _EntrarPageState extends State<EntrarPage> {
+  var _perfilSelecionado = PerfilAcesso.cliente;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
+        constraints: const BoxConstraints(maxWidth: 520),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 54, 20, 0),
           child: Card(
@@ -25,16 +35,35 @@ class EntrarPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Area do cliente',
+                      'Acesse sua conta',
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Acompanhe reservas, contratos e faturas em um so lugar.',
+                      'Escolha o tipo de acesso para continuar.',
                       style: TextStyle(color: AppColors.muted),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
+                    SegmentedButton<PerfilAcesso>(
+                      segments: const [
+                        ButtonSegment(
+                          value: PerfilAcesso.cliente,
+                          icon: Icon(Icons.person_outline),
+                          label: Text('Cliente'),
+                        ),
+                        ButtonSegment(
+                          value: PerfilAcesso.administrador,
+                          icon: Icon(Icons.admin_panel_settings_outlined),
+                          label: Text('Administrador'),
+                        ),
+                      ],
+                      selected: {_perfilSelecionado},
+                      onSelectionChanged: (selection) => setState(
+                        () => _perfilSelecionado = selection.first,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     const TabBar(
                       tabs: [
                         Tab(text: 'Entrar'),
@@ -42,11 +71,22 @@ class EntrarPage extends StatelessWidget {
                       ],
                     ),
                     SizedBox(
-                      height: 360,
+                      height: 390,
                       child: TabBarView(
                         children: [
-                          _LoginForm(onSubmit: () => _showDemo(context)),
-                          _SignupForm(onContinue: _openRegistration),
+                          _LoginForm(
+                            perfil: _perfilSelecionado,
+                            onSubmit: widget.onLogin,
+                          ),
+                          if (_perfilSelecionado == PerfilAcesso.cliente)
+                            _SignupForm(onContinue: _openRegistration)
+                          else
+                            const Center(
+                              child: Text(
+                                'Contas de administrador sao provisionadas pela equipe. O cadastro publico e exclusivo para clientes.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -56,15 +96,6 @@ class EntrarPage extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  static void _showDemo(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Este é um ambiente de demonstração. O acesso ainda nao esta ativo.'),
-        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -82,26 +113,56 @@ class EntrarPage extends StatelessWidget {
   }
 }
 
-class _LoginForm extends StatelessWidget {
-  const _LoginForm({required this.onSubmit});
+class _LoginForm extends StatefulWidget {
+  const _LoginForm({required this.perfil, required this.onSubmit});
 
-  final VoidCallback onSubmit;
+  final PerfilAcesso perfil;
+  final void Function(PerfilAcesso perfil, String email) onSubmit;
+
+  @override
+  State<_LoginForm> createState() => _LoginFormState();
+}
+
+class _LoginFormState extends State<_LoginForm> {
+  final _email = TextEditingController();
+  final _senha = TextEditingController();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _senha.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_email.text.trim().isEmpty || _senha.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Informe seu e-mail e sua senha.')),
+      );
+      return;
+    }
+    widget.onSubmit(widget.perfil, _email.text.trim());
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.only(top: 18),
       children: [
-        const TextField(
+        TextField(
+          controller: _email,
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
-            labelText: 'E-mail',
+            labelText: widget.perfil == PerfilAcesso.cliente
+                ? 'E-mail do cliente'
+                : 'E-mail do administrador',
             prefixIcon: Icon(Icons.mail_outline),
             hintText: 'voce@email.com',
           ),
         ),
         const SizedBox(height: 12),
-        const TextField(
+        TextField(
+          controller: _senha,
           obscureText: true,
           decoration: InputDecoration(
             labelText: 'Senha',
@@ -110,18 +171,19 @@ class _LoginForm extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          value: false,
-          onChanged: (_) {},
-          title: const Text('Lembrar de mim'),
-          controlAffinity: ListTileControlAffinity.leading,
+        const Text(
+          'A autenticacao sera conectada ao backend. Neste prototipo, qualquer e-mail e senha informados abrem o painel selecionado.',
+          style: TextStyle(color: AppColors.muted),
         ),
         const SizedBox(height: 12),
         ElevatedButton.icon(
-          onPressed: onSubmit,
+          onPressed: _submit,
           icon: const Icon(Icons.login),
-          label: const Text('Entrar'),
+          label: Text(
+            widget.perfil == PerfilAcesso.cliente
+                ? 'Entrar como cliente'
+                : 'Entrar como administrador',
+          ),
         ),
       ],
     );

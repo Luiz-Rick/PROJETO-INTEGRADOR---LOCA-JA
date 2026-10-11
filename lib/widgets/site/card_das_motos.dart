@@ -21,7 +21,20 @@ class MotoCard extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: 4 / 3,
-                child: Image.asset(moto.imagem, fit: BoxFit.cover),
+                child: Image.asset(
+                  moto.imagem,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const ColoredBox(
+                    color: AppColors.primarySoft,
+                    child: Center(
+                      child: Icon(
+                        Icons.two_wheeler,
+                        size: 64,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ),
               ),
               if (moto.destaque != null)
                 Positioned(

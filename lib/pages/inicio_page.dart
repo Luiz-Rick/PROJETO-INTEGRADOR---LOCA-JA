@@ -8,9 +8,10 @@ import '../theme/app_theme.dart';
 import '../widgets/site/card_das_motos.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.onNavigate});
+  const HomePage({super.key, required this.onNavigate, required this.motos});
 
   final ValueChanged<AppPage> onNavigate;
+  final List<Moto> motos;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +19,7 @@ class HomePage extends StatelessWidget {
       children: [
         _Hero(onNavigate: onNavigate),
         _SearchPanel(onNavigate: onNavigate),
-        _AvailableMotos(onNavigate: onNavigate),
+        _AvailableMotos(onNavigate: onNavigate, motos: motos),
         const _Advantages(),
         _Plans(onNavigate: onNavigate),
         const _Testimonials(),
@@ -539,14 +540,15 @@ class _SearchPanel extends StatelessWidget {
 }
 
 class _AvailableMotos extends StatelessWidget {
-  const _AvailableMotos({required this.onNavigate});
+  const _AvailableMotos({required this.onNavigate, required this.motos});
 
   final ValueChanged<AppPage> onNavigate;
+  final List<Moto> motos;
 
   @override
   Widget build(BuildContext context) {
     final motosDisponiveis = motos
-        .where((moto) => moto.id != 'sahara-300')
+        .where((moto) => moto.disponivelParaAluguel)
         .toList();
 
     return _Section(
@@ -969,7 +971,6 @@ class _Cta extends StatelessWidget {
                 foregroundColor: AppColors.primaryDark,
               ),
               child: const Text('Simular contratação'),
-              
             ),
           ],
         ),

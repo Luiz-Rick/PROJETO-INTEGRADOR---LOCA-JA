@@ -9,6 +9,9 @@ class Moto {
     required this.precoDia,
     required this.imagem,
     this.destaque,
+    this.precoVenda,
+    this.disponivelParaAluguel = true,
+    this.disponivelParaVenda = false,
   });
 
   final String id;
@@ -20,6 +23,9 @@ class Moto {
   final int precoDia;
   final String imagem;
   final String? destaque;
+  final int? precoVenda;
+  final bool disponivelParaAluguel;
+  final bool disponivelParaVenda;
 }
 
 const motos = [

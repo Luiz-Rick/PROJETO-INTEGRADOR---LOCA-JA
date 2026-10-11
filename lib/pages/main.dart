@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../data/motos.dart';
 import '../pages/motos_page.dart';
 
 // Execute isoladamente: flutter run -t lib/pages/main.dart
@@ -702,7 +704,10 @@ class _CustomerAreaPageState extends State<CustomerAreaPage> {
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) =>
-                MotosPage(onNavigate: (_) => Navigator.of(context).pop()),
+                MotosPage(
+                  onNavigate: (_) => Navigator.of(context).pop(),
+                  motos: motos,
+                ),
           ),
         ),
         icon: const Icon(Icons.two_wheeler_rounded),
