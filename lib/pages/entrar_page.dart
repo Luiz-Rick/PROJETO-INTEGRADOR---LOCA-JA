@@ -59,9 +59,8 @@ class _EntrarPageState extends State<EntrarPage> {
                         ),
                       ],
                       selected: {_perfilSelecionado},
-                      onSelectionChanged: (selection) => setState(
-                        () => _perfilSelecionado = selection.first,
-                      ),
+                      onSelectionChanged: (selection) =>
+                          setState(() => _perfilSelecionado = selection.first),
                     ),
                     const SizedBox(height: 16),
                     const TabBar(
@@ -79,7 +78,7 @@ class _EntrarPageState extends State<EntrarPage> {
                             onSubmit: widget.onLogin,
                           ),
                           if (_perfilSelecionado == PerfilAcesso.cliente)
-                            _SignupForm(onContinue: _openRegistration)
+                            const _RegistrationDetailsPage()
                           else
                             const Center(
                               child: Text(
@@ -96,18 +95,6 @@ class _EntrarPageState extends State<EntrarPage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  static void _openRegistration(
-    BuildContext context,
-    String name,
-    String email,
-  ) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => _RegistrationDetailsPage(name: name, email: email),
       ),
     );
   }
@@ -190,79 +177,8 @@ class _LoginFormState extends State<_LoginForm> {
   }
 }
 
-class _SignupForm extends StatefulWidget {
-  const _SignupForm({required this.onContinue});
-
-  final void Function(BuildContext context, String name, String email)
-  onContinue;
-
-  @override
-  State<_SignupForm> createState() => _SignupFormState();
-}
-
-class _SignupFormState extends State<_SignupForm> {
-  final _name = TextEditingController();
-  final _email = TextEditingController();
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _email.dispose();
-    super.dispose();
-  }
-
-  void _continue() {
-    final name = _name.text.trim();
-    final email = _email.text.trim();
-    if (name.isEmpty || !email.contains('@')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Informe seu nome completo e um e-mail valido.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-    widget.onContinue(context, name, email);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.only(top: 18),
-      children: [
-        TextField(
-          controller: _name,
-          decoration: InputDecoration(
-            labelText: 'Nome completo',
-            prefixIcon: Icon(Icons.person_outline),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(
-            labelText: 'E-mail',
-            prefixIcon: Icon(Icons.mail_outline),
-          ),
-        ),
-        const SizedBox(height: 16),
-        ElevatedButton.icon(
-          onPressed: _continue,
-          icon: const Icon(Icons.person_add_alt_1),
-          label: const Text('Criar nova conta'),
-        ),
-      ],
-    );
-  }
-}
-
 class _RegistrationDetailsPage extends StatefulWidget {
-  const _RegistrationDetailsPage({required this.name, required this.email});
-
-  final String name;
-  final String email;
+  const _RegistrationDetailsPage();
 
   @override
   State<_RegistrationDetailsPage> createState() =>
@@ -271,10 +187,17 @@ class _RegistrationDetailsPage extends StatefulWidget {
 
 class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
   final _picker = ImagePicker();
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
   final _cpf = TextEditingController();
   final _rg = TextEditingController();
+  final _birthDate = TextEditingController();
   final _cnhNumber = TextEditingController();
+  final _cnhExpiry = TextEditingController();
   final _phone = TextEditingController();
+  final _emergencyContact = TextEditingController();
+  final _emergencyPhone = TextEditingController();
   final _zipCode = TextEditingController();
   final _address = TextEditingController();
   final _addressNumber = TextEditingController();
@@ -282,15 +205,25 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
   final _city = TextEditingController();
   final _state = TextEditingController();
   final _password = TextEditingController();
-  XFile? _cnhPhoto;
+  final _passwordConfirmation = TextEditingController();
+  XFile? _cnhFrontPhoto;
+  XFile? _cnhBackPhoto;
   XFile? _facePhoto;
+  var _cnhCategory = 'AB';
+  var _acceptedTerms = false;
 
   @override
   void dispose() {
+    _name.dispose();
+    _email.dispose();
     _cpf.dispose();
     _rg.dispose();
+    _birthDate.dispose();
     _cnhNumber.dispose();
+    _cnhExpiry.dispose();
     _phone.dispose();
+    _emergencyContact.dispose();
+    _emergencyPhone.dispose();
     _zipCode.dispose();
     _address.dispose();
     _addressNumber.dispose();
@@ -298,10 +231,11 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
     _city.dispose();
     _state.dispose();
     _password.dispose();
+    _passwordConfirmation.dispose();
     super.dispose();
   }
 
-  Future<void> _pickPhoto({required bool isCnh}) async {
+  Future<void> _pickPhoto({required String tipo}) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (context) => SafeArea(
@@ -330,34 +264,90 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
     );
     if (!mounted || photo == null) return;
     setState(() {
-      if (isCnh) {
-        _cnhPhoto = photo;
-      } else {
-        _facePhoto = photo;
+      switch (tipo) {
+        case 'frente':
+          _cnhFrontPhoto = photo;
+        case 'verso':
+          _cnhBackPhoto = photo;
+        case 'rosto':
+          _facePhoto = photo;
       }
     });
   }
 
+  String? _validarObrigatorio(String? value) =>
+      value == null || value.trim().isEmpty ? 'Campo obrigatorio' : null;
+
+  String? _validarDocumento(String? value, int tamanho, String nome) {
+    final digitos = (value ?? '').replaceAll(RegExp(r'\D'), '');
+    return digitos.length == tamanho ? null : 'Informe um $nome valido.';
+  }
+
+  String? _validarData(String? value, {required bool nascimento}) {
+    final partes = (value ?? '').trim().split('/');
+    if (partes.length != 3) return 'Use o formato dd/mm/aaaa.';
+    final dia = int.tryParse(partes[0]);
+    final mes = int.tryParse(partes[1]);
+    final ano = int.tryParse(partes[2]);
+    if (dia == null || mes == null || ano == null) {
+      return 'Informe uma data valida.';
+    }
+    final data = DateTime(ano, mes, dia);
+    if (data.day != dia || data.month != mes || data.year != ano) {
+      return 'Informe uma data valida.';
+    }
+    final hoje = DateTime.now();
+    if (nascimento) {
+      final idade =
+          hoje.year -
+          ano -
+          ((hoje.month < mes || (hoje.month == mes && hoje.day < dia)) ? 1 : 0);
+      if (data.isAfter(hoje) || idade < 18) {
+        return 'O locatario deve ter pelo menos 18 anos.';
+      }
+    } else if (!data.isAfter(hoje)) {
+      return 'A CNH precisa estar dentro da validade.';
+    }
+    return null;
+  }
+
+  Widget _requiredField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    TextInputType? keyboardType,
+    TextCapitalization capitalization = TextCapitalization.none,
+    int? maxLength,
+    bool obscureText = false,
+    String? helperText,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      textCapitalization: capitalization,
+      maxLength: maxLength,
+      obscureText: obscureText,
+      validator: validator ?? _validarObrigatorio,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        helperText: helperText,
+        counterText: maxLength == 2 ? '' : null,
+      ),
+    );
+  }
+
   void _createAccount() {
-    final requiredData = [
-      _cpf,
-      _rg,
-      _cnhNumber,
-      _phone,
-      _zipCode,
-      _address,
-      _addressNumber,
-      _city,
-      _state,
-    ];
-    if (requiredData.any((field) => field.text.trim().isEmpty) ||
-        _cnhPhoto == null ||
+    if (!_formKey.currentState!.validate()) return;
+    if (_cnhFrontPhoto == null ||
+        _cnhBackPhoto == null ||
         _facePhoto == null ||
-        _password.text.length < 6) {
+        !_acceptedTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Preencha CPF, RG, CNH, contato, endereco, as duas fotos e uma senha com pelo menos 6 caracteres.',
+            'Adicione as fotos da frente e do verso da CNH, uma foto do rosto e aceite os termos.',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -367,7 +357,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Cadastro recebido! Em breve voce recebera um e-mail de confirmação.',
+          'Cadastro validado apenas nesta demonstracao. Os dados nao foram enviados nem salvos.',
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -376,164 +366,342 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final firstName = widget.name.split(' ').first;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Finalizar cadastro')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(0, 18, 0, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Cadastro de cliente',
+            style: Theme.of(
+              context,
+            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 8),
+          const Row(
+            children: [
+              Icon(Icons.swipe_vertical, color: AppColors.primary),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Preencha o formulario completo abaixo. Role para baixo para acessar todos os campos.',
+                  style: TextStyle(color: AppColors.muted),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Form(
+            key: _formKey,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Ola, $firstName! Vamos finalizar seu cadastro.',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
+                _RegistrationSection(
+                  title: 'Dados pessoais',
+                  subtitle: 'Identificacao e dados basicos do locatario.',
+                  child: Column(
+                    children: [
+                      _requiredField(
+                        controller: _name,
+                        label: 'Nome completo',
+                        icon: Icons.person_outline,
+                        capitalization: TextCapitalization.words,
+                        validator: (value) {
+                          final parts = (value ?? '')
+                              .trim()
+                              .split(RegExp(r'\s+'))
+                              .where((part) => part.isNotEmpty);
+                          return parts.length < 2
+                              ? 'Informe nome e sobrenome.'
+                              : null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _requiredField(
+                        controller: _email,
+                        label: 'E-mail',
+                        icon: Icons.mail_outline,
+                        keyboardType: TextInputType.emailAddress,
+                        validator: (value) =>
+                            RegExp(
+                              r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                            ).hasMatch(value ?? '')
+                            ? null
+                            : 'Informe um e-mail valido.',
+                      ),
+                      const SizedBox(height: 12),
+                      _requiredField(
+                        controller: _cpf,
+                        label: 'CPF',
+                        icon: Icons.person_pin_outlined,
+                        keyboardType: TextInputType.number,
+                        validator: (value) =>
+                            _validarDocumento(value, 11, 'CPF'),
+                      ),
+                      const SizedBox(height: 12),
+                      _requiredField(
+                        controller: _rg,
+                        label: 'RG ou documento de identidade',
+                        icon: Icons.assignment_ind_outlined,
+                      ),
+                      const SizedBox(height: 12),
+                      _requiredField(
+                        controller: _birthDate,
+                        label: 'Data de nascimento (dd/mm/aaaa)',
+                        icon: Icons.cake_outlined,
+                        keyboardType: TextInputType.datetime,
+                        validator: (value) =>
+                            _validarData(value, nascimento: true),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _RegistrationSection(
+                  title: 'Contato e emergencia',
+                  subtitle: 'Use telefones que possam receber contato.',
+                  child: Column(
+                    children: [
+                      _requiredField(
+                        controller: _phone,
+                        label: 'Celular com DDD',
+                        icon: Icons.phone_outlined,
+                        keyboardType: TextInputType.phone,
+                        validator: (value) {
+                          final digits = (value ?? '').replaceAll(
+                            RegExp(r'\D'),
+                            '',
+                          );
+                          return digits.length == 10 || digits.length == 11
+                              ? null
+                              : 'Informe um telefone com DDD.';
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _requiredField(
+                        controller: _emergencyContact,
+                        label: 'Nome do contato de emergencia',
+                        icon: Icons.contact_emergency_outlined,
+                      ),
+                      const SizedBox(height: 12),
+                      _requiredField(
+                        controller: _emergencyPhone,
+                        label: 'Telefone do contato de emergencia',
+                        icon: Icons.phone_in_talk_outlined,
+                        keyboardType: TextInputType.phone,
+                        validator: (value) {
+                          final digits = (value ?? '').replaceAll(
+                            RegExp(r'\D'),
+                            '',
+                          );
+                          return digits.length == 10 || digits.length == 11
+                              ? null
+                              : 'Informe um telefone com DDD.';
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _RegistrationSection(
+                  title: 'Endereco residencial',
+                  subtitle: 'Endereco para cadastro e contato.',
+                  child: Column(
+                    children: [
+                      _requiredField(
+                        controller: _zipCode,
+                        label: 'CEP',
+                        icon: Icons.markunread_mailbox_outlined,
+                        keyboardType: TextInputType.number,
+                        validator: (value) =>
+                            _validarDocumento(value, 8, 'CEP'),
+                      ),
+                      const SizedBox(height: 12),
+                      _requiredField(
+                        controller: _address,
+                        label: 'Logradouro (rua/avenida)',
+                        icon: Icons.home_outlined,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _requiredField(
+                              controller: _addressNumber,
+                              label: 'Numero',
+                              icon: Icons.pin_outlined,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _complement,
+                              decoration: const InputDecoration(
+                                labelText: 'Complemento (opcional)',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _requiredField(
+                              controller: _city,
+                              label: 'Cidade',
+                              icon: Icons.location_city_outlined,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 92,
+                            child: _requiredField(
+                              controller: _state,
+                              label: 'UF',
+                              icon: Icons.map_outlined,
+                              maxLength: 2,
+                              capitalization: TextCapitalization.characters,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _RegistrationSection(
+                  title: 'Carteira de habilitacao',
+                  subtitle:
+                      'Para locar uma moto, sera necessario validar uma CNH compativel e vigente.',
+                  child: Column(
+                    children: [
+                      _requiredField(
+                        controller: _cnhNumber,
+                        label: 'Numero de registro da CNH',
+                        icon: Icons.credit_card_outlined,
+                        keyboardType: TextInputType.number,
+                        validator: (value) =>
+                            _validarDocumento(value, 11, 'numero da CNH'),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: _cnhCategory,
+                        decoration: const InputDecoration(
+                          labelText: 'Categoria da CNH',
+                          prefixIcon: Icon(Icons.two_wheeler),
+                        ),
+                        items: const ['A', 'AB', 'AC', 'AD', 'AE'].map((
+                          categoria,
+                        ) {
+                          return DropdownMenuItem(
+                            value: categoria,
+                            child: Text(categoria),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _cnhCategory = value);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _requiredField(
+                        controller: _cnhExpiry,
+                        label: 'Validade da CNH (dd/mm/aaaa)',
+                        icon: Icons.event_available_outlined,
+                        keyboardType: TextInputType.datetime,
+                        validator: (value) =>
+                            _validarData(value, nascimento: false),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _RegistrationSection(
+                  title: 'Documentos e verificacao',
+                  subtitle:
+                      'As imagens sao apenas selecionadas localmente nesta demonstracao.',
+                  child: Column(
+                    children: [
+                      _PhotoPickerCard(
+                        title: 'Frente da CNH',
+                        description:
+                            'Fotografe a frente inteira, com os dados legiveis.',
+                        photo: _cnhFrontPhoto,
+                        icon: Icons.badge_outlined,
+                        onPressed: () => _pickPhoto(tipo: 'frente'),
+                      ),
+                      const SizedBox(height: 10),
+                      _PhotoPickerCard(
+                        title: 'Verso da CNH',
+                        description: 'Fotografe o verso inteiro, sem cortes.',
+                        photo: _cnhBackPhoto,
+                        icon: Icons.badge_outlined,
+                        onPressed: () => _pickPhoto(tipo: 'verso'),
+                      ),
+                      const SizedBox(height: 10),
+                      _PhotoPickerCard(
+                        title: 'Foto do rosto',
+                        description:
+                            'Use um local iluminado e olhe para a camera.',
+                        photo: _facePhoto,
+                        icon: Icons.face_retouching_natural_outlined,
+                        onPressed: () => _pickPhoto(tipo: 'rosto'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _RegistrationSection(
+                  title: 'Seguranca da conta',
+                  subtitle: 'Crie uma senha que nao use em outros servicos.',
+                  child: Column(
+                    children: [
+                      _requiredField(
+                        controller: _password,
+                        label: 'Senha',
+                        icon: Icons.lock_outline,
+                        obscureText: true,
+                        helperText:
+                            'Minimo de 8 caracteres, com letra e numero.',
+                        validator: (value) {
+                          final senha = value ?? '';
+                          if (senha.length < 8 ||
+                              !RegExp(r'[A-Za-z]').hasMatch(senha) ||
+                              !RegExp(r'\d').hasMatch(senha)) {
+                            return 'Use ao menos 8 caracteres, uma letra e um numero.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _requiredField(
+                        controller: _passwordConfirmation,
+                        label: 'Confirme sua senha',
+                        icon: Icons.lock_reset_outlined,
+                        obscureText: true,
+                        validator: (value) => value != _password.text
+                            ? 'As senhas nao coincidem.'
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _acceptedTerms,
+                  onChanged: (value) =>
+                      setState(() => _acceptedTerms = value ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text(
+                    'Li e aceito os termos de uso e a politica de privacidade demonstrativos.',
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'Agora vamos confirmar seus dados para manter sua conta segura.',
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 24),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.mail_outline),
-                  title: Text(widget.email),
-                  subtitle: const Text('E-mail da conta'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _cpf,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'CPF',
-                    prefixIcon: Icon(Icons.person_pin_outlined),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _rg,
-                  decoration: const InputDecoration(
-                    labelText: 'RG',
-                    prefixIcon: Icon(Icons.assignment_ind_outlined),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _cnhNumber,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Numero da CNH',
-                    prefixIcon: Icon(Icons.credit_card_outlined),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Telefone',
-                    prefixIcon: Icon(Icons.phone_outlined),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Endereco residencial',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _zipCode,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'CEP',
-                    prefixIcon: Icon(Icons.markunread_mailbox_outlined),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _address,
-                  decoration: const InputDecoration(
-                    labelText: 'Endereco',
-                    prefixIcon: Icon(Icons.home_outlined),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _addressNumber,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Numero'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: _complement,
-                        decoration: const InputDecoration(
-                          labelText: 'Complemento',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _city,
-                        decoration: const InputDecoration(labelText: 'Cidade'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      width: 92,
-                      child: TextField(
-                        controller: _state,
-                        textCapitalization: TextCapitalization.characters,
-                        maxLength: 2,
-                        decoration: const InputDecoration(
-                          labelText: 'UF',
-                          counterText: '',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                _PhotoPickerCard(
-                  title: 'Foto da CNH',
-                  description: 'Mostre o documento com os dados legiveis.',
-                  photo: _cnhPhoto,
-                  icon: Icons.badge_outlined,
-                  onPressed: () => _pickPhoto(isCnh: true),
-                ),
-                const SizedBox(height: 12),
-                _PhotoPickerCard(
-                  title: 'Foto do rosto',
-                  description: 'Use um local iluminado e olhe para a camera.',
-                  photo: _facePhoto,
-                  icon: Icons.face_retouching_natural_outlined,
-                  onPressed: () => _pickPhoto(isCnh: false),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _password,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Crie sua senha de acesso',
-                    prefixIcon: Icon(Icons.lock_outline),
-                    helperText: 'Use pelo menos 6 caracteres.',
-                  ),
+                const Text(
+                  'Aviso: este prototipo nao envia nem armazena os dados. A verificacao de documentos, consentimentos e criacao segura da conta precisam ser conectados ao backend antes de uso real.',
+                  style: TextStyle(color: AppColors.muted, height: 1.4),
                 ),
                 const SizedBox(height: 22),
                 SizedBox(
@@ -541,16 +709,53 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                   child: ElevatedButton.icon(
                     onPressed: _createAccount,
                     icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Concluir cadastro'),
+                    label: const Text('Validar cadastro demonstrativo'),
                   ),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
+}
+
+class _RegistrationSection extends StatelessWidget {
+  const _RegistrationSection({
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(color: AppColors.muted, height: 1.4),
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    ),
+  );
 }
 
 class _PhotoPickerCard extends StatelessWidget {
@@ -590,19 +795,17 @@ class _PhotoPickerCard extends StatelessWidget {
                 );
               },
             ),
-      label: Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title),
-            Text(
-              photo == null
-                  ? description
-                  : 'Foto selecionada. Toque para trocar.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
+      label: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title),
+          Text(
+            photo == null
+                ? description
+                : 'Foto selecionada. Toque para trocar.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
       ),
     );
   }
