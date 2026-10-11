@@ -228,7 +228,7 @@ class _HeroState extends State<_Hero> {
                         ),
                         if (!compact) ...[
                           const Spacer(),
-                          _HeroReserveCard(onNavigate: widget.onNavigate),
+                          const _HeroBenefitsCard(),
                         ],
                       ],
                     );
@@ -302,10 +302,8 @@ class _HeroBadge extends StatelessWidget {
   }
 }
 
-class _HeroReserveCard extends StatelessWidget {
-  const _HeroReserveCard({required this.onNavigate});
-
-  final ValueChanged<AppPage> onNavigate;
+class _HeroBenefitsCard extends StatelessWidget {
+  const _HeroBenefitsCard();
 
   @override
   Widget build(BuildContext context) {
@@ -328,52 +326,61 @@ class _HeroReserveCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Reserve sua moto',
+            'Sua jornada com a LocaJa',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               color: AppColors.primaryDark,
               fontWeight: FontWeight.w900,
             ),
           ),
           const SizedBox(height: 14),
-          const TextField(
-            decoration: InputDecoration(
-              labelText: 'Local de retirada',
-              prefixIcon: Icon(Icons.location_on_outlined),
-              hintText: 'Cidade ou unidade',
-            ),
+          const Text(
+            'Mais liberdade para ir e vir, com suporte para voce seguir tranquilo.',
+            style: TextStyle(color: AppColors.muted, height: 1.5),
           ),
-          const SizedBox(height: 10),
-          const Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  decoration: InputDecoration(
-                    labelText: 'Retirada',
-                    prefixIcon: Icon(Icons.event_outlined),
-                  ),
-                ),
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  decoration: InputDecoration(
-                    labelText: 'Devolucao',
-                    prefixIcon: Icon(Icons.event_available_outlined),
-                  ),
-                ),
-              ),
-            ],
+          const SizedBox(height: 18),
+          const _BenefitRow(
+            icon: Icons.verified_outlined,
+            label: 'Motos revisadas antes de cada locacao',
           ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: () => onNavigate(AppPage.motos),
-            icon: const Icon(Icons.search),
-            label: const Text('Buscar motos'),
+          const SizedBox(height: 14),
+          const _BenefitRow(
+            icon: Icons.support_agent_outlined,
+            label: 'Assistencia para acompanhar seu trajeto',
+          ),
+          const SizedBox(height: 14),
+          const _BenefitRow(
+            icon: Icons.sports_motorsports_outlined,
+            label: 'Capacete incluso na sua experiencia',
           ),
         ],
       ),
     );
   }
+}
+
+class _BenefitRow extends StatelessWidget {
+  const _BenefitRow({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, color: AppColors.primary, size: 21),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.primaryDark,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _CarouselIconButton extends StatelessWidget {

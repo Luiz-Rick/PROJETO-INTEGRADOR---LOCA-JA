@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 class Moto {
   const Moto({
     required this.id,
@@ -9,9 +11,8 @@ class Moto {
     required this.precoDia,
     required this.imagem,
     this.destaque,
-    this.precoVenda,
     this.disponivelParaAluguel = true,
-    this.disponivelParaVenda = false,
+    this.fotos = const [],
   });
 
   final String id;
@@ -23,9 +24,8 @@ class Moto {
   final int precoDia;
   final String imagem;
   final String? destaque;
-  final int? precoVenda;
   final bool disponivelParaAluguel;
-  final bool disponivelParaVenda;
+  final List<Uint8List> fotos;
 }
 
 const motos = [
@@ -146,14 +146,16 @@ const motos = [
     imagem: 'assets/images/honda-cb650r.jpg',
   ),
   Moto(
-    id: 'xmax-300', 
+    id: 'xmax-300',
     nome: 'Yamaha XMAX 300',
     categoria: 'Scooter',
     cilindrada: '292cc',
     cambio: 'Automático',
     consumo: '30 km/l',
     precoDia: 250,
-    imagem: 'assets/images/Yamaha-XMAX-300.jpg', ///alterar foto para uma nova moto 
+    imagem: 'assets/images/Yamaha-XMAX-300.jpg',
+
+    ///alterar foto para uma nova moto
     destaque: 'Viagem',
   ),
   Moto(

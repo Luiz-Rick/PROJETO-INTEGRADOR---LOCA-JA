@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/app_repository.dart';
 import '../data/motos.dart';
 import '../theme/app_theme.dart';
+import '../widgets/moto_galeria.dart';
 
 class PainelAdminPage extends StatelessWidget {
   const PainelAdminPage({super.key, required this.repository});
@@ -54,6 +58,8 @@ class PainelAdminPage extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 18),
+              _CadastrosClientesCard(repository: repository),
               const SizedBox(height: 18),
               Card(
                 child: Padding(
@@ -111,25 +117,30 @@ class PainelAdminPage extends StatelessWidget {
                         style: TextStyle(color: AppColors.muted),
                       ),
                       const SizedBox(height: 12),
-                      for (final moto in repository.motos.take(5))
+                      for (final moto in repository.motos)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const CircleAvatar(
-                            child: Icon(Icons.two_wheeler),
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: SizedBox(
+                              width: 64,
+                              height: 52,
+                              child: MotoFoto(moto: moto),
+                            ),
                           ),
                           title: Text(moto.nome),
                           subtitle: Text(
                             [
-                              if (moto.disponivelParaAluguel) 'Aluguel',
-                              if (moto.disponivelParaVenda) 'Venda',
+                              if (moto.disponivelParaAluguel)
+                                'Aluguel: ${formatarPreco(moto.precoDia)}/dia',
+                              if (!moto.disponivelParaAluguel)
+                                'Aluguel indisponivel',
                             ].join(' • '),
                           ),
-                          trailing: Text(
-                            moto.disponivelParaAluguel
-                                ? '${formatarPreco(moto.precoDia)}/dia'
-                                : moto.precoVenda == null
-                                ? 'Sob consulta'
-                                : formatarPreco(moto.precoVenda!),
+                          trailing: IconButton(
+                            tooltip: 'Editar ${moto.nome}',
+                            onPressed: () => _abrirEditor(context, moto),
+                            icon: const Icon(Icons.edit_outlined),
                           ),
                         ),
                     ],
@@ -148,19 +159,294 @@ class PainelAdminPage extends StatelessWidget {
     );
   }
 
-  Future<void> _abrirCadastro(BuildContext context) async {
+  Future<void> _abrirCadastro(BuildContext context) => _abrirEditor(context);
+
+  Future<void> _abrirEditor(BuildContext context, [Moto? motoOriginal]) async {
     final moto = await showDialog<Moto>(
       context: context,
-      builder: (_) => const _CadastroMotoDialog(),
+      builder: (_) => _CadastroMotoDialog(moto: motoOriginal),
     );
     if (moto == null) return;
-    repository.adicionarMoto(moto);
+    if (motoOriginal == null) {
+      repository.adicionarMoto(moto);
+    } else {
+      repository.atualizarMoto(moto);
+    }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Moto adicionada aos anuncios.')),
+        SnackBar(
+          content: Text(
+            motoOriginal == null
+                ? 'Moto adicionada aos anuncios.'
+                : 'Informacoes da moto atualizadas.',
+          ),
+        ),
       );
     }
   }
+}
+
+class _CadastrosClientesCard extends StatelessWidget {
+  const _CadastrosClientesCard({required this.repository});
+
+  final LocaJaRepository repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final cadastros = repository.cadastrosClientes;
+    final pendentes = cadastros
+        .where((cadastro) => cadastro.status == StatusCadastroCliente.pendente)
+        .length;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Analise de cadastros',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                Chip(
+                  avatar: const Icon(Icons.pending_actions_outlined, size: 18),
+                  label: Text(
+                    '$pendentes pendente${pendentes == 1 ? '' : 's'}',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Revise os dados informados e as imagens enviadas no cadastro. '
+              'A aprovacao abaixo e apenas demonstrativa; nao confirma '
+              'autenticidade dos documentos nem cria uma conta real.',
+              style: TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 12),
+            if (cadastros.isEmpty)
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.inbox_outlined),
+                title: Text('Nenhum cadastro para analisar'),
+                subtitle: Text(
+                  'Novas solicitacoes de cadastro aparecerao aqui enquanto '
+                  'o aplicativo estiver aberto.',
+                ),
+              )
+            else
+              for (final cadastro in cadastros)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    backgroundColor: AppColors.primarySoft,
+                    foregroundImage: MemoryImage(cadastro.fotoRosto),
+                    child: const Icon(Icons.person_outline),
+                  ),
+                  title: Text(cadastro.nome),
+                  subtitle: Text(
+                    '${cadastro.email} • ${_statusLabel(cadastro.status)}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: TextButton(
+                    onPressed: () => _abrirAnalise(context, cadastro),
+                    child: Text(
+                      cadastro.status == StatusCadastroCliente.pendente
+                          ? 'Analisar'
+                          : 'Ver detalhes',
+                    ),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _statusLabel(StatusCadastroCliente status) => switch (status) {
+    StatusCadastroCliente.pendente => 'Pendente',
+    StatusCadastroCliente.aprovado => 'Aprovado (demo)',
+    StatusCadastroCliente.recusado => 'Recusado (demo)',
+  };
+
+  Future<void> _abrirAnalise(
+    BuildContext context,
+    CadastroCliente cadastro,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Analise de ${cadastro.nome}'),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Dados informados',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                _CadastroInfo(label: 'E-mail', value: cadastro.email),
+                _CadastroInfo(label: 'CPF', value: cadastro.cpf),
+                _CadastroInfo(
+                  label: 'RG / identidade',
+                  value: cadastro.documentoIdentidade,
+                ),
+                _CadastroInfo(
+                  label: 'Nascimento',
+                  value: cadastro.dataNascimento,
+                ),
+                _CadastroInfo(label: 'Telefone', value: cadastro.telefone),
+                _CadastroInfo(
+                  label: 'Endereco',
+                  value: cadastro.enderecoCompleto,
+                ),
+                _CadastroInfo(
+                  label: 'CNH',
+                  value:
+                      '${cadastro.numeroCnh} • Categoria ${cadastro.categoriaCnh} • '
+                      'Validade ${cadastro.validadeCnh}',
+                ),
+                _CadastroInfo(
+                  label: 'Contato de emergencia',
+                  value:
+                      '${cadastro.contatoEmergencia} • '
+                      '${cadastro.telefoneEmergencia}',
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Imagens anexadas (visualizacao local)',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _DocumentoPreview(
+                      titulo: 'Frente da CNH',
+                      imagem: cadastro.fotoFrenteCnh,
+                    ),
+                    _DocumentoPreview(
+                      titulo: 'Verso da CNH',
+                      imagem: cadastro.fotoVersoCnh,
+                    ),
+                    _DocumentoPreview(
+                      titulo: 'Foto do rosto',
+                      imagem: cadastro.fotoRosto,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Esta tela nao faz verificacao biometrica, consulta de '
+                  'documentos ou validacao oficial. A decisao e local e '
+                  'temporaria, apenas para demonstracao.',
+                  style: TextStyle(color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Fechar'),
+          ),
+          if (cadastro.status == StatusCadastroCliente.pendente) ...[
+            TextButton(
+              onPressed: () {
+                repository.atualizarStatusCadastroCliente(
+                  cadastro.id,
+                  StatusCadastroCliente.recusado,
+                );
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Recusar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                repository.atualizarStatusCadastroCliente(
+                  cadastro.id,
+                  StatusCadastroCliente.aprovado,
+                );
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Aprovar demonstrativamente'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CadastroInfo extends StatelessWidget {
+  const _CadastroInfo({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 150,
+          child: Text(label, style: const TextStyle(color: AppColors.muted)),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _DocumentoPreview extends StatelessWidget {
+  const _DocumentoPreview({required this.titulo, required this.imagem});
+
+  final String titulo;
+  final Uint8List imagem;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 155,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(
+            imagem,
+            width: 155,
+            height: 110,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const SizedBox(
+              width: 155,
+              height: 110,
+              child: Center(child: Icon(Icons.broken_image_outlined)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(titulo, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    ),
+  );
 }
 
 class _MetricCard extends StatelessWidget {
@@ -184,12 +470,14 @@ class _MetricCard extends StatelessWidget {
           children: [
             Icon(icon, color: AppColors.primary, size: 28),
             const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(value, style: Theme.of(context).textTheme.headlineSmall),
-                Text(title, style: const TextStyle(color: AppColors.muted)),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(value, style: Theme.of(context).textTheme.headlineSmall),
+                  Text(title, style: const TextStyle(color: AppColors.muted)),
+                ],
+              ),
             ),
           ],
         ),
@@ -219,7 +507,9 @@ class _SellerInfo extends StatelessWidget {
 }
 
 class _CadastroMotoDialog extends StatefulWidget {
-  const _CadastroMotoDialog();
+  const _CadastroMotoDialog({this.moto});
+
+  final Moto? moto;
 
   @override
   State<_CadastroMotoDialog> createState() => _CadastroMotoDialogState();
@@ -227,15 +517,35 @@ class _CadastroMotoDialog extends StatefulWidget {
 
 class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _nome = TextEditingController();
-  final _cilindrada = TextEditingController();
-  final _consumo = TextEditingController();
-  final _precoDia = TextEditingController();
-  final _precoVenda = TextEditingController();
+  final _picker = ImagePicker();
+  late final TextEditingController _nome;
+  late final TextEditingController _cilindrada;
+  late final TextEditingController _consumo;
+  late final TextEditingController _precoDia;
+  late final TextEditingController _destaque;
+  late List<Uint8List> _fotos;
   var _categoria = 'Urbana';
   var _cambio = 'Manual';
   var _aluguel = true;
-  var _venda = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final moto = widget.moto;
+    _nome = TextEditingController(text: moto?.nome ?? '');
+    _cilindrada = TextEditingController(text: moto?.cilindrada ?? '');
+    _consumo = TextEditingController(text: moto?.consumo ?? '');
+    _precoDia = TextEditingController(
+      text: moto == null || moto.precoDia == 0 ? '' : '${moto.precoDia}',
+    );
+    _destaque = TextEditingController(text: moto?.destaque ?? '');
+    _fotos = List.of(moto?.fotos ?? const []);
+    if (moto != null) {
+      _categoria = moto.categoria;
+      _cambio = moto.cambio;
+      _aluguel = moto.disponivelParaAluguel;
+    }
+  }
 
   @override
   void dispose() {
@@ -243,57 +553,85 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
     _cilindrada.dispose();
     _consumo.dispose();
     _precoDia.dispose();
-    _precoVenda.dispose();
+    _destaque.dispose();
     super.dispose();
   }
 
   String? _validarObrigatorio(String? value) =>
       value == null || value.trim().isEmpty ? 'Campo obrigatorio' : null;
 
+  Future<void> _adicionarFotos() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Escolher varias fotos da galeria'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Tirar uma foto'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    late final List<XFile> picked;
+    if (source == ImageSource.gallery) {
+      picked = await _picker.pickMultiImage(imageQuality: 82, maxWidth: 1600);
+    } else {
+      final foto = await _picker.pickImage(
+        source: source,
+        imageQuality: 82,
+        maxWidth: 1600,
+      );
+      picked = foto == null ? [] : [foto];
+    }
+    final bytes = await Future.wait(picked.map((foto) => foto.readAsBytes()));
+    if (!mounted) return;
+    setState(() => _fotos.addAll(bytes));
+  }
+
+  String? _validarPreco(String? value, bool ativo) {
+    if (!ativo) return null;
+    final preco = int.tryParse((value ?? '').trim());
+    return preco == null || preco <= 0
+        ? 'Informe um valor inteiro maior que zero'
+        : null;
+  }
+
   void _salvar() {
     if (!_formKey.currentState!.validate()) return;
-    if (!_aluguel && !_venda) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecione aluguel, venda ou as duas modalidades.'),
-        ),
-      );
-      return;
-    }
     final diaria = int.tryParse(_precoDia.text.trim());
-    final venda = int.tryParse(_precoVenda.text.trim());
-    if ((_aluguel && (diaria == null || diaria <= 0)) ||
-        (_venda && (venda == null || venda <= 0))) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Informe valores validos para os anuncios.'),
-        ),
-      );
-      return;
-    }
+    final motoOriginal = widget.moto;
     Navigator.of(context).pop(
       Moto(
-        id: 'moto-${DateTime.now().microsecondsSinceEpoch}',
+        id: motoOriginal?.id ?? 'moto-${DateTime.now().microsecondsSinceEpoch}',
         nome: _nome.text.trim(),
         categoria: _categoria,
         cilindrada: _cilindrada.text.trim(),
         cambio: _cambio,
         consumo: _consumo.text.trim(),
         precoDia: diaria ?? 0,
-        imagem: 'assets/images/cg160.jpg',
-        destaque: 'Novo anuncio',
-        precoVenda: venda,
+        imagem: motoOriginal?.imagem ?? 'assets/images/cg160.jpg',
+        destaque: _destaque.text.trim().isEmpty ? null : _destaque.text.trim(),
         disponivelParaAluguel: _aluguel,
-        disponivelParaVenda: _venda,
+        fotos: List.unmodifiable(_fotos),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Adicionar moto'),
+    title: Text(widget.moto == null ? 'Adicionar moto' : 'Editar moto'),
     content: SizedBox(
-      width: 520,
+      width: 560,
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -315,7 +653,9 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
                           DropdownMenuItem(value: item, child: Text(item)),
                     )
                     .toList(),
-                onChanged: (value) => setState(() => _categoria = value!),
+                onChanged: (value) {
+                  if (value != null) setState(() => _categoria = value);
+                },
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -333,7 +673,9 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
                           DropdownMenuItem(value: item, child: Text(item)),
                     )
                     .toList(),
-                onChanged: (value) => setState(() => _cambio = value!),
+                onChanged: (value) {
+                  if (value != null) setState(() => _cambio = value);
+                },
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -343,35 +685,95 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
                 ),
                 validator: _validarObrigatorio,
               ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _destaque,
+                decoration: const InputDecoration(
+                  labelText: 'Selo de destaque (opcional)',
+                ),
+              ),
               const SizedBox(height: 8),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _aluguel,
                 title: const Text('Anunciar para aluguel'),
-                onChanged: (value) => setState(() => _aluguel = value ?? false),
+                onChanged: (value) => setState(() {
+                  _aluguel = value ?? false;
+                  if (!_aluguel) _precoDia.clear();
+                }),
               ),
-              if (_aluguel)
-                TextFormField(
-                  controller: _precoDia,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Diaria (R\$)'),
-                  validator: _validarObrigatorio,
+              TextFormField(
+                controller: _precoDia,
+                enabled: _aluguel,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Diaria (R\$)'),
+                validator: (value) => _validarPreco(value, _aluguel),
+              ),
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Fotos da moto',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _venda,
-                title: const Text('Anunciar para venda'),
-                onChanged: (value) => setState(() => _venda = value ?? false),
               ),
-              if (_venda)
-                TextFormField(
-                  controller: _precoVenda,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Preco de venda (R\$)',
+              const SizedBox(height: 8),
+              if (_fotos.isEmpty && widget.moto != null)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: SizedBox(
+                    width: 64,
+                    height: 52,
+                    child: MotoFoto(moto: widget.moto!),
                   ),
-                  validator: _validarObrigatorio,
+                  title: const Text('Foto atual do catalogo'),
+                  subtitle: const Text(
+                    'Adicionar fotos novas substitui esta imagem nos anuncios.',
+                  ),
                 ),
+              if (_fotos.isNotEmpty)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (var index = 0; index < _fotos.length; index++)
+                      Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.memory(
+                              _fotos[index],
+                              width: 92,
+                              height: 76,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          Positioned(
+                            top: 2,
+                            right: 2,
+                            child: IconButton.filled(
+                              tooltip: 'Remover foto',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () =>
+                                  setState(() => _fotos.removeAt(index)),
+                              icon: const Icon(Icons.close, size: 16),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _adicionarFotos,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: const Text('Adicionar fotos'),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'As fotos ficam somente na memoria desta demonstracao. O envio e armazenamento permanentes serao feitos pelo backend.',
+                style: TextStyle(color: AppColors.muted),
+              ),
             ],
           ),
         ),
@@ -382,7 +784,10 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
         onPressed: () => Navigator.of(context).pop(),
         child: const Text('Cancelar'),
       ),
-      ElevatedButton(onPressed: _salvar, child: const Text('Publicar')),
+      ElevatedButton(
+        onPressed: _salvar,
+        child: Text(widget.moto == null ? 'Publicar' : 'Salvar alteracoes'),
+      ),
     ],
   );
 }

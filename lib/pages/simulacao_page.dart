@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../data/motos.dart';
 import '../theme/app_theme.dart';
+import '../widgets/moto_galeria.dart';
 
 class SimulacaoPage extends StatefulWidget {
-  const SimulacaoPage({super.key});
+  const SimulacaoPage({super.key, required this.motos});
+
+  final List<Moto> motos;
 
   @override
   State<SimulacaoPage> createState() => _SimulacaoPageState();
@@ -20,13 +23,18 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   static const _steps = ['Moto e periodo', 'Condutor', 'Extras'];
 
   var _step = 0;
-  var _motoId = motos.first.id;
+  var _motoId = '';
   var _dias = 3;
   final _selectedExtras = <String>{};
   var _confirmed = false;
 
-  Moto get _moto =>
-      motos.firstWhere((moto) => moto.id == _motoId, orElse: () => motos.first);
+  List<Moto> get _motosParaAlugar =>
+      widget.motos.where((moto) => moto.disponivelParaAluguel).toList();
+
+  Moto get _moto => _motosParaAlugar.firstWhere(
+    (moto) => moto.id == _motoId,
+    orElse: () => _motosParaAlugar.first,
+  );
 
   int get _subtotal => _moto.precoDia * _dias;
   int get _extrasTotal => _extras
@@ -41,6 +49,18 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
 
   @override
   Widget build(BuildContext context) {
+    final motosParaAlugar = _motosParaAlugar;
+    if (motosParaAlugar.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40),
+          child: Text('Nao ha motos disponiveis para locacao no momento.'),
+        ),
+      );
+    }
+    if (!motosParaAlugar.any((moto) => moto.id == _motoId)) {
+      _motoId = motosParaAlugar.first.id;
+    }
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1180),
@@ -82,6 +102,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                     motoId: _motoId,
                     dias: _dias,
                     extras: _extras,
+                    motos: motosParaAlugar,
                     selectedExtras: _selectedExtras,
                     onMoto: (id) => setState(() => _motoId = id),
                     onDias: (days) => setState(() => _dias = days),
@@ -141,6 +162,7 @@ class _FormCard extends StatelessWidget {
     required this.motoId,
     required this.dias,
     required this.extras,
+    required this.motos,
     required this.selectedExtras,
     required this.onMoto,
     required this.onDias,
@@ -153,6 +175,7 @@ class _FormCard extends StatelessWidget {
   final String motoId;
   final int dias;
   final List<_Extra> extras;
+  final List<Moto> motos;
   final Set<String> selectedExtras;
   final ValueChanged<String> onMoto;
   final ValueChanged<int> onDias;
@@ -179,6 +202,7 @@ class _FormCard extends StatelessWidget {
               _MotoAndPeriod(
                 motoId: motoId,
                 dias: dias,
+                motos: motos,
                 onMoto: onMoto,
                 onDias: onDias,
               ),
@@ -216,12 +240,14 @@ class _MotoAndPeriod extends StatelessWidget {
   const _MotoAndPeriod({
     required this.motoId,
     required this.dias,
+    required this.motos,
     required this.onMoto,
     required this.onDias,
   });
 
   final String motoId;
   final int dias;
+  final List<Moto> motos;
   final ValueChanged<String> onMoto;
   final ValueChanged<int> onDias;
 
@@ -258,12 +284,7 @@ class _MotoAndPeriod extends StatelessWidget {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.asset(
-                          moto.imagem,
-                          width: 82,
-                          height: 58,
-                          fit: BoxFit.cover,
-                        ),
+                        child: MotoFoto(moto: moto, width: 82, height: 58),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -482,12 +503,7 @@ class _SummaryCard extends StatelessWidget {
             const SizedBox(height: 14),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                moto.imagem,
-                height: 132,
-                width: double.infinity,
-                fit: BoxFit.cover,
-              ),
+              child: MotoFoto(moto: moto, height: 132, width: double.infinity),
             ),
             const SizedBox(height: 12),
             Text(
@@ -537,11 +553,7 @@ class _SummaryCard extends StatelessWidget {
                   children: [
                     Icon(Icons.check_circle_outline, color: AppColors.primary),
                     SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '....',
-                      ),
-                    ),
+                    Expanded(child: Text('....')),
                   ],
                 ),
               ),

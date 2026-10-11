@@ -7,7 +7,6 @@ import '../pages/motos_page.dart';
 import '../pages/painel_admin_page.dart';
 import '../pages/perfil_cliente_page.dart';
 import '../pages/simulacao_page.dart';
-import '../pages/venda_page.dart';
 import '../theme/app_theme.dart';
 import '../widgets/site/assistente_de_ia.dart';
 import '../widgets/site/rodape.dart';
@@ -16,7 +15,6 @@ import '../widgets/site/cabecalho.dart';
 enum AppPage {
   home,
   motos,
-  venda,
   simulacao,
   entrar,
   perfilCliente,
@@ -25,7 +23,6 @@ enum AppPage {
   String get path => switch (this) {
     AppPage.home => '/',
     AppPage.motos => '/motos',
-    AppPage.venda => '/venda',
     AppPage.simulacao => '/simulacao',
     AppPage.entrar => '/entrar',
     AppPage.perfilCliente => '/cliente/perfil',
@@ -34,7 +31,6 @@ enum AppPage {
 
   static AppPage fromPath(String? path) => switch (path) {
     '/motos' => AppPage.motos,
-    '/venda' => AppPage.venda,
     '/simulacao' => AppPage.simulacao,
     '/entrar' => AppPage.entrar,
     '/cliente/perfil' => AppPage.perfilCliente,
@@ -101,9 +97,9 @@ class _LocaJAShellState extends State<_LocaJAShell> {
             onNavigate: _go,
             motos: appRepository.motos,
           ),
-          AppPage.venda => VendaPage(motos: appRepository.motos),
-          AppPage.simulacao => const SimulacaoPage(),
+          AppPage.simulacao => SimulacaoPage(motos: appRepository.motos),
           AppPage.entrar => EntrarPage(
+            repository: appRepository,
             onLogin: (perfil, email) {
               appRepository.iniciarSessao(perfil, email);
               _go(
@@ -113,7 +109,10 @@ class _LocaJAShellState extends State<_LocaJAShell> {
               );
             },
           ),
-          AppPage.perfilCliente => PerfilClientePage(repository: appRepository),
+          AppPage.perfilCliente => PerfilClientePage(
+            repository: appRepository,
+            onNavigate: _go,
+          ),
           AppPage.painelAdmin => PainelAdminPage(repository: appRepository),
         };
 

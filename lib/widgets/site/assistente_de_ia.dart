@@ -97,7 +97,7 @@ class _AssistantPanelState extends State<AssistantPanel> {
           ElevatedButton.icon(
             onPressed: () => setState(() => _open = !_open),
             icon: Icon(_open ? Icons.close : Icons.chat_bubble_outline),
-            label: Text(_open ? 'Fechar' : 'Fale com a LocaAI'),
+            label: Text(_open ? 'Fechar' : 'Fale com a IA'),
             style: ElevatedButton.styleFrom(
               shadowColor: Colors.black26,
               elevation: 8,

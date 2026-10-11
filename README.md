@@ -29,9 +29,15 @@ test/                       Testes Flutter
 web/, android/, ios/, ...   Arquivos das plataformas Flutter
 ```
 
-`lib/pages/main.dart` é uma demonstração de login independente. Para executá-la
-separadamente, use `flutter run -t lib/pages/main.dart`; ela não substitui a
-entrada principal do aplicativo.
+O perfil do cliente reúne a visão geral da conta, aluguéis, pagamentos, dados
+pessoais e segurança. As funções que dependem de autenticação, contratos ou
+pagamentos permanecem demonstrativas até a integração do backend.
+
+O formulário de cadastro de cliente adiciona uma solicitação temporária à fila
+de análise do painel administrativo, incluindo dados e imagens selecionadas no
+dispositivo. Aprovação e recusa são apenas demonstrativas e ficam em memória;
+verificação documental, armazenamento seguro e criação real de contas dependem
+do backend.
 
 ## Convenções atuais
 

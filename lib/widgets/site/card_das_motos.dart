@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/locaja_app.dart';
 import '../../data/motos.dart';
 import '../../theme/app_theme.dart';
+import '../moto_galeria.dart';
 
 class MotoCard extends StatelessWidget {
   const MotoCard({super.key, required this.moto, required this.onNavigate});
@@ -21,20 +22,7 @@ class MotoCard extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: 4 / 3,
-                child: Image.asset(
-                  moto.imagem,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const ColoredBox(
-                    color: AppColors.primarySoft,
-                    child: Center(
-                      child: Icon(
-                        Icons.two_wheeler,
-                        size: 64,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                ),
+                child: MotoGaleria(moto: moto),
               ),
               if (moto.destaque != null)
                 Positioned(
@@ -62,7 +50,7 @@ class MotoCard extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -101,7 +89,7 @@ class MotoCard extends StatelessWidget {
           ),
           const Spacer(),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: AppColors.border)),
             ),
@@ -111,19 +99,24 @@ class MotoCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'a partir de',
-                        style: TextStyle(color: AppColors.muted, fontSize: 12),
-                      ),
-                      Text(
-                        '${formatarPreco(moto.precoDia)}/dia',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w900),
-                      ),
+                      if (moto.disponivelParaAluguel) ...[
+                        const Text(
+                          'Aluguel a partir de',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
+                          '${formatarPreco(moto.precoDia)}/dia',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                ElevatedButton(
+                OutlinedButton(
                   onPressed: () => onNavigate(AppPage.simulacao),
                   child: const Text('Alugar'),
                 ),

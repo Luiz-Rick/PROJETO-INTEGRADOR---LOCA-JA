@@ -7,8 +7,13 @@ import '../data/app_repository.dart';
 import '../theme/app_theme.dart';
 
 class EntrarPage extends StatefulWidget {
-  const EntrarPage({super.key, required this.onLogin});
+  const EntrarPage({
+    super.key,
+    required this.repository,
+    required this.onLogin,
+  });
 
+  final LocaJaRepository repository;
   final void Function(PerfilAcesso perfil, String email) onLogin;
 
   @override
@@ -78,7 +83,9 @@ class _EntrarPageState extends State<EntrarPage> {
                             onSubmit: widget.onLogin,
                           ),
                           if (_perfilSelecionado == PerfilAcesso.cliente)
-                            const _RegistrationDetailsPage()
+                            _RegistrationDetailsPage(
+                              repository: widget.repository,
+                            )
                           else
                             const Center(
                               child: Text(
@@ -178,7 +185,9 @@ class _LoginFormState extends State<_LoginForm> {
 }
 
 class _RegistrationDetailsPage extends StatefulWidget {
-  const _RegistrationDetailsPage();
+  const _RegistrationDetailsPage({required this.repository});
+
+  final LocaJaRepository repository;
 
   @override
   State<_RegistrationDetailsPage> createState() =>
@@ -338,7 +347,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
     );
   }
 
-  void _createAccount() {
+  Future<void> _createAccount() async {
     if (!_formKey.currentState!.validate()) return;
     if (_cnhFrontPhoto == null ||
         _cnhBackPhoto == null ||
@@ -354,10 +363,54 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
       );
       return;
     }
+    late final Uint8List frenteCnh;
+    late final Uint8List versoCnh;
+    late final Uint8List fotoRosto;
+    try {
+      frenteCnh = await _cnhFrontPhoto!.readAsBytes();
+      versoCnh = await _cnhBackPhoto!.readAsBytes();
+      fotoRosto = await _facePhoto!.readAsBytes();
+    } on Exception {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Nao foi possivel ler as imagens selecionadas. Selecione os documentos novamente.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final cadastro = CadastroCliente(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      nome: _name.text.trim(),
+      email: _email.text.trim(),
+      cpf: _cpf.text.trim(),
+      documentoIdentidade: _rg.text.trim(),
+      dataNascimento: _birthDate.text.trim(),
+      telefone: _phone.text.trim(),
+      contatoEmergencia: _emergencyContact.text.trim(),
+      telefoneEmergencia: _emergencyPhone.text.trim(),
+      cep: _zipCode.text.trim(),
+      endereco: _address.text.trim(),
+      numeroEndereco: _addressNumber.text.trim(),
+      complemento: _complement.text.trim(),
+      cidade: _city.text.trim(),
+      estado: _state.text.trim(),
+      numeroCnh: _cnhNumber.text.trim(),
+      categoriaCnh: _cnhCategory,
+      validadeCnh: _cnhExpiry.text.trim(),
+      fotoFrenteCnh: frenteCnh,
+      fotoVersoCnh: versoCnh,
+      fotoRosto: fotoRosto,
+    );
+    widget.repository.adicionarCadastroCliente(cadastro);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Cadastro validado apenas nesta demonstracao. Os dados nao foram enviados nem salvos.',
+          'Solicitacao enviada para analise demonstrativa. Nenhum dado foi enviado a um servidor.',
         ),
         behavior: SnackBarBehavior.floating,
       ),

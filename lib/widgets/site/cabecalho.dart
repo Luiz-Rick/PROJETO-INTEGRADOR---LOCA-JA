@@ -63,12 +63,6 @@ class SiteHeader extends StatelessWidget {
                             onNavigate: onNavigate,
                           ),
                           _NavButton(
-                            label: 'Comprar',
-                            page: AppPage.venda,
-                            currentPage: currentPage,
-                            onNavigate: onNavigate,
-                          ),
-                          _NavButton(
                             label: 'Simulação',
                             page: AppPage.simulacao,
                             currentPage: currentPage,
@@ -161,12 +155,6 @@ class MobileMenu extends StatelessWidget {
               label: 'Motos',
               selected: currentPage == AppPage.motos,
               onTap: () => onNavigate(AppPage.motos),
-            ),
-            _MenuTile(
-              icon: Icons.storefront_outlined,
-              label: 'Comprar motos',
-              selected: currentPage == AppPage.venda,
-              onTap: () => onNavigate(AppPage.venda),
             ),
             _MenuTile(
               icon: Icons.calculate_outlined,
