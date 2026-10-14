@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/auth_api.dart';
 import '../data/app_repository.dart';
 import '../theme/app_theme.dart';
 
@@ -120,6 +121,7 @@ class _LoginForm extends StatefulWidget {
 class _LoginFormState extends State<_LoginForm> {
   final _email = TextEditingController();
   final _senha = TextEditingController();
+  var _enviando = false;
 
   @override
   void dispose() {
@@ -128,14 +130,42 @@ class _LoginFormState extends State<_LoginForm> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_email.text.trim().isEmpty || _senha.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Informe seu e-mail e sua senha.')),
       );
       return;
     }
-    widget.onSubmit(widget.perfil, _email.text.trim());
+    setState(() => _enviando = true);
+    try {
+      final usuario = await authApi.login(
+        email: _email.text.trim(),
+        senha: _senha.text,
+      );
+      if (!mounted) return;
+      final perfil = usuario.tipo == TipoUsuario.cliente
+          ? PerfilAcesso.cliente
+          : PerfilAcesso.administrador;
+      if (perfil != widget.perfil) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Esta conta pertence ao perfil ${perfil == PerfilAcesso.cliente ? 'cliente' : 'administrador'}. Selecione esse perfil para entrar.',
+            ),
+          ),
+        );
+        return;
+      }
+      widget.onSubmit(perfil, usuario.email);
+    } on AuthApiException catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(erro.message)));
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
   }
 
   @override
@@ -166,13 +196,19 @@ class _LoginFormState extends State<_LoginForm> {
         ),
         const SizedBox(height: 8),
         const Text(
-          'A autenticacao sera conectada ao backend. Neste prototipo, qualquer e-mail e senha informados abrem o painel selecionado.',
+          'Entre com o e-mail e a senha cadastrados na API.',
           style: TextStyle(color: AppColors.muted),
         ),
         const SizedBox(height: 12),
         ElevatedButton.icon(
-          onPressed: _submit,
-          icon: const Icon(Icons.login),
+          onPressed: _enviando ? null : _submit,
+          icon: _enviando
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.login),
           label: Text(
             widget.perfil == PerfilAcesso.cliente
                 ? 'Entrar como cliente'
@@ -220,6 +256,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
   XFile? _facePhoto;
   var _cnhCategory = 'AB';
   var _acceptedTerms = false;
+  var _enviando = false;
 
   @override
   void dispose() {
@@ -383,38 +420,81 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
       return;
     }
     if (!mounted) return;
-    final cadastro = CadastroCliente(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      nome: _name.text.trim(),
-      email: _email.text.trim(),
-      cpf: _cpf.text.trim(),
-      documentoIdentidade: _rg.text.trim(),
-      dataNascimento: _birthDate.text.trim(),
-      telefone: _phone.text.trim(),
-      contatoEmergencia: _emergencyContact.text.trim(),
-      telefoneEmergencia: _emergencyPhone.text.trim(),
-      cep: _zipCode.text.trim(),
-      endereco: _address.text.trim(),
-      numeroEndereco: _addressNumber.text.trim(),
-      complemento: _complement.text.trim(),
-      cidade: _city.text.trim(),
-      estado: _state.text.trim(),
-      numeroCnh: _cnhNumber.text.trim(),
-      categoriaCnh: _cnhCategory,
-      validadeCnh: _cnhExpiry.text.trim(),
-      fotoFrenteCnh: frenteCnh,
-      fotoVersoCnh: versoCnh,
-      fotoRosto: fotoRosto,
-    );
-    widget.repository.adicionarCadastroCliente(cadastro);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Solicitacao enviada para analise demonstrativa. Nenhum dado foi enviado a um servidor.',
+    setState(() => _enviando = true);
+    try {
+      final dataNascimento = _birthDate.text.trim().split('/');
+      final dataValidadeCnh = _cnhExpiry.text.trim().split('/');
+      final idCliente = await authApi.cadastrarCliente({
+        'nome': _name.text.trim(),
+        'cpf': _cpf.text.trim(),
+        'rg': _rg.text.trim(),
+        'data_nascimento':
+            '${dataNascimento[2]}-${dataNascimento[1]}-${dataNascimento[0]}',
+        'endereco': {
+          'cep': _zipCode.text.trim(),
+          'logradouro': _address.text.trim(),
+          'numero': _addressNumber.text.trim(),
+          'complemento': _complement.text.trim(),
+          'cidade': _city.text.trim(),
+          'uf': _state.text.trim(),
+        },
+        'registro_habilitacao': {
+          'numero_registro': _cnhNumber.text.trim(),
+          'categoria': _cnhCategory,
+          'data_validade':
+              '${dataValidadeCnh[2]}-${dataValidadeCnh[1]}-${dataValidadeCnh[0]}',
+        },
+        'telefone': _phone.text.trim(),
+        'nome_contato_emergencia': _emergencyContact.text.trim(),
+        'telefone_contato_emergencia': _emergencyPhone.text.trim(),
+        'email': _email.text.trim(),
+        'senha': _password.text,
+      });
+      await authApi.enviarFotosCliente(
+        idCliente: idCliente,
+        frenteCnh: frenteCnh,
+        versoCnh: versoCnh,
+        rosto: fotoRosto,
+      );
+      if (!mounted) return;
+      final cadastro = CadastroCliente(
+        id: idCliente.toString(),
+        nome: _name.text.trim(),
+        email: _email.text.trim(),
+        cpf: _cpf.text.trim(),
+        documentoIdentidade: _rg.text.trim(),
+        dataNascimento: _birthDate.text.trim(),
+        telefone: _phone.text.trim(),
+        contatoEmergencia: _emergencyContact.text.trim(),
+        telefoneEmergencia: _emergencyPhone.text.trim(),
+        cep: _zipCode.text.trim(),
+        endereco: _address.text.trim(),
+        numeroEndereco: _addressNumber.text.trim(),
+        complemento: _complement.text.trim(),
+        cidade: _city.text.trim(),
+        estado: _state.text.trim(),
+        numeroCnh: _cnhNumber.text.trim(),
+        categoriaCnh: _cnhCategory,
+        validadeCnh: _cnhExpiry.text.trim(),
+        fotoFrenteCnh: frenteCnh,
+        fotoVersoCnh: versoCnh,
+        fotoRosto: fotoRosto,
+      );
+      widget.repository.adicionarCadastroCliente(cadastro);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Conta e documentos enviados com sucesso.'),
+          behavior: SnackBarBehavior.floating,
         ),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+      );
+    } on AuthApiException catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(erro.message)));
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
   }
 
   @override
@@ -753,16 +833,24 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Aviso: este prototipo nao envia nem armazena os dados. A verificacao de documentos, consentimentos e criacao segura da conta precisam ser conectados ao backend antes de uso real.',
+                  'A conta, o endereco, a CNH e os contatos de emergencia serao enviados ao servidor. As fotos dos documentos ainda nao sao enviadas pela API.',
                   style: TextStyle(color: AppColors.muted, height: 1.4),
                 ),
                 const SizedBox(height: 22),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: _createAccount,
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Validar cadastro demonstrativo'),
+                    onPressed: _enviando ? null : _createAccount,
+                    icon: _enviando
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check_circle_outline),
+                    label: Text(
+                      _enviando ? 'Enviando...' : 'Cadastrar cliente',
+                    ),
                   ),
                 ),
               ],

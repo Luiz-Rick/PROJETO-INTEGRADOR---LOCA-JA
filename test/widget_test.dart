@@ -46,7 +46,7 @@ void main() {
     expect(find.text('Celular com DDD'), findsOneWidget);
     expect(find.text('Numero de registro da CNH'), findsOneWidget);
     expect(find.text('Confirme sua senha'), findsOneWidget);
-    expect(find.text('Validar cadastro demonstrativo'), findsOneWidget);
+    expect(find.text('Criar conta'), findsOneWidget);
   });
 
   testWidgets('customer profile contains the integrated account sections', (
