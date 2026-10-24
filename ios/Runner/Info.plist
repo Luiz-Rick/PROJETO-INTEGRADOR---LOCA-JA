@@ -24,6 +24,12 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>A LocaJa precisa da camera para registrar sua foto e os documentos da CNH.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>A LocaJa precisa acessar suas fotos para selecionar sua foto e os documentos da CNH.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>A LocaJa precisa salvar temporariamente a foto capturada durante o cadastro.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

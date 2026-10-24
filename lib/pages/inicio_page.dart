@@ -326,7 +326,7 @@ class _HeroBenefitsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Sua jornada com a LocaJa',
+            'Sua jornada com a LocaJá',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               color: AppColors.primaryDark,
               fontWeight: FontWeight.w900,
@@ -464,81 +464,87 @@ class _SearchPanel extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1180),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Card(
-              elevation: 10,
-              shadowColor: Colors.black.withValues(alpha: 0.12),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final compact = constraints.maxWidth < 760;
-                    final fields = [
-                      const Expanded(
-                        flex: 2,
-                        child: TextField(
-                          decoration: InputDecoration(
-                            labelText: 'Local de retirada',
-                            prefixIcon: Icon(Icons.location_on_outlined),
-                            hintText: 'Cidade ou unidade LocaJa',
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 760;
+              return Padding(
+                padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 20),
+                child: Card(
+                  elevation: 10,
+                  shadowColor: Colors.black.withValues(alpha: 0.12),
+                  child: Padding(
+                    padding: EdgeInsets.all(compact ? 8 : 18),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final fields = [
+                          const Expanded(
+                            flex: 2,
+                            child: TextField(
+                              decoration: InputDecoration(
+                                labelText: 'Local de retirada',
+                                prefixIcon: Icon(Icons.location_on_outlined),
+                                hintText: 'Cidade ou unidade LocaJa',
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const Expanded(
-                        child: TextField(
-                          decoration: InputDecoration(
-                            labelText: 'Retirada',
-                            prefixIcon: Icon(Icons.event_outlined),
-                            hintText: 'dd/mm/aaaa',
+                          const Expanded(
+                            child: TextField(
+                              decoration: InputDecoration(
+                                labelText: 'Retirada',
+                                prefixIcon: Icon(Icons.event_outlined),
+                                hintText: 'dd/mm/aaaa',
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const Expanded(
-                        child: TextField(
-                          decoration: InputDecoration(
-                            labelText: 'Devolucao',
-                            prefixIcon: Icon(Icons.event_available_outlined),
-                            hintText: 'dd/mm/aaaa',
+                          const Expanded(
+                            child: TextField(
+                              decoration: InputDecoration(
+                                labelText: 'Devolucao',
+                                prefixIcon: Icon(
+                                  Icons.event_available_outlined,
+                                ),
+                                hintText: 'dd/mm/aaaa',
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ];
+                        ];
 
-                    if (compact) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final field in fields) ...[
-                            field.child,
-                            const SizedBox(height: 12),
+                        if (compact) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final field in fields) ...[
+                                field.child,
+                                const SizedBox(height: 12),
+                              ],
+                              ElevatedButton.icon(
+                                onPressed: () => onNavigate(AppPage.motos),
+                                icon: const Icon(Icons.search),
+                                label: const Text('Buscar motos'),
+                              ),
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            ...fields.expand(
+                              (field) => [field, const SizedBox(width: 12)],
+                            ),
+                            ElevatedButton.icon(
+                              onPressed: () => onNavigate(AppPage.motos),
+                              icon: const Icon(Icons.search),
+                              label: const Text('Buscar motos'),
+                            ),
                           ],
-                          ElevatedButton.icon(
-                            onPressed: () => onNavigate(AppPage.motos),
-                            icon: const Icon(Icons.search),
-                            label: const Text('Buscar motos'),
-                          ),
-                        ],
-                      );
-                    }
-
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        ...fields.expand(
-                          (field) => [field, const SizedBox(width: 12)],
-                        ),
-                        ElevatedButton.icon(
-                          onPressed: () => onNavigate(AppPage.motos),
-                          icon: const Icon(Icons.search),
-                          label: const Text('Buscar motos'),
-                        ),
-                      ],
-                    );
-                  },
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),

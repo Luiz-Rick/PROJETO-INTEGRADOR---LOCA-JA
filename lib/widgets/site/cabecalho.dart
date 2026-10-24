@@ -22,12 +22,13 @@ class SiteHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 900;
     return Material(
       color: Colors.white,
       child: SafeArea(
         bottom: false,
         child: Container(
-          height: 100,
+          height: compact ? 116 : 100,
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
@@ -38,8 +39,8 @@ class SiteHeader extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final compact = constraints.maxWidth < 900;
                     return Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _Logo(onTap: () => onNavigate(AppPage.home)),
                         const Spacer(),
@@ -226,8 +227,10 @@ class _Logo extends StatelessWidget {
             const Text(
               'LocaJa',
               style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
+                fontFamily: 'cursive',
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0,
                 color: AppColors.primary,
               ),
             ),

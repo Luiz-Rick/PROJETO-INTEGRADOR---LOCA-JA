@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/auth_api.dart';
@@ -181,7 +183,7 @@ class _LoginFormState extends State<_LoginForm> {
                 ? 'E-mail do cliente'
                 : 'E-mail do administrador',
             prefixIcon: Icon(Icons.mail_outline),
-            hintText: 'voce@email.com',
+            hintText: 'email@exemplo.com',
           ),
         ),
         const SizedBox(height: 12),
@@ -257,6 +259,13 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
   var _cnhCategory = 'AB';
   var _acceptedTerms = false;
   var _enviando = false;
+  var _selecionandoFoto = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _recuperarFotoInterrompida();
+  }
 
   @override
   void dispose() {
@@ -282,32 +291,65 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
   }
 
   Future<void> _pickPhoto({required String tipo}) async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('Usar camera'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
+    if (_selecionandoFoto) return;
+
+    final source = _usarCameraParaRosto(tipo)
+        ? ImageSource.camera
+        : await showModalBottomSheet<ImageSource>(
+            context: context,
+            builder: (context) => SafeArea(
+              child: Wrap(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.camera_alt_outlined),
+                    title: const Text('Usar camera'),
+                    onTap: () => Navigator.pop(context, ImageSource.camera),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.photo_library_outlined),
+                    title: const Text('Escolher da galeria'),
+                    onTap: () => Navigator.pop(context, ImageSource.gallery),
+                  ),
+                ],
+              ),
             ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Escolher da galeria'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-          ],
-        ),
-      ),
-    );
+          );
     if (source == null) return;
 
-    final photo = await _picker.pickImage(
-      source: source,
-      imageQuality: 85,
-      maxWidth: 1600,
-    );
+    setState(() => _selecionandoFoto = true);
+    XFile? photo;
+    try {
+      photo = await _picker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1600,
+        requestFullMetadata: false,
+        preferredCameraDevice: tipo == 'rosto'
+            ? CameraDevice.front
+            : CameraDevice.rear,
+      );
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      final mensagem = switch (error.code) {
+        'camera_access_denied' =>
+          'Permita o acesso a camera nas configuracoes do aparelho.',
+        'camera_unavailable' =>
+          'A camera nao esta disponivel. Escolha uma foto da galeria.',
+        _ => 'Nao foi possivel abrir a camera. Escolha uma foto da galeria.',
+      };
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(mensagem)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nao foi possivel selecionar a foto. Tente novamente.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _selecionandoFoto = false);
+    }
     if (!mounted || photo == null) return;
     setState(() {
       switch (tipo) {
@@ -319,6 +361,28 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
           _facePhoto = photo;
       }
     });
+  }
+
+  bool _usarCameraParaRosto(String tipo) {
+    if (tipo != 'rosto' || kIsWeb) return false;
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+  }
+
+  Future<void> _recuperarFotoInterrompida() async {
+    final response = await _picker.retrieveLostData();
+    if (!mounted ||
+        response.isEmpty ||
+        response.files == null ||
+        response.files!.isEmpty) {
+      return;
+    }
+
+    final photo = response.files!.first;
+    setState(() => _facePhoto = photo);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('A foto do rosto foi recuperada.')),
+    );
   }
 
   String? _validarObrigatorio(String? value) =>
@@ -363,6 +427,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
     required IconData icon,
     TextInputType? keyboardType,
     TextCapitalization capitalization = TextCapitalization.none,
+    List<TextInputFormatter>? inputFormatters,
     int? maxLength,
     bool obscureText = false,
     String? helperText,
@@ -372,6 +437,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
       controller: controller,
       keyboardType: keyboardType,
       textCapitalization: capitalization,
+      inputFormatters: inputFormatters,
       maxLength: maxLength,
       obscureText: obscureText,
       validator: validator ?? _validarObrigatorio,
@@ -620,7 +686,10 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         controller: _emergencyPhone,
                         label: 'Telefone do contato de emergencia',
                         icon: Icons.phone_in_talk_outlined,
-                        keyboardType: TextInputType.phone,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
                         validator: (value) {
                           final digits = (value ?? '').replaceAll(
                             RegExp(r'\D'),
