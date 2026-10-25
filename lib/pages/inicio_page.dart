@@ -10,7 +10,7 @@ import '../widgets/site/card_das_motos.dart';
 class HomePage extends StatelessWidget {
   const HomePage({super.key, required this.onNavigate, required this.motos});
 
-  final ValueChanged<AppPage> onNavigate;
+  final OnNavegarLocaJa onNavigate;
   final List<Moto> motos;
 
   @override
@@ -32,7 +32,7 @@ class HomePage extends StatelessWidget {
 class _Hero extends StatefulWidget {
   const _Hero({required this.onNavigate});
 
-  final ValueChanged<AppPage> onNavigate;
+  final OnNavegarLocaJa onNavigate;
 
   @override
   State<_Hero> createState() => _HeroState();
@@ -50,14 +50,14 @@ class _HeroState extends State<_Hero> {
       title: 'Alugue sua moto e siga sem parar',
       subtitle:
           'Frota revisada, seguro e capacete inclusos, retirada rapida e assistencia 24 horas em todo o Brasil.',
-      price: 'Diarias a partir de R\$ 69',
+      price: 'Diarias a partir de R\$ 59',
     ),
     _HeroSlide(
       image: 'assets/images/moto-2.jpg',
       badge: 'Aventura',
       title: 'Potencia para cidade, estrada e trabalho',
       subtitle: 'Desempenho e conforto para suas aventuras.',
-      price: 'Honda CG 160 (modelo 2025) R\$ 200',
+      price: 'Honda CG 160 (modelo 2025) R\$ 79',
     ),
     _HeroSlide(
       image: 'assets/images/image.jpg',
@@ -455,7 +455,7 @@ class _HeroSlide {
 class _SearchPanel extends StatelessWidget {
   const _SearchPanel({required this.onNavigate});
 
-  final ValueChanged<AppPage> onNavigate;
+  final OnNavegarLocaJa onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -483,7 +483,7 @@ class _SearchPanel extends StatelessWidget {
                               decoration: InputDecoration(
                                 labelText: 'Local de retirada',
                                 prefixIcon: Icon(Icons.location_on_outlined),
-                                hintText: 'Cidade ou unidade LocaJa',
+                                hintText: 'Cidade ou unidade LocaJá',
                               ),
                             ),
                           ),
@@ -555,7 +555,7 @@ class _SearchPanel extends StatelessWidget {
 class _AvailableMotos extends StatelessWidget {
   const _AvailableMotos({required this.onNavigate, required this.motos});
 
-  final ValueChanged<AppPage> onNavigate;
+  final OnNavegarLocaJa onNavigate;
   final List<Moto> motos;
 
   @override
@@ -704,12 +704,12 @@ class _Advantages extends StatelessWidget {
 class _Plans extends StatelessWidget {
   const _Plans({required this.onNavigate});
 
-  final ValueChanged<AppPage> onNavigate;
+  final OnNavegarLocaJa onNavigate;
 
   @override
   Widget build(BuildContext context) {
     const plans = [
-      _Plan('Diaria', 'a partir de R\$ 69', [
+      _Plan('Diaria', 'a partir de R\$ 59', [
         'Ideal para o fim de semana',
         'Capacete incluso',
         '200 km por dia',
@@ -781,7 +781,7 @@ class _PlanCard extends StatelessWidget {
   const _PlanCard({required this.plan, required this.onNavigate});
 
   final _Plan plan;
-  final ValueChanged<AppPage> onNavigate;
+  final OnNavegarLocaJa onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -902,7 +902,7 @@ class _Testimonials extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Quem ja roda com a Locajá?',
+                  'Quem ja roda com a LocaJá?',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),
@@ -920,7 +920,7 @@ class _Testimonials extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Quem ja roda com a Locajá?',
+                'Quem ja roda com a LocaJá?',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w900,
                 ),
@@ -947,7 +947,7 @@ class _Testimonials extends StatelessWidget {
 class _Cta extends StatelessWidget {
   const _Cta({required this.onNavigate});
 
-  final ValueChanged<AppPage> onNavigate;
+  final OnNavegarLocaJa onNavigate;
 
   @override
   Widget build(BuildContext context) {

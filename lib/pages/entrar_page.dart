@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../data/auth_api.dart';
 import '../data/app_repository.dart';
+import '../data/documentos.dart' as documentos;
 import '../theme/app_theme.dart';
 
 class EntrarPage extends StatefulWidget {
@@ -324,22 +323,43 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
         imageQuality: 85,
         maxWidth: 1600,
         requestFullMetadata: false,
-        preferredCameraDevice: tipo == 'rosto'
+        preferredCameraDevice: kIsWeb
+            ? CameraDevice.rear
+            : tipo == 'rosto'
             ? CameraDevice.front
             : CameraDevice.rear,
       );
     } on PlatformException catch (error) {
-      if (!mounted) return;
-      final mensagem = switch (error.code) {
-        'camera_access_denied' =>
-          'Permita o acesso a camera nas configuracoes do aparelho.',
-        'camera_unavailable' =>
-          'A camera nao esta disponivel. Escolha uma foto da galeria.',
-        _ => 'Nao foi possivel abrir a camera. Escolha uma foto da galeria.',
-      };
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(mensagem)));
+      if (source == ImageSource.camera &&
+          tipo == 'rosto' &&
+          error.code == 'camera_unavailable') {
+        try {
+          photo = await _picker.pickImage(
+            source: ImageSource.camera,
+            imageQuality: 85,
+            maxWidth: 1600,
+            requestFullMetadata: false,
+            preferredCameraDevice: CameraDevice.rear,
+          );
+        } on PlatformException {
+          photo = null;
+        }
+      }
+      if (photo == null) {
+        if (!mounted) return;
+        final mensagem = switch (error.code) {
+          'camera_access_denied' =>
+            'O acesso a camera foi negado. Ative a permissao da camera para o LocaJá nas configuracoes do aparelho.',
+          'camera_unavailable' =>
+            'A camera nao esta disponivel neste aparelho. Verifique se outro aplicativo nao esta usando a camera.',
+          'photo_access_denied' =>
+            'O acesso as fotos foi negado. Permita o acesso nas configuracoes do aparelho.',
+          _ => 'Nao foi possivel abrir a camera. Escolha uma foto da galeria.',
+        };
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(mensagem)));
+      }
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -370,7 +390,19 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
   }
 
   Future<void> _recuperarFotoInterrompida() async {
-    final response = await _picker.retrieveLostData();
+    final plataformaSuportada =
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    if (!plataformaSuportada) return;
+
+    LostDataResponse response;
+    try {
+      response = await _picker.retrieveLostData();
+    } on PlatformException {
+      return;
+    } on MissingPluginException {
+      return;
+    }
     if (!mounted ||
         response.isEmpty ||
         response.files == null ||
@@ -633,8 +665,10 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         label: 'CPF',
                         icon: Icons.person_pin_outlined,
                         keyboardType: TextInputType.number,
-                        validator: (value) =>
-                            _validarDocumento(value, 11, 'CPF'),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        validator: documentos.validarCpf,
                       ),
                       const SizedBox(height: 12),
                       _requiredField(
@@ -665,6 +699,9 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         label: 'Celular com DDD',
                         icon: Icons.phone_outlined,
                         keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
                         validator: (value) {
                           final digits = (value ?? '').replaceAll(
                             RegExp(r'\D'),
@@ -782,8 +819,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         label: 'Numero de registro da CNH',
                         icon: Icons.credit_card_outlined,
                         keyboardType: TextInputType.number,
-                        validator: (value) =>
-                            _validarDocumento(value, 11, 'numero da CNH'),
+                        validator: documentos.validarCnh,
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
@@ -822,7 +858,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                 _RegistrationSection(
                   title: 'Documentos e verificacao',
                   subtitle:
-                      'As imagens sao apenas selecionadas localmente nesta demonstracao.',
+                      'As imagens serao enviadas ao servidor junto com o cadastro para analise.',
                   child: Column(
                     children: [
                       _PhotoPickerCard(
@@ -902,7 +938,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'A conta, o endereco, a CNH e os contatos de emergencia serao enviados ao servidor. As fotos dos documentos ainda nao sao enviadas pela API.',
+                  'A conta, o endereco, a CNH, os contatos de emergencia e as fotos dos documentos serao enviados ao servidor.',
                   style: TextStyle(color: AppColors.muted, height: 1.4),
                 ),
                 const SizedBox(height: 22),

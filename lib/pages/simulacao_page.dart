@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../data/documentos.dart' as documentos;
 import '../data/motos.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
 
 class SimulacaoPage extends StatefulWidget {
-  const SimulacaoPage({super.key, required this.motos});
+  const SimulacaoPage({
+    super.key,
+    required this.motos,
+    required this.onNavigate,
+  });
 
   final List<Moto> motos;
+  final VoidCallback onNavigate;
 
   @override
   State<SimulacaoPage> createState() => _SimulacaoPageState();
@@ -21,6 +28,18 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     _Extra('km', 'Quilometragem livre', 25),
   ];
   static const _steps = ['Moto e periodo', 'Condutor', 'Extras'];
+
+  final _formKey = GlobalKey<FormState>();
+
+  // Apos um passo montar permanentemente no shell, os controllers mantem o
+  // conteudo preenchido mesmo quando o usuario troca de etapa e volta.
+  final _retiradaController = TextEditingController();
+  final _devolucaoController = TextEditingController();
+  final _nomeCondutorController = TextEditingController();
+  final _cpfCondutorController = TextEditingController();
+  final _cnhCondutorController = TextEditingController();
+  final _telefoneCondutorController = TextEditingController();
+  final _cidadeCondutorController = TextEditingController();
 
   var _step = 0;
   var _motoId = '';
@@ -46,6 +65,139 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
       ? _subtotal * 0.10
       : 0;
   double get _total => _subtotal - _desconto + _extrasTotal;
+
+  String get _resumoConfirmado {
+    final condutor = _nomeCondutorController.text.trim();
+    final partes = [
+      'Simulacao registrada: $_dias diaria(s) da ${_moto.nome} pelo total '
+          'estimado de ${formatarPreco(_total)}.',
+      if (condutor.isNotEmpty) 'Condutor informado: $condutor.',
+      'Faca login para transformar esta simulacao em contrato.',
+    ];
+    return partes.join(' ');
+  }
+
+  @override
+  void dispose() {
+    _retiradaController.dispose();
+    _devolucaoController.dispose();
+    _nomeCondutorController.dispose();
+    _cpfCondutorController.dispose();
+    _cnhCondutorController.dispose();
+    _telefoneCondutorController.dispose();
+    _cidadeCondutorController.dispose();
+    super.dispose();
+  }
+
+  /// Valida os campos visiveis do passo atual e o cruzamento das datas.
+  bool _validarPassoAtual() {
+    if (!(_formKey.currentState?.validate() ?? true)) return false;
+    final retirada = documentos.dataBrasileira(_retiradaController.text);
+    final devolucao = documentos.dataBrasileira(_devolucaoController.text);
+    if (retirada != null && devolucao != null && !devolucao.isAfter(retirada)) {
+      _aviso('A data de devolucao precisa ser apos a data de retirada.');
+      return false;
+    }
+    return true;
+  }
+
+  bool _validarTudo() {
+    final erros = [
+      _validarNome(_nomeCondutorController.text),
+      documentos.validarCpf(_cpfCondutorController.text),
+      documentos.validarCnh(_cnhCondutorController.text),
+      _validarTelefone(_telefoneCondutorController.text),
+      _validarCidade(_cidadeCondutorController.text),
+      documentos.dataBrasileira(_retiradaController.text) == null
+          ? 'Preencha a data de retirada (dd/mm/aaaa).'
+          : null,
+      documentos.dataBrasileira(_devolucaoController.text) == null
+          ? 'Preencha a data de devolucao (dd/mm/aaaa).'
+          : null,
+    ];
+    var primeiroErro = '';
+    for (final erro in erros) {
+      if (erro != null) {
+        primeiroErro = erro;
+        break;
+      }
+    }
+    final retirada = documentos.dataBrasileira(_retiradaController.text);
+    final devolucao = documentos.dataBrasileira(_devolucaoController.text);
+    if (retirada == null || devolucao == null) {
+      _aviso(primeiroErro);
+      return false;
+    }
+    if (!devolucao.isAfter(retirada)) {
+      _aviso('A data de devolucao precisa ser apos a data de retirada.');
+      return false;
+    }
+    return true;
+  }
+
+  void _aviso(String mensagem) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(mensagem)));
+  }
+
+  void _moverPara(int destino) {
+    if (destino > _step && !_validarPassoAtual()) return;
+    setState(() => _step = destino);
+  }
+
+  void _confirmar() {
+    if (!_validarTudo()) return;
+    setState(() => _confirmed = true);
+  }
+
+  static String? _validarRetirada(String? value) {
+    final data = documentos.dataBrasileira(value);
+    if (data == null) return 'Use o formato dd/mm/aaaa.';
+    final hoje = DateTime.now();
+    final inicioHoje = DateTime(hoje.year, hoje.month, hoje.day);
+    if (data.isBefore(inicioHoje)) {
+      return 'A retirada precisa ser hoje ou em uma data futura.';
+    }
+    return null;
+  }
+
+  static String? _validarDevolucao(String? value) {
+    final data = documentos.dataBrasileira(value);
+    if (data == null) return 'Use o formato dd/mm/aaaa.';
+    return null;
+  }
+
+  static String? _validarNome(String? value) {
+    final nome = (value ?? '').trim();
+    if (nome.length < 5 || !nome.contains(RegExp(r'\s'))) {
+      return 'Informe o nome completo.';
+    }
+    return null;
+  }
+
+  static String? _validarTelefone(String? value) {
+    final digitos = (value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    if (digitos.length < 10 || digitos.length > 11) {
+      return 'Use DDD e numero (10 ou 11 digitos).';
+    }
+    return null;
+  }
+
+  static String? _validarCidade(String? value) {
+    if ((value ?? '').trim().length < 2) return 'Informe a cidade.';
+    return null;
+  }
+
+  void _toggleExtra(String id) {
+    setState(() {
+      if (_selectedExtras.contains(id)) {
+        _selectedExtras.remove(id);
+      } else {
+        _selectedExtras.add(id);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +241,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                     InputChip(
                       selected: i == _step,
                       label: Text('${i + 1}  ${_steps[i]}'),
-                      onPressed: () => setState(() => _step = i),
+                      onPressed: i == _step ? null : () => _moverPara(i),
                     ),
                 ],
               ),
@@ -98,19 +250,28 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                 builder: (context, constraints) {
                   final compact = constraints.maxWidth < 900;
                   final form = _FormCard(
+                    key: ValueKey('form-$_step'),
                     step: _step,
+                    formKey: _formKey,
                     motoId: _motoId,
                     dias: _dias,
                     extras: _extras,
                     motos: motosParaAlugar,
                     selectedExtras: _selectedExtras,
+                    retiradaController: _retiradaController,
+                    devolucaoController: _devolucaoController,
+                    nomeCondutorController: _nomeCondutorController,
+                    cpfCondutorController: _cpfCondutorController,
+                    cnhCondutorController: _cnhCondutorController,
+                    telefoneCondutorController: _telefoneCondutorController,
+                    cidadeCondutorController: _cidadeCondutorController,
                     onMoto: (id) => setState(() => _motoId = id),
                     onDias: (days) => setState(() => _dias = days),
                     onExtra: _toggleExtra,
                     onBack: _step == 0 ? null : () => setState(() => _step--),
                     onNext: _step < 2
-                        ? () => setState(() => _step++)
-                        : () => setState(() => _confirmed = true),
+                        ? () => _moverPara(_step + 1)
+                        : _confirmar,
                   );
                   final summary = _SummaryCard(
                     moto: _moto,
@@ -120,6 +281,8 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                     desconto: _desconto,
                     total: _total,
                     confirmed: _confirmed,
+                    resumoConfirmado: _resumoConfirmado,
+                    onLogin: widget.onNavigate,
                   );
 
                   if (compact) {
@@ -144,26 +307,25 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
       ),
     );
   }
-
-  void _toggleExtra(String id) {
-    setState(() {
-      if (_selectedExtras.contains(id)) {
-        _selectedExtras.remove(id);
-      } else {
-        _selectedExtras.add(id);
-      }
-    });
-  }
 }
 
 class _FormCard extends StatelessWidget {
   const _FormCard({
+    super.key,
     required this.step,
+    required this.formKey,
     required this.motoId,
     required this.dias,
     required this.extras,
     required this.motos,
     required this.selectedExtras,
+    required this.retiradaController,
+    required this.devolucaoController,
+    required this.nomeCondutorController,
+    required this.cpfCondutorController,
+    required this.cnhCondutorController,
+    required this.telefoneCondutorController,
+    required this.cidadeCondutorController,
     required this.onMoto,
     required this.onDias,
     required this.onExtra,
@@ -172,11 +334,19 @@ class _FormCard extends StatelessWidget {
   });
 
   final int step;
+  final GlobalKey<FormState> formKey;
   final String motoId;
   final int dias;
   final List<_Extra> extras;
   final List<Moto> motos;
   final Set<String> selectedExtras;
+  final TextEditingController retiradaController;
+  final TextEditingController devolucaoController;
+  final TextEditingController nomeCondutorController;
+  final TextEditingController cpfCondutorController;
+  final TextEditingController cnhCondutorController;
+  final TextEditingController telefoneCondutorController;
+  final TextEditingController cidadeCondutorController;
   final ValueChanged<String> onMoto;
   final ValueChanged<int> onDias;
   final ValueChanged<String> onExtra;
@@ -198,21 +368,33 @@ class _FormCard extends StatelessWidget {
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 18),
-            if (step == 0)
-              _MotoAndPeriod(
-                motoId: motoId,
-                dias: dias,
-                motos: motos,
-                onMoto: onMoto,
-                onDias: onDias,
-              ),
-            if (step == 1) const _DriverFields(),
-            if (step == 2)
-              _ExtrasList(
-                extras: extras,
-                selectedExtras: selectedExtras,
-                onExtra: onExtra,
-              ),
+            Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: step == 0
+                  ? _MotoAndPeriod(
+                      motoId: motoId,
+                      dias: dias,
+                      motos: motos,
+                      retiradaController: retiradaController,
+                      devolucaoController: devolucaoController,
+                      onMoto: onMoto,
+                      onDias: onDias,
+                    )
+                  : step == 1
+                  ? _DriverFields(
+                      nomeController: nomeCondutorController,
+                      cpfController: cpfCondutorController,
+                      cnhController: cnhCondutorController,
+                      telefoneController: telefoneCondutorController,
+                      cidadeController: cidadeCondutorController,
+                    )
+                  : _ExtrasList(
+                      extras: extras,
+                      selectedExtras: selectedExtras,
+                      onExtra: onExtra,
+                    ),
+            ),
             const SizedBox(height: 22),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -241,6 +423,8 @@ class _MotoAndPeriod extends StatelessWidget {
     required this.motoId,
     required this.dias,
     required this.motos,
+    required this.retiradaController,
+    required this.devolucaoController,
     required this.onMoto,
     required this.onDias,
   });
@@ -248,6 +432,8 @@ class _MotoAndPeriod extends StatelessWidget {
   final String motoId;
   final int dias;
   final List<Moto> motos;
+  final TextEditingController retiradaController;
+  final TextEditingController devolucaoController;
   final ValueChanged<String> onMoto;
   final ValueChanged<int> onDias;
 
@@ -315,75 +501,65 @@ class _MotoAndPeriod extends StatelessWidget {
         const SizedBox(height: 18),
         LayoutBuilder(
           builder: (context, constraints) {
-            final compact = constraints.maxWidth < 680;
-            if (compact) {
+            final retirada = TextFormField(
+              controller: retiradaController,
+              keyboardType: TextInputType.datetime,
+              decoration: const InputDecoration(
+                labelText: 'Data de retirada',
+                helperText: 'dd/mm/aaaa',
+                prefixIcon: Icon(Icons.event_outlined),
+              ),
+              validator: _SimulacaoPageState._validarRetirada,
+              onChanged: (_) => _atualizarDiarias(onDias),
+            );
+            final devolucao = TextFormField(
+              controller: devolucaoController,
+              keyboardType: TextInputType.datetime,
+              decoration: const InputDecoration(
+                labelText: 'Data de devolução',
+                helperText: 'dd/mm/aaaa',
+                prefixIcon: Icon(Icons.event_available_outlined),
+              ),
+              validator: _SimulacaoPageState._validarDevolucao,
+              onChanged: (_) => _atualizarDiarias(onDias),
+            );
+            final diarias = TextFormField(
+              key: ValueKey('diarias-$dias'),
+              initialValue: dias.toString(),
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              readOnly: true,
+              decoration: const InputDecoration(
+                labelText: 'Quantidade de diarias',
+                prefixIcon: Icon(Icons.numbers),
+              ),
+              validator: (value) {
+                final parsed = int.tryParse((value ?? '').trim());
+                if (parsed == null || parsed < 1 || parsed > 90) {
+                  return 'Entre 1 e 90 diarias.';
+                }
+                return null;
+              },
+            );
+            if (constraints.maxWidth < 680) {
               return Column(
                 children: [
-                  const TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Data de retirada',
-                      prefixIcon: Icon(Icons.event_outlined),
-                    ),
-                  ),
+                  retirada,
                   const SizedBox(height: 12),
-                  const TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Data de devolucao',
-                      prefixIcon: Icon(Icons.event_available_outlined),
-                    ),
-                  ),
+                  devolucao,
                   const SizedBox(height: 12),
-                  TextFormField(
-                    initialValue: dias.toString(),
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Quantidade de diarias',
-                      prefixIcon: Icon(Icons.numbers),
-                    ),
-                    onChanged: (value) {
-                      final parsed = int.tryParse(value) ?? 1;
-                      onDias(parsed.clamp(1, 90));
-                    },
-                  ),
+                  diarias,
                 ],
               );
             }
-
             return Flex(
               direction: Axis.horizontal,
               children: [
-                const Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Data de retirada',
-                      prefixIcon: Icon(Icons.event_outlined),
-                    ),
-                  ),
-                ),
+                Expanded(child: retirada),
                 const SizedBox(width: 12),
-                const Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      labelText: 'Data de devolução',
-                      prefixIcon: Icon(Icons.event_available_outlined),
-                    ),
-                  ),
-                ),
+                Expanded(child: devolucao),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    initialValue: dias.toString(),
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Quantidade de diarias',
-                      prefixIcon: Icon(Icons.numbers),
-                    ),
-                    onChanged: (value) {
-                      final parsed = int.tryParse(value) ?? 1;
-                      onDias(parsed.clamp(1, 90));
-                    },
-                  ),
-                ),
+                Expanded(child: diarias),
               ],
             );
           },
@@ -391,30 +567,87 @@ class _MotoAndPeriod extends StatelessWidget {
       ],
     );
   }
+
+  void _atualizarDiarias(ValueChanged<int> onDias) {
+    final retirada = documentos.dataBrasileira(retiradaController.text);
+    final devolucao = documentos.dataBrasileira(devolucaoController.text);
+    if (retirada == null || devolucao == null) return;
+
+    final quantidade = devolucao.difference(retirada).inDays;
+    if (quantidade >= 1 && quantidade <= 90) {
+      onDias(quantidade);
+    }
+  }
 }
 
 class _DriverFields extends StatelessWidget {
-  const _DriverFields();
+  const _DriverFields({
+    required this.nomeController,
+    required this.cpfController,
+    required this.cnhController,
+    required this.telefoneController,
+    required this.cidadeController,
+  });
+
+  final TextEditingController nomeController;
+  final TextEditingController cpfController;
+  final TextEditingController cnhController;
+  final TextEditingController telefoneController;
+  final TextEditingController cidadeController;
 
   @override
   Widget build(BuildContext context) {
-    const fields = [
-      InputDecoration(
-        labelText: 'Nome completo',
-        prefixIcon: Icon(Icons.person_outline),
+    final campos = [
+      TextFormField(
+        controller: nomeController,
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(
+          labelText: 'Nome completo',
+          prefixIcon: Icon(Icons.person_outline),
+        ),
+        validator: _SimulacaoPageState._validarNome,
       ),
-      InputDecoration(labelText: 'CPF', prefixIcon: Icon(Icons.badge_outlined)),
-      InputDecoration(
-        labelText: 'CNH categoria A',
-        prefixIcon: Icon(Icons.credit_card),
+      TextFormField(
+        controller: cpfController,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(
+          labelText: 'CPF',
+          prefixIcon: Icon(Icons.badge_outlined),
+        ),
+        validator: documentos.validarCpf,
       ),
-      InputDecoration(
-        labelText: 'Telefone',
-        prefixIcon: Icon(Icons.phone_outlined),
+      TextFormField(
+        controller: cnhController,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(
+          labelText: 'CNH categoria A',
+          prefixIcon: Icon(Icons.credit_card),
+        ),
+        validator: documentos.validarCnh,
       ),
-      InputDecoration(
-        labelText: 'Cidade de retirada',
-        prefixIcon: Icon(Icons.location_on_outlined),
+      TextFormField(
+        controller: telefoneController,
+        keyboardType: TextInputType.phone,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(
+          labelText: 'Telefone',
+          prefixIcon: Icon(Icons.phone_outlined),
+        ),
+        validator: _SimulacaoPageState._validarTelefone,
+      ),
+      TextFormField(
+        controller: cidadeController,
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(
+          labelText: 'Cidade de retirada',
+          prefixIcon: Icon(Icons.location_on_outlined),
+        ),
+        validator: _SimulacaoPageState._validarCidade,
       ),
     ];
 
@@ -428,9 +661,7 @@ class _DriverFields extends StatelessWidget {
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
           childAspectRatio: count == 1 ? 5.2 : 4.3,
-          children: [
-            for (final decoration in fields) TextField(decoration: decoration),
-          ],
+          children: campos,
         );
       },
     );
@@ -476,6 +707,8 @@ class _SummaryCard extends StatelessWidget {
     required this.desconto,
     required this.total,
     required this.confirmed,
+    required this.resumoConfirmado,
+    required this.onLogin,
   });
 
   final Moto moto;
@@ -485,6 +718,8 @@ class _SummaryCard extends StatelessWidget {
   final double desconto;
   final double total;
   final bool confirmed;
+  final String resumoConfirmado;
+  final VoidCallback onLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -548,13 +783,25 @@ class _SummaryCard extends StatelessWidget {
                   color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.check_circle_outline, color: AppColors.primary),
-                    SizedBox(width: 8),
-                    Expanded(child: Text('....')),
+                    const Icon(
+                      Icons.check_circle_outline,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(resumoConfirmado)),
                   ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: onLogin,
+                  icon: const Icon(Icons.login),
+                  label: const Text('Fazer login para alugar'),
                 ),
               ),
             ],

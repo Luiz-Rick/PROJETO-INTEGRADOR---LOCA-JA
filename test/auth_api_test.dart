@@ -1,7 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:aplicacao_loca_ja/config/api_config.dart';
 import 'package:aplicacao_loca_ja/data/auth_api.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -11,6 +12,7 @@ void main() {
     final client = MockClient((request) async {
       expect(request.method, 'POST');
       expect(request.url.path, '/auth/login');
+      expect(request.headers['content-type'], 'application/json');
       expect(jsonDecode(request.body), {
         'email': 'ana@example.com',
         'senha': 'senha-segura',
@@ -23,7 +25,7 @@ void main() {
         200,
       );
     });
-    final api = AuthApi(client: client, baseUrl: 'http://localhost:5000');
+    final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
 
     final usuario = await api.login(
       email: 'ana@example.com',
@@ -40,6 +42,7 @@ void main() {
     () async {
       final client = MockClient((request) async {
         expect(request.url.path, '/auth/cadastro');
+        expect(request.headers['content-type'], 'application/json');
         expect(jsonDecode(request.body), {
           'nome': 'Ana',
           'email': 'ana@example.com',
@@ -65,7 +68,7 @@ void main() {
           201,
         );
       });
-      final api = AuthApi(client: client, baseUrl: 'http://localhost:5000');
+      final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
 
       final id = await api.cadastrarCliente({
         'nome': 'Ana',
@@ -110,7 +113,7 @@ void main() {
         expect(request.body, contains('rosto.jpg'));
         return http.Response(jsonEncode({'message': 'Fotos armazenadas'}), 201);
       });
-      final api = AuthApi(client: client, baseUrl: 'http://localhost:5000');
+      final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
 
       await api.enviarFotosCliente(
         idCliente: 23,
@@ -128,7 +131,7 @@ void main() {
         401,
       ),
     );
-    final api = AuthApi(client: client, baseUrl: 'http://localhost:5000');
+    final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
 
     await expectLater(
       api.login(email: 'ana@example.com', senha: 'errada'),
@@ -149,7 +152,6 @@ void main() {
         client: MockClient((_) async {
           throw http.ClientException('Connection refused');
         }),
-        targetPlatform: TargetPlatform.windows,
       );
 
       await expectLater(
@@ -158,36 +160,27 @@ void main() {
           isA<AuthApiException>().having(
             (erro) => erro.message,
             'message',
-            allOf(
-              contains('http://127.0.0.1:5000/auth/cadastro'),
-              contains('API_BASE_URL'),
-            ),
+            contains('${ApiConfig.baseUrl}/auth/cadastro'),
           ),
         ),
       );
     },
   );
 
-  test(
-    'default API URL targets the local computer on Windows desktop',
-    () async {
-      final client = MockClient((request) async {
-        expect(request.url.host, '127.0.0.1');
-        expect(request.url.port, 5000);
-        return http.Response(
-          jsonEncode({
-            'tipo_usuario': 'cliente',
-            'usuario': {'id': 12, 'nome': 'Ana', 'email': 'ana@example.com'},
-          }),
-          200,
-        );
-      });
-      final api = AuthApi(
-        client: client,
-        targetPlatform: TargetPlatform.windows,
+  test('default API URL targets the hosted Flask backend', () async {
+    final client = MockClient((request) async {
+      expect(request.url.host, 'servidor-q15j.onrender.com');
+      expect(request.url.scheme, 'https');
+      return http.Response(
+        jsonEncode({
+          'tipo_usuario': 'cliente',
+          'usuario': {'id': 12, 'nome': 'Ana', 'email': 'ana@example.com'},
+        }),
+        200,
       );
+    });
+    final api = AuthApi(client: client);
 
-      await api.login(email: 'ana@example.com', senha: 'senha-segura');
-    },
-  );
+    await api.login(email: 'ana@example.com', senha: 'senha-segura');
+  });
 }

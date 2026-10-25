@@ -4,14 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-String _defaultApiBaseUrl(TargetPlatform platform) {
-  const configuredUrl = String.fromEnvironment('API_BASE_URL');
-  if (configuredUrl.isNotEmpty) return configuredUrl;
-  if (platform == TargetPlatform.android) {
-    return 'http://10.0.2.2:5000';
-  }
-  return 'http://127.0.0.1:5000';
-}
+import '../config/api_config.dart';
 
 enum TipoUsuario { cliente, funcionario }
 
@@ -39,15 +32,12 @@ class AuthApiException implements Exception {
 }
 
 class AuthApi {
-  AuthApi({
-    http.Client? client,
-    String? baseUrl,
-    TargetPlatform? targetPlatform,
-  }) : _client = client ?? http.Client(),
-       _baseUrl =
-           (baseUrl ??
-                   _defaultApiBaseUrl(targetPlatform ?? defaultTargetPlatform))
-               .replaceFirst(RegExp(r'/+$'), '');
+  AuthApi({http.Client? client, String? baseUrl})
+    : _client = client ?? http.Client(),
+      _baseUrl = (baseUrl ?? ApiConfig.baseUrl).replaceFirst(
+        RegExp(r'/+$'),
+        '',
+      );
 
   final http.Client _client;
   final String _baseUrl;
@@ -157,15 +147,12 @@ class AuthApi {
     } on http.ClientException {
       throw AuthApiException(
         'Não foi possível conectar a $_baseUrl$caminho. '
-        'Confirme se o Flask está ativo e se API_BASE_URL aponta para ele. '
-        'No Windows local use http://127.0.0.1:5000; no emulador Android, '
-        'http://10.0.2.2:5000.',
+        'Confirme se o backend Flask está ativo e acessível.',
       );
     } on TimeoutException {
       throw AuthApiException(
         'Sem resposta de $_baseUrl$caminho após 15 segundos. '
-        'Confirme se o Flask está ativo e '
-        'se API_BASE_URL aponta para o computador que está executando o Flask.',
+        'Confirme se o backend Flask está ativo e acessível.',
       );
     }
 

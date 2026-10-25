@@ -24,13 +24,17 @@ class SiteHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 900;
     return Material(
-      color: Colors.white,
+      color: compact ? AppColors.primary : Colors.white,
       child: SafeArea(
         bottom: false,
         child: Container(
           height: compact ? 116 : 100,
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.border)),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: compact ? AppColors.primaryDark : AppColors.border,
+              ),
+            ),
           ),
           child: Center(
             child: ConstrainedBox(
@@ -42,13 +46,19 @@ class SiteHeader extends StatelessWidget {
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        _Logo(onTap: () => onNavigate(AppPage.home)),
+                        _Logo(
+                          onTap: () => onNavigate(AppPage.home),
+                          corTexto: compact ? Colors.white : AppColors.primary,
+                        ),
                         const Spacer(),
                         if (compact)
-                          IconButton(
-                            tooltip: 'Abrir menu',
-                            onPressed: onOpenMenu,
-                            icon: const Icon(Icons.menu),
+                          IconTheme(
+                            data: const IconThemeData(color: Colors.white),
+                            child: IconButton(
+                              tooltip: 'Abrir menu',
+                              onPressed: onOpenMenu,
+                              icon: const Icon(Icons.menu),
+                            ),
                           )
                         else ...[
                           _NavButton(
@@ -142,7 +152,10 @@ class MobileMenu extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(18),
-              child: _Logo(onTap: () => onNavigate(AppPage.home)),
+              child: _Logo(
+                onTap: () => onNavigate(AppPage.home),
+                corTexto: AppColors.primary,
+              ),
             ),
             const Divider(height: 1),
             _MenuTile(
@@ -202,9 +215,10 @@ class MobileMenu extends StatelessWidget {
 }
 
 class _Logo extends StatelessWidget {
-  const _Logo({required this.onTap});
+  const _Logo({required this.onTap, required this.corTexto});
 
   final VoidCallback onTap;
+  final Color corTexto;
 
   @override
   Widget build(BuildContext context) {
@@ -221,17 +235,17 @@ class _Logo extends StatelessWidget {
               width: 112,
               height: 84,
               fit: BoxFit.contain,
-              semanticLabel: 'Loca Já - início',
+              semanticLabel: 'LocaJá - início',
             ),
             const SizedBox(width: 8),
-            const Text(
-              'LocaJa',
+            Text(
+              'LocaJá',
               style: TextStyle(
                 fontFamily: 'cursive',
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0,
-                color: AppColors.primary,
+                color: corTexto,
               ),
             ),
           ],

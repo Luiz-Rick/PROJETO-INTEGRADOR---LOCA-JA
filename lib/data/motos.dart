@@ -10,6 +10,9 @@ class Moto {
     required this.consumo,
     required this.precoDia,
     required this.imagem,
+    this.anoFabricacao = 2025,
+    this.descricao = 'Motocicleta revisada, confortável e pronta para locação.',
+    this.indicacao = 'Indicada para deslocamentos urbanos e uso diário.',
     this.destaque,
     this.disponivelParaAluguel = true,
     this.fotos = const [],
@@ -23,6 +26,9 @@ class Moto {
   final String consumo;
   final int precoDia;
   final String imagem;
+  final int anoFabricacao;
+  final String descricao;
+  final String indicacao;
   final String? destaque;
   final bool disponivelParaAluguel;
   final List<Uint8List> fotos;
@@ -38,6 +44,10 @@ const motos = [
     consumo: '38 km/l',
     precoDia: 79,
     imagem: 'assets/images/cg160.jpg',
+    anoFabricacao: 2025,
+    descricao:
+        'Moto leve, econômica e ágil para os deslocamentos do dia a dia.',
+    indicacao: 'Ideal para cidade, trabalho e trajetos com bastante movimento.',
     destaque: 'Mais alugada',
   ),
   Moto(
@@ -49,6 +59,10 @@ const motos = [
     consumo: '45 km/l',
     precoDia: 69,
     imagem: 'assets/images/Honda-biz125.jpg',
+    anoFabricacao: 2024,
+    descricao: 'Compacta e prática, com ótimo espaço para pequenas bagagens.',
+    indicacao:
+        'Indicada para quem busca economia e facilidade no trânsito urbano.',
     destaque: 'Mais economica',
   ),
   Moto(
@@ -60,6 +74,10 @@ const motos = [
     consumo: '30 km/l',
     precoDia: 129,
     imagem: 'assets/images/fazer-fz25-abs.jpg',
+    anoFabricacao: 2025,
+    descricao:
+        'Naked esportiva com bom desempenho e posição de pilotagem confortável.',
+    indicacao: 'Recomendada para cidade e viagens curtas com mais desempenho.',
   ),
   Moto(
     id: 'pcx-160',
@@ -70,6 +88,9 @@ const motos = [
     consumo: '40 km/l',
     precoDia: 149,
     imagem: 'assets/images/moto-pcx160.jpg',
+    anoFabricacao: 2025,
+    descricao: 'Scooter moderna, confortável e fácil de pilotar no trânsito.',
+    indicacao: 'Ideal para deslocamentos urbanos confortáveis e econômicos.',
     destaque: 'Conforto',
   ),
   Moto(
@@ -81,9 +102,13 @@ const motos = [
     consumo: '28 km/l',
     precoDia: 159,
     imagem: 'assets/images/XRE-190-ABS.jpg',
+    anoFabricacao: 2024,
+    descricao: 'Trail versátil para encarar asfalto e estradas com segurança.',
+    indicacao:
+        'Indicada para quem alterna entre cidade, rodovia e vias irregulares.',
   ),
   Moto(
-    id: 'Sahara',
+    id: 'sahara-500',
     nome: 'Honda XRE 300 Sahara',
     categoria: 'Trail',
     cilindrada: '300cc',
@@ -91,6 +116,9 @@ const motos = [
     consumo: '26 km/l',
     precoDia: 189,
     imagem: 'assets/images/Honda XRE 300 Sahara.jpg',
+    anoFabricacao: 2025,
+    descricao: 'Trail de maior cilindrada, com conforto para percursos longos.',
+    indicacao: 'Recomendada para aventura, viagens e estradas variadas.',
     destaque: 'Aventura',
   ),
   Moto(
@@ -102,10 +130,14 @@ const motos = [
     consumo: '50 km/l',
     precoDia: 59,
     imagem: 'assets/images/pop110.jpg',
+    anoFabricacao: 2024,
+    descricao: 'Modelo simples, econômico e de manutenção acessível.',
+    indicacao:
+        'Ideal para trajetos urbanos curtos e para quem prioriza baixo custo.',
     destaque: 'Baixo custo',
   ),
   Moto(
-    id: 'CG 160',
+    id: 'cg-160-2021',
     nome: 'CG 160 Start 2021',
     categoria: 'Urbana',
     cilindrada: '162,7cc',
@@ -113,6 +145,9 @@ const motos = [
     consumo: '42 km/l',
     precoDia: 89,
     imagem: 'assets/images/CG-160-Start-2021.jpg',
+    anoFabricacao: 2021,
+    descricao: 'Moto urbana confiável, com manutenção prática e bom consumo.',
+    indicacao: 'Indicada para uso diário na cidade e deslocamentos econômicos.',
   ),
   Moto(
     id: 'elite-125',
@@ -123,6 +158,10 @@ const motos = [
     consumo: '43 km/l',
     precoDia: 160,
     imagem: 'assets/images/Honda-biz125.jpg',
+    anoFabricacao: 2024,
+    descricao:
+        'Scooter compacta com pilotagem simples e excelente praticidade.',
+    indicacao: 'Recomendada para cidade, compras e deslocamentos rápidos.',
   ),
   Moto(
     id: 'nmax-160',
@@ -133,6 +172,9 @@ const motos = [
     consumo: '38 km/l',
     precoDia: 199,
     imagem: 'assets/images/moto-pcx160.jpg',
+    anoFabricacao: 2025,
+    descricao: 'Scooter premium com conforto, tecnologia e bom desempenho.',
+    indicacao: 'Ideal para quem quer conforto superior no uso urbano.',
     destaque: 'Premium',
   ),
   Moto(
@@ -144,18 +186,23 @@ const motos = [
     consumo: '28 km/l',
     precoDia: 179,
     imagem: 'assets/images/honda-cb650r.jpg',
+    anoFabricacao: 2024,
+    descricao: 'Naked de alta cilindrada com motor forte e visual marcante.',
+    indicacao: 'Indicada para pilotos experientes e viagens com desempenho.',
   ),
   Moto(
     id: 'xmax-300',
     nome: 'Yamaha XMAX 300',
     categoria: 'Scooter',
     cilindrada: '292cc',
-    cambio: 'Automático',
+    cambio: 'Automatico',
     consumo: '30 km/l',
     precoDia: 250,
     imagem: 'assets/images/Yamaha-XMAX-300.jpg',
-
-    ///alterar foto para uma nova moto
+    anoFabricacao: 2025,
+    descricao:
+        'Maxi-scooter espaçosa e confortável para percursos mais longos.',
+    indicacao: 'Recomendada para viagens e deslocamentos com mais bagagem.',
     destaque: 'Viagem',
   ),
   Moto(
@@ -167,9 +214,13 @@ const motos = [
     consumo: '24 km/l',
     precoDia: 219,
     imagem: 'assets/images/moto-fazer250.jpg',
+    anoFabricacao: 2024,
+    descricao:
+        'Esportiva equilibrada, com boa resposta e posição de pilotagem firme.',
+    indicacao: 'Ideal para cidade e rodovia, com diversão e controle.',
   ),
   Moto(
-    id: 'CB 600 F',
+    id: 'cb-600f',
     nome: 'Honda CB 600 F Hornet',
     categoria: 'Esportiva',
     cilindrada: '600cc',
@@ -177,6 +228,11 @@ const motos = [
     consumo: '22 km/l',
     precoDia: 299,
     imagem: 'assets/images/Honda-CB-600-F-Hornet.jpg',
+    anoFabricacao: 2023,
+    descricao:
+        'Esportiva de alta cilindrada para quem procura potência e emoção.',
+    indicacao:
+        'Indicada para pilotos experientes e viagens de maior distância.',
     destaque: 'Alta cilindrada',
   ),
 ];

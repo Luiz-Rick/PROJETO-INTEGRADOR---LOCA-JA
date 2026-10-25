@@ -15,7 +15,7 @@ class _AssistantPanelState extends State<AssistantPanel> {
     const _Message(
       author: _Author.ai,
       text:
-          'Ola! Sou a LocaAI, assistente virtual da Locajá. Posso indicar a moto ideal e tirar duvidas sobre a locação.',
+          'Ola! Sou a LocaAI, assistente virtual da LocaJá. Posso indicar a moto ideal e tirar duvidas sobre a locação.',
     ),
   ];
   var _open = false;

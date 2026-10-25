@@ -7,7 +7,7 @@ class MotoFoto extends StatelessWidget {
   const MotoFoto({
     super.key,
     required this.moto,
-    this.fit = BoxFit.cover,
+    this.fit = BoxFit.contain,
     this.width,
     this.height,
   });
@@ -79,10 +79,13 @@ class _MotoGaleriaState extends State<MotoGaleria> {
           controller: _controller,
           itemCount: fotos.length,
           onPageChanged: (index) => setState(() => _currentPage = index),
-          itemBuilder: (context, index) => Image.memory(
-            fotos[index],
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const _FotoIndisponivel(),
+          itemBuilder: (context, index) => ColoredBox(
+            color: Colors.white,
+            child: Image.memory(
+              fotos[index],
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const _FotoIndisponivel(),
+            ),
           ),
         ),
         if (fotos.length > 1)
@@ -93,18 +96,33 @@ class _MotoGaleriaState extends State<MotoGaleria> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (var index = 0; index < fotos.length; index++)
-                  Container(
-                    width: 7,
-                    height: 7,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: index == _currentPage
-                          ? Colors.white
-                          : Colors.white.withValues(alpha: 0.55),
-                    ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
                   ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var index = 0; index < fotos.length; index++)
+                        Container(
+                          width: 7,
+                          height: 7,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: index == _currentPage
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.55),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

@@ -104,8 +104,8 @@ class Footer extends StatelessWidget {
                 const SizedBox(height: 34),
                 const Divider(color: AppColors.border),
                 const SizedBox(height: 18),
-                const Text(
-                  'TODOS OS DIREITOS RESERVADOS A LOCAJA 2026',
+                Text(
+                  '© ${DateTime.now().year} LocaJá Motos. Todos os direitos reservados.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.muted,

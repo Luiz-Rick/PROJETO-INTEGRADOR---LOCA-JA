@@ -8,7 +8,7 @@ import '../widgets/site/card_das_motos.dart';
 class MotosPage extends StatefulWidget {
   const MotosPage({super.key, required this.onNavigate, required this.motos});
 
-  final ValueChanged<AppPage> onNavigate;
+  final OnNavegarLocaJa onNavigate;
   final List<Moto> motos;
 
   @override
@@ -211,7 +211,7 @@ class _MotoGrid extends StatelessWidget {
   const _MotoGrid({required this.motos, required this.onNavigate});
 
   final List<Moto> motos;
-  final ValueChanged<AppPage> onNavigate;
+  final OnNavegarLocaJa onNavigate;
 
   @override
   Widget build(BuildContext context) {

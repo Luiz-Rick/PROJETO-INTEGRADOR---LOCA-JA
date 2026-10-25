@@ -137,10 +137,20 @@ class PainelAdminPage extends StatelessWidget {
                                 'Aluguel indisponivel',
                             ].join(' • '),
                           ),
-                          trailing: IconButton(
-                            tooltip: 'Editar ${moto.nome}',
-                            onPressed: () => _abrirEditor(context, moto),
-                            icon: const Icon(Icons.edit_outlined),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Editar ${moto.nome}',
+                                onPressed: () => _abrirEditor(context, moto),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              IconButton(
+                                tooltip: 'Remover ${moto.nome}',
+                                onPressed: () => _removerMoto(context, moto),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
                           ),
                         ),
                     ],
@@ -149,7 +159,8 @@ class PainelAdminPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Indicadores e cadastros sao armazenados localmente apenas para demonstracao; a persistencia e o controle de acesso dependem do backend.',
+                'Os anuncios e cadastros sao salvos neste dispositivo; a '
+                'verificacao oficial dos documentos depende do backend.',
                 style: TextStyle(color: AppColors.muted),
               ),
             ],
@@ -160,6 +171,36 @@ class PainelAdminPage extends StatelessWidget {
   }
 
   Future<void> _abrirCadastro(BuildContext context) => _abrirEditor(context);
+
+  Future<void> _removerMoto(BuildContext context, Moto moto) async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Remover ${moto.nome}'),
+        content: Text(
+          'O anuncio sai do catalogo e da pagina inicial. Motos do catalogo '
+          'original voltam quando os dados locais do aplicativo sao limpos.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remover'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true || !context.mounted) return;
+    repository.removerMoto(moto.id);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Anuncio de ${moto.nome} removido.')),
+      );
+    }
+  }
 
   Future<void> _abrirEditor(BuildContext context, [Moto? motoOriginal]) async {
     final moto = await showDialog<Moto>(
