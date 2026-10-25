@@ -235,6 +235,184 @@ const motos = [
         'Indicada para pilotos experientes e viagens de maior distância.',
     destaque: 'Alta cilindrada',
   ),
+  Moto(
+    id: 'xr-300',
+    nome: 'Honda XR 300',
+    categoria: 'Trail',
+    cilindrada: '289cc',
+    cambio: 'Manual',
+    consumo: '30 km/l',
+    precoDia: 199,
+    imagem: 'assets/images/moto-lander250.jpg',
+    anoFabricacao: 2023,
+    descricao:
+        'Dual-sport robusta, com suspensão longa e boa estabilidade fora de estrada.',
+    indicacao:
+        'Recomendada para estradas de terra, trilhas leves e aventuras de fim de semana.',
+  ),
+  Moto(
+    id: 'cb-500x',
+    nome: 'Honda CB 500X',
+    categoria: 'Trail',
+    cilindrada: '471cc',
+    cambio: 'Manual',
+    consumo: '21 km/l',
+    precoDia: 249,
+    imagem: 'assets/images/Honda XRE 300 Sahara.jpg',
+    anoFabricacao: 2023,
+    descricao:
+        'Trail esportiva com motor bicilíndrico e posição confortável para viagens.',
+    indicacao:
+        'Indicada para viagens longas e trajetos mistos entre asfalto e estrada.',
+  ),
+  Moto(
+    id: 'cb-300r',
+    nome: 'Honda CB 300R',
+    categoria: 'Esportiva',
+    cilindrada: '293cc',
+    cambio: 'Manual',
+    consumo: '27 km/l',
+    precoDia: 189,
+    imagem: 'assets/images/honda-cb650r.jpg',
+    anoFabricacao: 2025,
+    descricao:
+        'Naked compacta com visual moderno e pilotagem ágil no trânsito.',
+    indicacao: 'Ideal para quem quer desempenho a mais sem abrir mão da prática.',
+  ),
+  Moto(
+    id: 'xsr-155',
+    nome: 'Yamaha XSR 155',
+    categoria: 'Esportiva',
+    cilindrada: '155cc',
+    cambio: 'Manual',
+    consumo: '38 km/l',
+    precoDia: 109,
+    imagem: 'assets/images/fazer-fz25-abs.jpg',
+    anoFabricacao: 2024,
+    descricao:
+        'Neo-retro leve e divertida, com centro de gravidade baixo e ótimo giro.',
+    indicacao:
+        'Indicada para iniciantes que querem estilo e desempenho na cidade.',
+  ),
+  Moto(
+    id: 'mt-07',
+    nome: 'Yamaha MT-07',
+    categoria: 'Esportiva',
+    cilindrada: '689cc',
+    cambio: 'Manual',
+    consumo: '22 km/l',
+    precoDia: 279,
+    imagem: 'assets/images/moto-fazer250.jpg',
+    anoFabricacao: 2024,
+    descricao:
+        'Naked bicilíndrica com torque generoso e pilotagem viciante.',
+    indicacao:
+        'Recomendada para pilotos experientes, cidade e rodovia com diversão.',
+  ),
+  Moto(
+    id: 'ninja-400',
+    nome: 'Kawasaki Ninja 400',
+    categoria: 'Esportiva',
+    cilindrada: '399cc',
+    cambio: 'Manual',
+    consumo: '26 km/l',
+    precoDia: 239,
+    imagem: 'assets/images/Honda-CB-600-F-Hornet.jpg',
+    anoFabricacao: 2025,
+    descricao:
+        'Esportiva de entrada com motor bicilíndrico, leve e bem equilibrada.',
+    indicacao:
+        'Indicada para quem quer uma moto esportiva de verdade, cidade e pista leve.',
+  ),
+  Moto(
+    id: 'z400',
+    nome: 'Kawasaki Z400',
+    categoria: 'Esportiva',
+    cilindrada: '399cc',
+    cambio: 'Manual',
+    consumo: '27 km/l',
+    precoDia: 229,
+    imagem: 'assets/images/honda-cb650r.jpg',
+    anoFabricacao: 2025,
+    descricao:
+        'Naked esportiva com ergonomia confortável e resposta pronta do motor.',
+    indicacao:
+        'Ideal para o dia a dia com cara de esportiva e bom desempenho.',
+  ),
+  Moto(
+    id: 'lead-125',
+    nome: 'Honda LEAD 125',
+    categoria: 'Scooter',
+    cilindrada: '125cc',
+    cambio: 'Automatico',
+    consumo: '43 km/l',
+    precoDia: 99,
+    imagem: 'assets/images/moto-pcx160.jpg',
+    anoFabricacao: 2024,
+    descricao:
+        'Scooter espaçosa, com baú amplo e excelente custo por quilômetro.',
+    indicacao: 'Perfeita para entregas, compras e deslocamentos urbanos práticos.',
+  ),
+  Moto(
+    id: 'freego-125',
+    nome: 'Yamaha FreeGo 125',
+    categoria: 'Scooter',
+    cilindrada: '125cc',
+    cambio: 'Semi-automatico',
+    consumo: '44 km/l',
+    precoDia: 89,
+    imagem: 'assets/images/moto-pcx160.jpg',
+    anoFabricacao: 2024,
+    descricao:
+        'Scooter econômica com corte de motor e boa agilidade no trânsito.',
+    indicacao: 'Ideal para trajetos urbanos curtos e uso urbano intenso.',
+  ),
+  Moto(
+    id: 'liberty-150',
+    nome: 'Piaggio Liberty 150',
+    categoria: 'Scooter',
+    cilindrada: '150cc',
+    cambio: 'Automatico',
+    consumo: '38 km/l',
+    precoDia: 119,
+    imagem: 'assets/images/Yamaha-XMAX-300.jpg',
+    anoFabricacao: 2024,
+    descricao:
+        'Scooter europeia com acabamento caprichado e pilotagem leve.',
+    indicacao:
+        'Recomendada para quem valoriza design e conforto na cidade.',
+  ),
+  Moto(
+    id: 'enkyn-125',
+    nome: 'Suzuki ENKYN 125',
+    categoria: 'Urbana',
+    cilindrada: '125cc',
+    cambio: 'Manual',
+    consumo: '43 km/l',
+    precoDia: 69,
+    imagem: 'assets/images/moto-cg160.jpg',
+    anoFabricacao: 2024,
+    descricao:
+        'Moto urbana simples e resistente, com manutenção barata e fácil.',
+    indicacao:
+        'Indicada para o dia a dia econômico e para primeiro condutor.',
+  ),
+  Moto(
+    id: 'bmw-c-400-gt',
+    nome: 'BMW C 400 GT',
+    categoria: 'Scooter',
+    cilindrada: '350cc',
+    cambio: 'Automatico',
+    consumo: '26 km/l',
+    precoDia: 329,
+    imagem: 'assets/images/Yamaha-XMAX-300.jpg',
+    anoFabricacao: 2024,
+    descricao:
+        'Maxi-scooter premium com conforto de carro, freios ABS e acabamento BMW.',
+    indicacao:
+        'Recomendada para viagens longas e deslocamentos executivos com todo conforto.',
+    destaque: 'Maxi-scooter',
+  ),
 ];
 
 String formatarPreco(num valor) {
