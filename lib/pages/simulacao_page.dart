@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../data/documentos.dart' as documentos;
 import '../data/motos.dart';
+import '../data/reserva_busca.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
 
@@ -11,10 +12,12 @@ class SimulacaoPage extends StatefulWidget {
     super.key,
     required this.motos,
     required this.onNavigate,
+    this.reservaBusca,
   });
 
   final List<Moto> motos;
   final VoidCallback onNavigate;
+  final ReservaBusca? reservaBusca;
 
   @override
   State<SimulacaoPage> createState() => _SimulacaoPageState();
@@ -46,6 +49,28 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   var _dias = 3;
   final _selectedExtras = <String>{};
   var _confirmed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _preencherBusca(widget.reservaBusca);
+  }
+
+  @override
+  void didUpdateWidget(covariant SimulacaoPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reservaBusca != widget.reservaBusca) {
+      _preencherBusca(widget.reservaBusca);
+    }
+  }
+
+  void _preencherBusca(ReservaBusca? busca) {
+    if (busca != null) {
+      _retiradaController.text = busca.retirada;
+      _devolucaoController.text = busca.devolucao;
+      _cidadeCondutorController.text = busca.cidade;
+    }
+  }
 
   List<Moto> get _motosParaAlugar =>
       widget.motos.where((moto) => moto.disponivelParaAluguel).toList();

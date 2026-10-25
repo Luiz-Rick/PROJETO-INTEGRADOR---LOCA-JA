@@ -4,21 +4,28 @@ import 'package:flutter/material.dart';
 
 import '../app/locaja_app.dart';
 import '../data/motos.dart';
+import '../data/reserva_busca.dart';
 import '../theme/app_theme.dart';
 import '../widgets/site/card_das_motos.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.onNavigate, required this.motos});
+  const HomePage({
+    super.key,
+    required this.onNavigate,
+    required this.motos,
+    required this.onSearch,
+  });
 
   final OnNavegarLocaJa onNavigate;
   final List<Moto> motos;
+  final ValueChanged<ReservaBusca> onSearch;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         _Hero(onNavigate: onNavigate),
-        _SearchPanel(onNavigate: onNavigate),
+        _SearchPanel(onNavigate: onNavigate, onSearch: onSearch),
         _AvailableMotos(onNavigate: onNavigate, motos: motos),
         const _Advantages(),
         _Plans(onNavigate: onNavigate),
@@ -452,10 +459,65 @@ class _HeroSlide {
   final String price;
 }
 
-class _SearchPanel extends StatelessWidget {
-  const _SearchPanel({required this.onNavigate});
+class _SearchPanel extends StatefulWidget {
+  const _SearchPanel({required this.onNavigate, required this.onSearch});
 
   final OnNavegarLocaJa onNavigate;
+  final ValueChanged<ReservaBusca> onSearch;
+
+  @override
+  State<_SearchPanel> createState() => _SearchPanelState();
+}
+
+class _SearchPanelState extends State<_SearchPanel> {
+  static const _cidadesNordeste = [
+    'Aracaju - SE',
+    'Campina Grande - PB',
+    'Caruaru - PE',
+    'Fortaleza - CE',
+    'Ilheus - BA',
+    'Joao Pessoa - PB',
+    'Maceio - AL',
+    'Natal - RN',
+    'Olinda - PE',
+    'Petrolina - PE',
+    'Recife - PE',
+    'Salvador - BA',
+    'Sao Luis - MA',
+    'Teresina - PI',
+  ];
+
+  String? _cidade;
+  final _retirada = TextEditingController();
+  final _devolucao = TextEditingController();
+
+  @override
+  void dispose() {
+    _retirada.dispose();
+    _devolucao.dispose();
+    super.dispose();
+  }
+
+  void _buscar() {
+    if (_cidade == null ||
+        _retirada.text.trim().isEmpty ||
+        _devolucao.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Informe a cidade e as duas datas para continuar.'),
+        ),
+      );
+      return;
+    }
+    widget.onSearch(
+      ReservaBusca(
+        cidade: _cidade!,
+        retirada: _retirada.text.trim(),
+        devolucao: _devolucao.text.trim(),
+      ),
+    );
+    widget.onNavigate(AppPage.motos);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -477,18 +539,32 @@ class _SearchPanel extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final fields = [
-                          const Expanded(
+                          Expanded(
                             flex: 2,
-                            child: TextField(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _cidade,
+                              isExpanded: true,
+                              items: [
+                                for (final cidade in _cidadesNordeste)
+                                  DropdownMenuItem(
+                                    value: cidade,
+                                    child: Text(
+                                      cidade,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (value) =>
+                                  setState(() => _cidade = value),
                               decoration: InputDecoration(
                                 labelText: 'Local de retirada',
                                 prefixIcon: Icon(Icons.location_on_outlined),
-                                hintText: 'Cidade ou unidade LocaJá',
                               ),
                             ),
                           ),
-                          const Expanded(
+                          Expanded(
                             child: TextField(
+                              controller: _retirada,
                               decoration: InputDecoration(
                                 labelText: 'Retirada',
                                 prefixIcon: Icon(Icons.event_outlined),
@@ -496,8 +572,9 @@ class _SearchPanel extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const Expanded(
+                          Expanded(
                             child: TextField(
+                              controller: _devolucao,
                               decoration: InputDecoration(
                                 labelText: 'Devolucao',
                                 prefixIcon: Icon(
@@ -518,7 +595,7 @@ class _SearchPanel extends StatelessWidget {
                                 const SizedBox(height: 12),
                               ],
                               ElevatedButton.icon(
-                                onPressed: () => onNavigate(AppPage.motos),
+                                onPressed: _buscar,
                                 icon: const Icon(Icons.search),
                                 label: const Text('Buscar motos'),
                               ),
@@ -533,7 +610,7 @@ class _SearchPanel extends StatelessWidget {
                               (field) => [field, const SizedBox(width: 12)],
                             ),
                             ElevatedButton.icon(
-                              onPressed: () => onNavigate(AppPage.motos),
+                              onPressed: _buscar,
                               icon: const Icon(Icons.search),
                               label: const Text('Buscar motos'),
                             ),

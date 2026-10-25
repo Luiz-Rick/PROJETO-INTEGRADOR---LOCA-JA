@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/app_repository.dart';
+import '../data/reserva_busca.dart';
 import '../pages/detalhes_moto_page.dart';
 import '../pages/entrar_page.dart';
 import '../pages/inicio_page.dart';
@@ -138,6 +139,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
   late AppPage _pagina;
   String? _idMotoDetalhe;
   bool _ajustePendente = false;
+  ReservaBusca? _reservaBusca;
 
   @override
   void initState() {
@@ -149,19 +151,26 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     _secoes = [
       _SecaoPagina(
         repository: widget.repository,
-        fabrica: () =>
-            HomePage(onNavigate: _go, motos: widget.repository.motos),
+        fabrica: () => HomePage(
+          onNavigate: _go,
+          motos: widget.repository.motos,
+          onSearch: (busca) => setState(() => _reservaBusca = busca),
+        ),
       ),
       _SecaoPagina(
         repository: widget.repository,
-        fabrica: () =>
-            MotosPage(onNavigate: _go, motos: widget.repository.motos),
+        fabrica: () => MotosPage(
+          onNavigate: _go,
+          motos: widget.repository.motos,
+          reservaBusca: _reservaBusca,
+        ),
       ),
       _SecaoPagina(
         repository: widget.repository,
         fabrica: () => SimulacaoPage(
           motos: widget.repository.motos,
           onNavigate: () => _go(AppPage.entrar),
+          reservaBusca: _reservaBusca,
         ),
       ),
       _SecaoPagina(

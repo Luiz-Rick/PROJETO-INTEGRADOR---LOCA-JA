@@ -2,14 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../app/locaja_app.dart';
 import '../data/motos.dart';
+import '../data/reserva_busca.dart';
 import '../theme/app_theme.dart';
 import '../widgets/site/card_das_motos.dart';
 
 class MotosPage extends StatefulWidget {
-  const MotosPage({super.key, required this.onNavigate, required this.motos});
+  const MotosPage({
+    super.key,
+    required this.onNavigate,
+    required this.motos,
+    this.reservaBusca,
+  });
 
   final OnNavegarLocaJa onNavigate;
   final List<Moto> motos;
+  final ReservaBusca? reservaBusca;
 
   @override
   State<MotosPage> createState() => _MotosPageState();
@@ -62,6 +69,18 @@ class _MotosPageState extends State<MotosPage> {
                 ),
               ),
               const SizedBox(height: 30),
+              if (widget.reservaBusca != null)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.location_on_outlined),
+                    title: Text('Retirada em ${widget.reservaBusca!.cidade}'),
+                    subtitle: Text(
+                      'De ${widget.reservaBusca!.retirada} '
+                      'até ${widget.reservaBusca!.devolucao}',
+                    ),
+                  ),
+                ),
+              if (widget.reservaBusca != null) const SizedBox(height: 18),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final compact = constraints.maxWidth < 900;
