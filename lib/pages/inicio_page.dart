@@ -642,6 +642,7 @@ class _AvailableMotos extends StatelessWidget {
         .toList();
 
     return _Section(
+      vertical: 28,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1070,7 +1071,7 @@ class _Cta extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.child, this.vertical = 48});
+  const _Section({required this.child, this.vertical = 32});
 
   final Widget child;
   final double vertical;
