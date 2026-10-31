@@ -1,67 +1,63 @@
 # LocaJá
 
-Aplicativo Flutter para locação de motos.
-
-## Executar
-
-Na raiz do projeto, execute:
-
-```sh
-flutter pub get
-flutter run
-```
-
-O ponto de entrada principal é `lib/main.dart`.
-
-## API Flask (login e cadastro)
-
-O login e o cadastro de clientes usam os endpoints `/auth/login` e
-`/auth/cadastro` do backend Flask hospedado em
-`https://servidor-q15j.onrender.com`. A URL centralizada está em
-`lib/config/api_config.dart`.
-
-Para executar o app:
-```powershell
-flutter pub get
-flutter run
-```
-
-O cadastro salva os dados básicos do cliente e os contatos de emergência na
-tabela `cliente`, além do endereço na tabela `endereco` e da CNH na tabela
-`registro_habilitacao`, todos ligados pelo ID do cliente. Após o cadastro, o
-app envia as três fotos para `/auth/fotos/<id_cliente>` como multipart. O Flask
-armazena os arquivos em `uploads/clientes/<id_cliente>/`, com os nomes
-`frente_cnh.jpg`, `verso_cnh.jpg` e `rosto.jpg`. Os caminhos ainda não são
-persistidos no banco.
-
-## Organização
+Workspace com os três componentes do projeto, mantidos em repositórios Git
+independentes para facilitar a identificação, o versionamento e a publicação:
 
 ```text
-lib/
-	main.dart                 Inicialização do aplicativo
-	app/                      Aplicação e navegação entre páginas
-	data/                     Dados usados pelas telas
-	pages/                    Telas do aplicativo
-	theme/                    Tema visual compartilhado
-	widgets/site/             Componentes reutilizados do site
-assets/images/              Imagens utilizadas pelo aplicativo
-docs/                       Documentos do projeto
-test/                       Testes Flutter
-web/, android/, ios/, ...   Arquivos das plataformas Flutter
+frontend/  Aplicativo Flutter e seus projetos de plataforma
+backend/   API Flask, rotas e testes do servidor
+database/  Scripts e documentação do banco de dados
+docs/      Documentos compartilhados do projeto
 ```
 
-O perfil do cliente reúne a visão geral da conta, aluguéis, pagamentos, dados
-pessoais e segurança. Login e cadastro usam a API; contratos, pagamentos e
-outras funções do perfil permanecem demonstrativos.
+## Repositórios
 
-O formulário de cadastro envia os dados suportados pelo esquema do backend e
-armazena as fotos enviadas na pasta local do cliente. A fila de análise do
-painel administrativo permanece demonstrativa e em memória no app.
+Cada pasta de componente possui seu próprio diretório `.git`. Configure o
+remoto de cada uma separadamente:
 
-## Convenções atuais
+```powershell
+git -C frontend remote add origin <url-do-repositorio-do-frontend>
+git -C backend remote -v
+git -C database remote add origin <url-do-repositorio-do-banco>
+```
 
-- Mantenha telas em `lib/pages/`, dados compartilhados em `lib/data/` e
-	componentes reutilizáveis em `lib/widgets/`.
-- Importe arquivos Dart usando os caminhos relativos já adotados no projeto.
-- Preserve os caminhos de `assets/images/` ao adicionar ou mover imagens, pois
-	essa pasta está declarada em `pubspec.yaml`.
+O repositório do backend já existia e foi preservado durante a reorganização.
+
+## Executar localmente
+
+### Frontend
+
+```powershell
+Set-Location frontend
+flutter pub get
+flutter run
+```
+
+Para apontar para uma API local:
+
+```powershell
+flutter run --dart-define=LOCAJA_API_URL=http://127.0.0.1:5000
+```
+
+### Backend
+
+```powershell
+Set-Location backend
+Copy-Item .env.example .env
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Edite `backend/.env` com os valores locais. Esse arquivo não deve ser
+versionado.
+
+### Banco de dados
+
+Consulte [database/README.md](database/README.md) para importar o esquema e
+configurar o banco usado pelo backend.
+
+## Documentação
+
+As instruções específicas do aplicativo estão em
+[frontend/README.md](frontend/README.md). Os documentos de negócio
+permanecem em [docs/](docs/).
