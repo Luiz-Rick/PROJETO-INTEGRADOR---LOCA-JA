@@ -1,0 +1,35 @@
+{
+    "name": "LocaJá Motos",
+    "short_name": "LocaJá",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#128A5A",
+    "theme_color": "#128A5A",
+    "description": "Locadora de motos com reserva online.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "assets/assets/images/locaja-logo.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "assets/assets/images/locaja-logo.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "assets/assets/images/locaja-logo.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "assets/assets/images/locaja-logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
