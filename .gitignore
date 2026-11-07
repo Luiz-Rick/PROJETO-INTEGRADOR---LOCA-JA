@@ -1,6 +1,5 @@
 # Repositórios dos componentes
 frontend/.git/
-/backend/
 /database/
 
 # Artefatos gerados na raiz do workspace
