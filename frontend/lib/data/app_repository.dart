@@ -401,8 +401,8 @@ class LocalDemoRepository extends LocaJaRepository {
     email: _emailCliente,
     telefone: '(11) 99999-1234',
     cpf: '***.456.789-**',
-    cnh: 'Categoria A • valida ate 2028',
-    endereco: 'Sao Paulo, SP',
+    cnh: 'Categoria A • válida até 2028',
+    endereco: 'São Paulo, SP',
   );
 
   @override
@@ -432,7 +432,7 @@ class LocalDemoRepository extends LocaJaRepository {
     } else if (moto_data.motos.any((item) => item.id == moto.id)) {
       _motosCatalogoEditadas[moto.id] = moto;
     } else {
-      throw StateError('Moto ${moto.id} nao encontrada para atualizacao.');
+      throw StateError('Moto ${moto.id} não encontrada para atualização.');
     }
     _persistirMotos();
     notifyListeners();
@@ -449,7 +449,7 @@ class LocalDemoRepository extends LocaJaRepository {
     }
     _motosCatalogoEditadas.remove(id);
     if (!moto_data.motos.any((item) => item.id == id)) {
-      throw StateError('Moto $id nao encontrada para exclusao.');
+      throw StateError('Moto $id não encontrada para exclusão.');
     }
     _motosCatalogoRemovidas.add(id);
     _persistirMotos();
@@ -459,7 +459,7 @@ class LocalDemoRepository extends LocaJaRepository {
   @override
   void adicionarCadastroCliente(CadastroCliente cadastro) {
     if (_cadastrosClientes.any((item) => item.id == cadastro.id)) {
-      throw StateError('Cadastro ${cadastro.id} ja existe.');
+      throw StateError('Cadastro ${cadastro.id} já existe.');
     }
     _cadastrosClientes.insert(0, cadastro);
     _persistirCadastros();
@@ -473,7 +473,7 @@ class LocalDemoRepository extends LocaJaRepository {
   ) {
     final index = _cadastrosClientes.indexWhere((item) => item.id == id);
     if (index < 0) {
-      throw StateError('Cadastro $id nao encontrado para atualizacao.');
+      throw StateError('Cadastro $id não encontrado para atualização.');
     }
     _cadastrosClientes[index] = _cadastrosClientes[index].comStatus(status);
     _persistirCadastros();

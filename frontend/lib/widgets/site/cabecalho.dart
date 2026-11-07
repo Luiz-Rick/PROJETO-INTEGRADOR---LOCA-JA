@@ -62,7 +62,7 @@ class SiteHeader extends StatelessWidget {
                           )
                         else ...[
                           _NavButton(
-                            label: 'Inicio',
+                            label: 'Início',
                             page: AppPage.home,
                             currentPage: currentPage,
                             onNavigate: onNavigate,
@@ -160,7 +160,7 @@ class MobileMenu extends StatelessWidget {
             const Divider(height: 1),
             _MenuTile(
               icon: Icons.home_outlined,
-              label: 'Inicio',
+              label: 'Início',
               selected: currentPage == AppPage.home,
               onTap: () => onNavigate(AppPage.home),
             ),

@@ -30,7 +30,7 @@ class _MotosPageState extends State<MotosPage> {
     'Esportiva',
     'Trail',
   ];
-  static const _cambios = ['Todos', 'Manual', 'Automatico', 'Semi-automatico'];
+  static const _cambios = ['Todos', 'Manual', 'Automático', 'Semiautomático'];
 
   var _categoria = 'Todas';
   var _cambio = 'Todos';
@@ -64,7 +64,7 @@ class _MotosPageState extends State<MotosPage> {
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 680),
                 child: const Text(
-                  'Motos revisadas, com capacete, seguro basico e assistencia 24 horas inclusos em todas as diarias.',
+                  'Motos revisadas, com capacete, seguro básico e assistência 24 horas inclusos em todas as diárias.',
                   style: TextStyle(color: AppColors.muted, height: 1.45),
                 ),
               ),
@@ -192,7 +192,7 @@ class _Filters extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 22),
-            const Text('Cambio', style: TextStyle(fontWeight: FontWeight.w900)),
+            const Text('Câmbio', style: TextStyle(fontWeight: FontWeight.w900)),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -208,7 +208,7 @@ class _Filters extends StatelessWidget {
             ),
             const SizedBox(height: 22),
             Text(
-              'Diaria ate ${formatarPreco(precoMax)}',
+              'Diária até ${formatarPreco(precoMax)}',
               style: const TextStyle(fontWeight: FontWeight.w900),
             ),
             Slider(
@@ -259,7 +259,7 @@ class _MotoGrid extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Text(
-                  'Nenhuma moto com esses filtros. Tente aumentar o valor da diaria.',
+                  'Nenhuma moto com esses filtros. Tente aumentar o valor da diária.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppColors.muted),
                 ),

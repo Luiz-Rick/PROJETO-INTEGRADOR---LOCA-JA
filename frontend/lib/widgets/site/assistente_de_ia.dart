@@ -15,7 +15,7 @@ class _AssistantPanelState extends State<AssistantPanel> {
     const _Message(
       author: _Author.ai,
       text:
-          'Ola! Sou a LocaAI, assistente virtual da LocaJá. Posso indicar a moto ideal e tirar duvidas sobre a locação.',
+          'Olá! Sou a LocaAI, assistente virtual da LocaJá. Posso indicar a moto ideal e tirar dúvidas sobre a locação.',
     ),
   ];
   var _open = false;
@@ -51,22 +51,22 @@ class _AssistantPanelState extends State<AssistantPanel> {
     if (text.contains('econom') ||
         text.contains('barat') ||
         text.contains('consumo')) {
-      return 'A Honda Biz 125 e a mais economica: cerca de 45 km/l e diaria de R\$ 69.';
+      return 'A Honda Biz 125 é a mais econômica: cerca de 45 km/l e diária de R\$ 69.';
     }
     if (text.contains('seguro') || text.contains('sinistro')) {
-      return 'Todas as diarias incluem seguro basico. Na simulacao voce pode adicionar Protecao Total por R\$ 19/dia.';
+      return 'Todas as diárias incluem seguro básico. Na simulação, você pode adicionar Proteção Total por R\$ 19/dia.';
     }
     if (text.contains('document') ||
         text.contains('cnh') ||
         text.contains('cpf')) {
-      return 'Voce precisa de CNH categoria A, documento com foto, CPF e cartao de credito no nome do condutor.';
+      return 'Você precisa de CNH categoria A, documento com foto, CPF e cartão de crédito no nome do condutor.';
     }
     if (text.contains('mes') ||
         text.contains('mensal') ||
         text.contains('plano')) {
-      return 'Sim. Ha planos diario, semanal com 10% off e mensal com 25% off.';
+      return 'Sim. Há planos diário, semanal com 10% de desconto e mensal com 25% de desconto.';
     }
-    return 'Posso ajudar com precos, planos, seguro, documentos e escolha da moto ideal. Este assistente e demonstrativo.';
+    return 'Posso ajudar com preços, planos, seguro, documentos e escolha da moto ideal. Este assistente é demonstrativo.';
   }
 
   @override
@@ -130,10 +130,10 @@ class _ChatWindow extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final panelWidth = width < 420 ? width - 24 : 360.0;
     const suggestions = [
-      'Qual moto e mais economica?',
+      'Qual moto é mais econômica?',
       'Como funciona o seguro?',
       'Quais documentos preciso?',
-      'Posso alugar por mes?',
+      'Posso alugar por mês?',
     ];
 
     return Material(
@@ -205,7 +205,7 @@ class _ChatWindow extends StatelessWidget {
                         child: TextField(
                           controller: controller,
                           decoration: const InputDecoration(
-                            hintText: 'Escreva sua duvida...',
+                            hintText: 'Escreva sua dúvida...',
                             prefixIcon: Icon(Icons.auto_awesome),
                           ),
                           onSubmitted: onSend,

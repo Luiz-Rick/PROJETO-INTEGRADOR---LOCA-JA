@@ -53,7 +53,7 @@ class Footer extends StatelessWidget {
                               ),
                               const SizedBox(height: 14),
                               const Text(
-                                'Locação de motos por diaria, semana ou mês. Retirada rapida, seguro incluso e assistencia 24 horas.',
+                                'Locação de motos por diária, semana ou mês. Retirada rápida, seguro incluso e assistência 24 horas.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: AppColors.muted,
@@ -84,8 +84,8 @@ class Footer extends StatelessWidget {
                           title: 'Ajuda',
                           items: [
                             _FooterLabel('Perguntas frequentes'),
-                            _FooterLabel('Documentos necessarios'),
-                            _FooterLabel('Politica de cancelamento'),
+                            _FooterLabel('Documentos necessários'),
+                            _FooterLabel('Política de cancelamento'),
                             _FooterLabel('Termos de uso'),
                           ],
                         ),

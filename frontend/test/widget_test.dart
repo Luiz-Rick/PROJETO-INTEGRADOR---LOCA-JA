@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Nome completo'), findsOneWidget);
     expect(find.text('CPF'), findsOneWidget);
     expect(find.text('Celular com DDD'), findsOneWidget);
-    expect(find.text('Numero de registro da CNH'), findsOneWidget);
+    expect(find.text('Número de registro da CNH'), findsOneWidget);
     expect(find.text('Confirme sua senha'), findsOneWidget);
     expect(find.text('Criar conta'), findsOneWidget);
   });
@@ -68,23 +68,23 @@ void main() {
       ),
     );
 
-    expect(find.text('Visao geral'), findsWidgets);
-    await tester.tap(find.text('Meus alugueis'));
+    expect(find.text('Visão geral'), findsWidgets);
+    await tester.tap(find.text('Meus aluguéis'));
     await tester.pumpAndSettle();
     expect(find.text('Nenhum contrato ativo'), findsOneWidget);
 
     await tester.tap(find.text('Pagamentos'));
     await tester.pumpAndSettle();
-    expect(find.text('Historico de pagamentos'), findsOneWidget);
+    expect(find.text('Histórico de pagamentos'), findsOneWidget);
 
     await tester.tap(find.text('Dados pessoais'));
     await tester.pumpAndSettle();
-    expect(find.text('Informacoes da conta'), findsOneWidget);
+    expect(find.text('Informações da conta'), findsOneWidget);
     expect(find.text('Mariana Oliveira'), findsWidgets);
 
-    await tester.tap(find.text('Seguranca'));
+    await tester.tap(find.text('Segurança'));
     await tester.pumpAndSettle();
-    expect(find.text('Sessoes e acesso'), findsOneWidget);
+    expect(find.text('Sessões e acesso'), findsOneWidget);
   });
 
   testWidgets('admin can review and mark a submitted client registration', (
@@ -130,7 +130,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Analise de cadastros'), findsOneWidget);
+    expect(find.text('Análise de cadastros'), findsOneWidget);
     expect(find.text('Ana Exemplo'), findsOneWidget);
     await tester.ensureVisible(find.text('Analisar'));
     await tester.tap(find.text('Analisar'));

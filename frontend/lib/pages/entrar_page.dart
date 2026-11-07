@@ -7,6 +7,7 @@ import '../data/auth_api.dart';
 import '../data/app_repository.dart';
 import '../data/documentos.dart' as documentos;
 import '../theme/app_theme.dart';
+import '../widgets/date_input_formatter.dart';
 
 class EntrarPage extends StatefulWidget {
   const EntrarPage({
@@ -91,7 +92,7 @@ class _EntrarPageState extends State<EntrarPage> {
                           else
                             const Center(
                               child: Text(
-                                'Contas de administrador sao provisionadas pela equipe. O cadastro publico e exclusivo para clientes.',
+                                'Contas de administrador são provisionadas pela equipe. O cadastro público é exclusivo para clientes.',
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -301,7 +302,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.camera_alt_outlined),
-                    title: const Text('Usar camera'),
+                    title: const Text('Usar câmera'),
                     onTap: () => Navigator.pop(context, ImageSource.camera),
                   ),
                   ListTile(
@@ -349,12 +350,12 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
         if (!mounted) return;
         final mensagem = switch (error.code) {
           'camera_access_denied' =>
-            'O acesso a camera foi negado. Ative a permissao da camera para o LocaJá nas configuracoes do aparelho.',
+            'O acesso à câmera foi negado. Ative a permissão da câmera para o LocaJá nas configurações do aparelho.',
           'camera_unavailable' =>
-            'A camera nao esta disponivel neste aparelho. Verifique se outro aplicativo nao esta usando a camera.',
+            'A câmera não está disponível neste aparelho. Verifique se outro aplicativo não está usando a câmera.',
           'photo_access_denied' =>
-            'O acesso as fotos foi negado. Permita o acesso nas configuracoes do aparelho.',
-          _ => 'Nao foi possivel abrir a camera. Escolha uma foto da galeria.',
+            'O acesso às fotos foi negado. Permita o acesso nas configurações do aparelho.',
+          _ => 'Não foi possível abrir a câmera. Escolha uma foto da galeria.',
         };
         ScaffoldMessenger.of(
           context,
@@ -364,7 +365,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Nao foi possivel selecionar a foto. Tente novamente.'),
+          content: Text('Não foi possível selecionar a foto. Tente novamente.'),
         ),
       );
     } finally {
@@ -418,11 +419,11 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
   }
 
   String? _validarObrigatorio(String? value) =>
-      value == null || value.trim().isEmpty ? 'Campo obrigatorio' : null;
+      value == null || value.trim().isEmpty ? 'Campo obrigatório' : null;
 
   String? _validarDocumento(String? value, int tamanho, String nome) {
     final digitos = (value ?? '').replaceAll(RegExp(r'\D'), '');
-    return digitos.length == tamanho ? null : 'Informe um $nome valido.';
+    return digitos.length == tamanho ? null : 'Informe um $nome válido.';
   }
 
   String? _validarData(String? value, {required bool nascimento}) {
@@ -432,11 +433,11 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
     final mes = int.tryParse(partes[1]);
     final ano = int.tryParse(partes[2]);
     if (dia == null || mes == null || ano == null) {
-      return 'Informe uma data valida.';
+      return 'Informe uma data válida.';
     }
     final data = DateTime(ano, mes, dia);
     if (data.day != dia || data.month != mes || data.year != ano) {
-      return 'Informe uma data valida.';
+      return 'Informe uma data válida.';
     }
     final hoje = DateTime.now();
     if (nascimento) {
@@ -510,7 +511,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Nao foi possivel ler as imagens selecionadas. Selecione os documentos novamente.',
+            'Não foi possível ler as imagens selecionadas. Selecione os documentos novamente.',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -628,7 +629,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
               children: [
                 _RegistrationSection(
                   title: 'Dados pessoais',
-                  subtitle: 'Identificacao e dados basicos do locatario.',
+                  subtitle: 'Identificação e dados básicos do locatário.',
                   child: Column(
                     children: [
                       _requiredField(
@@ -657,7 +658,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                               r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
                             ).hasMatch(value ?? '')
                             ? null
-                            : 'Informe um e-mail valido.',
+                            : 'Informe um e-mail válido.',
                       ),
                       const SizedBox(height: 12),
                       _requiredField(
@@ -681,7 +682,8 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         controller: _birthDate,
                         label: 'Data de nascimento (dd/mm/aaaa)',
                         icon: Icons.cake_outlined,
-                        keyboardType: TextInputType.datetime,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [DateInputFormatter()],
                         validator: (value) =>
                             _validarData(value, nascimento: true),
                       ),
@@ -690,7 +692,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                 ),
                 const SizedBox(height: 16),
                 _RegistrationSection(
-                  title: 'Contato e emergencia',
+                  title: 'Contato e emergência',
                   subtitle: 'Use telefones que possam receber contato.',
                   child: Column(
                     children: [
@@ -715,13 +717,13 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                       const SizedBox(height: 12),
                       _requiredField(
                         controller: _emergencyContact,
-                        label: 'Nome do contato de emergencia',
+                        label: 'Nome do contato de emergência',
                         icon: Icons.contact_emergency_outlined,
                       ),
                       const SizedBox(height: 12),
                       _requiredField(
                         controller: _emergencyPhone,
-                        label: 'Telefone do contato de emergencia',
+                        label: 'Telefone do contato de emergência',
                         icon: Icons.phone_in_talk_outlined,
                         keyboardType: TextInputType.number,
                         inputFormatters: [
@@ -742,8 +744,8 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                 ),
                 const SizedBox(height: 16),
                 _RegistrationSection(
-                  title: 'Endereco residencial',
-                  subtitle: 'Endereco para cadastro e contato.',
+                  title: 'Endereço residencial',
+                  subtitle: 'Endereço para cadastro e contato.',
                   child: Column(
                     children: [
                       _requiredField(
@@ -766,7 +768,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                           Expanded(
                             child: _requiredField(
                               controller: _addressNumber,
-                              label: 'Numero',
+                              label: 'Número',
                               icon: Icons.pin_outlined,
                             ),
                           ),
@@ -811,12 +813,12 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                 _RegistrationSection(
                   title: 'Carteira de habilitacao',
                   subtitle:
-                      'Para locar uma moto, sera necessario validar uma CNH compativel e vigente.',
+                      'Para locar uma moto, será necessário validar uma CNH compatível e vigente.',
                   child: Column(
                     children: [
                       _requiredField(
                         controller: _cnhNumber,
-                        label: 'Numero de registro da CNH',
+                        label: 'Número de registro da CNH',
                         icon: Icons.credit_card_outlined,
                         keyboardType: TextInputType.number,
                         validator: documentos.validarCnh,
@@ -847,7 +849,8 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         controller: _cnhExpiry,
                         label: 'Validade da CNH (dd/mm/aaaa)',
                         icon: Icons.event_available_outlined,
-                        keyboardType: TextInputType.datetime,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [DateInputFormatter()],
                         validator: (value) =>
                             _validarData(value, nascimento: false),
                       ),
@@ -856,9 +859,9 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                 ),
                 const SizedBox(height: 16),
                 _RegistrationSection(
-                  title: 'Documentos e verificacao',
+                  title: 'Documentos e verificação',
                   subtitle:
-                      'As imagens serao enviadas ao servidor junto com o cadastro para analise.',
+                      'As imagens serão enviadas ao servidor junto com o cadastro para análise.',
                   child: Column(
                     children: [
                       _PhotoPickerCard(
@@ -881,7 +884,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                       _PhotoPickerCard(
                         title: 'Foto do rosto',
                         description:
-                            'Use um local iluminado e olhe para a camera.',
+                            'Use um local iluminado e olhe para a câmera.',
                         photo: _facePhoto,
                         icon: Icons.face_retouching_natural_outlined,
                         onPressed: () => _pickPhoto(tipo: 'rosto'),
@@ -891,8 +894,8 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                 ),
                 const SizedBox(height: 16),
                 _RegistrationSection(
-                  title: 'Seguranca da conta',
-                  subtitle: 'Crie uma senha que nao use em outros servicos.',
+                  title: 'Segurança da conta',
+                  subtitle: 'Crie uma senha que não use em outros serviços.',
                   child: Column(
                     children: [
                       _requiredField(
@@ -901,13 +904,13 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         icon: Icons.lock_outline,
                         obscureText: true,
                         helperText:
-                            'Minimo de 8 caracteres, com letra e numero.',
+                            'Mínimo de 8 caracteres, com letra e número.',
                         validator: (value) {
                           final senha = value ?? '';
                           if (senha.length < 8 ||
                               !RegExp(r'[A-Za-z]').hasMatch(senha) ||
                               !RegExp(r'\d').hasMatch(senha)) {
-                            return 'Use ao menos 8 caracteres, uma letra e um numero.';
+                            return 'Use ao menos 8 caracteres, uma letra e um número.';
                           }
                           return null;
                         },
@@ -919,7 +922,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         icon: Icons.lock_reset_outlined,
                         obscureText: true,
                         validator: (value) => value != _password.text
-                            ? 'As senhas nao coincidem.'
+                            ? 'As senhas não coincidem.'
                             : null,
                       ),
                     ],
@@ -933,12 +936,12 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                       setState(() => _acceptedTerms = value ?? false),
                   controlAffinity: ListTileControlAffinity.leading,
                   title: const Text(
-                    'Li e aceito os termos de uso e a politica de privacidade demonstrativos.',
+                    'Li e aceito os termos de uso e a política de privacidade demonstrativos.',
                   ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'A conta, o endereco, a CNH, os contatos de emergencia e as fotos dos documentos serao enviados ao servidor.',
+                  'A conta, o endereço, a CNH, os contatos de emergência e as fotos dos documentos serão enviados ao servidor.',
                   style: TextStyle(color: AppColors.muted, height: 1.4),
                 ),
                 const SizedBox(height: 22),

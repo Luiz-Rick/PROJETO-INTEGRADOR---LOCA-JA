@@ -170,7 +170,7 @@ class AuthApi {
           .timeout(const Duration(seconds: 30));
     } on http.ClientException {
       throw const AuthApiException(
-        'Nao foi possivel conectar a API Flask para enviar as fotos. Confira se o servidor esta ativo e acessivel pelo dispositivo.',
+        'Não foi possível conectar à API Flask para enviar as fotos. Confira se o servidor está ativo e acessível pelo dispositivo.',
       );
     } on TimeoutException {
       throw const AuthApiException('O envio das fotos excedeu o tempo limite.');
@@ -272,7 +272,7 @@ class AuthApi {
     if (resposta.statusCode < 200 || resposta.statusCode >= 300) {
       final erro = corpo['error'];
       throw AuthApiException(
-        erro is String ? erro : 'A API recusou a solicitacao.',
+        erro is String ? erro : 'A API recusou a solicitação.',
       );
     }
     return corpo;

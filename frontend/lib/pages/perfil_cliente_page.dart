@@ -36,14 +36,14 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
   }
 
   static const _secoes = <_SecaoCliente, (IconData, String)>{
-    _SecaoCliente.overview: (Icons.grid_view_rounded, 'Visao geral'),
-    _SecaoCliente.rentals: (Icons.two_wheeler_rounded, 'Meus alugueis'),
+    _SecaoCliente.overview: (Icons.grid_view_rounded, 'Visão geral'),
+    _SecaoCliente.rentals: (Icons.two_wheeler_rounded, 'Meus aluguéis'),
     _SecaoCliente.payments: (
       Icons.account_balance_wallet_outlined,
       'Pagamentos',
     ),
     _SecaoCliente.profile: (Icons.person_outline_rounded, 'Dados pessoais'),
-    _SecaoCliente.security: (Icons.shield_outlined, 'Seguranca'),
+    _SecaoCliente.security: (Icons.shield_outlined, 'Segurança'),
   };
 
   void _indisponivel(String funcionalidade) {
@@ -53,9 +53,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         icon: const Icon(Icons.link_off_rounded, color: AppColors.primary),
         title: Text(funcionalidade),
         content: const Text(
-          'Esta funcionalidade sera habilitada quando a autenticacao e os '
-          'servicos da locadora estiverem conectados ao backend. Nenhuma '
-          'alteracao foi salva.',
+          'Esta funcionalidade será habilitada quando a autenticação e os '
+          'serviços da locadora estiverem conectados ao back-end. Nenhuma '
+          'alteração foi salva.',
         ),
         actions: [
           FilledButton(
@@ -93,15 +93,15 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Ola, ${perfil.nome}. Gerencie sua conta e suas locacoes.',
+                          'Olá, ${perfil.nome}. Gerencie sua conta e suas locações.',
                           style: const TextStyle(color: AppColors.muted),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Notificacoes',
-                    onPressed: () => _indisponivel('Notificacoes'),
+                    tooltip: 'Notificações',
+                    onPressed: () => _indisponivel('Notificações'),
                     icon: const Icon(Icons.notifications_none_rounded),
                   ),
                   CircleAvatar(
@@ -155,8 +155,8 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     children: [
       _pageIntro(
         context,
-        'Bem-vindo a sua area',
-        'Acompanhe suas locacoes, pagamentos e dados pessoais.',
+        'Bem-vindo à sua área',
+        'Acompanhe suas locações, pagamentos e dados pessoais.',
         action: ElevatedButton.icon(
           onPressed: () => widget.onNavigate(AppPage.motos),
           icon: const Icon(Icons.two_wheeler_rounded),
@@ -183,9 +183,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                 child: _metric(
                   context,
                   Icons.two_wheeler_rounded,
-                  'Alugueis ativos',
+                  'Aluguéis ativos',
                   '—',
-                  'Contratos ainda nao conectados',
+                  'Contratos ainda não conectados',
                 ),
               ),
               SizedBox(
@@ -193,9 +193,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                 child: _metric(
                   context,
                   Icons.receipt_long_outlined,
-                  'Proximo pagamento',
+                  'Próximo pagamento',
                   '—',
-                  'Nenhuma cobranca disponivel',
+                  'Nenhuma cobrança disponível',
                 ),
               ),
               SizedBox(
@@ -203,9 +203,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                 child: _metric(
                   context,
                   Icons.calendar_month_outlined,
-                  'Proxima devolucao',
+                  'Próxima devolução',
                   '—',
-                  'Nenhuma data disponivel',
+                  'Nenhuma data disponível',
                 ),
               ),
             ],
@@ -218,19 +218,19 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         title: 'Aluguel atual',
         action: TextButton(
           onPressed: () => setState(() => _secao = _SecaoCliente.rentals),
-          child: const Text('Ver alugueis'),
+          child: const Text('Ver aluguéis'),
         ),
         child: _empty(
           Icons.key_off_outlined,
-          'Nenhum aluguel disponivel',
-          'Quando os contratos estiverem conectados, o veiculo, periodo, '
-              'retirada e devolucao aparecerao aqui.',
+          'Nenhum aluguel disponível',
+          'Quando os contratos estiverem conectados, o veículo, período, '
+              'retirada e devolução aparecerão aqui.',
         ),
       ),
       const SizedBox(height: 20),
       _panel(
         context,
-        title: 'Acesso rapido',
+        title: 'Acesso rápido',
         child: Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -266,7 +266,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     children: [
       _pageIntro(
         context,
-        'Meus alugueis',
+        'Meus aluguéis',
         'Consulte contratos ativos, agendados e encerrados.',
       ),
       const SizedBox(height: 20),
@@ -276,7 +276,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         action: SegmentedButton<bool>(
           segments: const [
             ButtonSegment(value: false, label: Text('Ativos')),
-            ButtonSegment(value: true, label: Text('Historico')),
+            ButtonSegment(value: true, label: Text('Histórico')),
           ],
           selected: {_mostrarHistorico},
           onSelectionChanged: (selection) =>
@@ -309,7 +309,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
               return _empty(
                 Icons.two_wheeler_outlined,
                 _mostrarHistorico
-                    ? 'Nenhum aluguel no historico'
+                    ? 'Nenhum aluguel no histórico'
                     : 'Nenhum contrato ativo',
                 'Novos contratos criados pela locadora aparecerão aqui.',
               );
@@ -344,7 +344,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       _pageIntro(
         context,
         'Pagamentos',
-        'Gerencie cobrancas, comprovantes e formas de pagamento.',
+        'Gerencie cobranças, comprovantes e formas de pagamento.',
       ),
       const SizedBox(height: 20),
       _panel(
@@ -358,18 +358,18 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         child: _empty(
           Icons.credit_card_off_outlined,
           'Nenhuma forma de pagamento cadastrada',
-          'Cartoes e outros meios serao exibidos apos a integracao segura '
+          'Cartões e outros meios serão exibidos após a integração segura '
               'com o provedor de pagamentos.',
         ),
       ),
       const SizedBox(height: 20),
       _panel(
         context,
-        title: 'Historico de pagamentos',
+        title: 'Histórico de pagamentos',
         child: _empty(
           Icons.receipt_long_outlined,
-          'Nenhum pagamento disponivel',
-          'O historico mostrara data, contrato, valor, status e comprovante '
+          'Nenhum pagamento disponível',
+          'O histórico mostrará data, contrato, valor, status e comprovante '
               'quando os dados financeiros estiverem conectados.',
         ),
       ),
@@ -382,7 +382,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       _pageIntro(
         context,
         'Dados pessoais',
-        'Confira as informacoes vinculadas a sua conta.',
+        'Confira as informações vinculadas à sua conta.',
         action: OutlinedButton.icon(
           onPressed: () => _indisponivel('Editar dados pessoais'),
           icon: const Icon(Icons.edit_outlined),
@@ -392,7 +392,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       const SizedBox(height: 20),
       _panel(
         context,
-        title: 'Informacoes da conta',
+        title: 'Informações da conta',
         child: Column(
           children: [
             _dataRow(Icons.person_outline, 'Nome completo', perfil.nome),
@@ -402,7 +402,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
             _dataRow(Icons.credit_card_outlined, 'CNH', perfil.cnh),
             _dataRow(
               Icons.home_outlined,
-              'Endereco',
+              'Endereço',
               perfil.endereco,
               last: true,
             ),
@@ -416,8 +416,8 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         child: _empty(
           Icons.folder_shared_outlined,
           'Documentos demonstrativos',
-          'O envio e a verificacao segura dos documentos serao integrados '
-              'ao backend.',
+          'O envio e a verificação segura dos documentos serão integrados '
+              'ao back-end.',
         ),
       ),
     ],
@@ -426,7 +426,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
   Widget _security(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _pageIntro(context, 'Seguranca', 'Proteja o acesso a sua conta.'),
+      _pageIntro(context, 'Segurança', 'Proteja o acesso à sua conta.'),
       const SizedBox(height: 20),
       _panel(
         context,
@@ -441,7 +441,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
             'Alterar senha',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
-          subtitle: const Text('A senha atual sera exigida.'),
+          subtitle: const Text('A senha atual será exigida.'),
           trailing: FilledButton(
             onPressed: () => _indisponivel('Alterar senha'),
             child: const Text('Alterar'),
@@ -451,12 +451,12 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       const SizedBox(height: 20),
       _panel(
         context,
-        title: 'Sessoes e acesso',
+        title: 'Sessões e acesso',
         child: _empty(
           Icons.devices_outlined,
-          'Sessoes nao disponiveis',
-          'O controle de dispositivos conectados sera exibido apos a '
-              'implantacao da autenticacao.',
+          'Sessões não disponíveis',
+          'O controle de dispositivos conectados será exibido após a '
+              'implantação da autenticação.',
         ),
       ),
     ],

@@ -7,6 +7,7 @@ import '../data/motos.dart';
 import '../data/reserva_busca.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
+import '../widgets/date_input_formatter.dart';
 
 class SimulacaoPage extends StatefulWidget {
   const SimulacaoPage({
@@ -27,16 +28,16 @@ class SimulacaoPage extends StatefulWidget {
 class _SimulacaoPageState extends State<SimulacaoPage> {
   static const _extras = [
     _Extra('capacete', 'Capacete extra (garupa)', 9),
-    _Extra('protecao', 'Protecao Total', 19),
+    _Extra('protecao', 'Proteção Total', 19),
     _Extra('bau', 'Bau 45L para entregas', 12),
     _Extra('km', 'Quilometragem livre', 25),
   ];
-  static const _steps = ['Moto e periodo', 'Condutor', 'Extras'];
+  static const _steps = ['Moto e período', 'Condutor', 'Extras'];
 
   final _formKey = GlobalKey<FormState>();
 
   // Apos um passo montar permanentemente no shell, os controllers mantem o
-  // conteudo preenchido mesmo quando o usuario troca de etapa e volta.
+  // conteúdo preenchido mesmo quando o usuário troca de etapa e volta.
   final _retiradaController = TextEditingController();
   final _devolucaoController = TextEditingController();
   final _nomeCondutorController = TextEditingController();
@@ -132,10 +133,10 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   String get _resumoConfirmado {
     final condutor = _nomeCondutorController.text.trim();
     final partes = [
-      'Simulacao registrada: $_dias diaria(s) da ${_moto.nome} pelo total '
+      'Simulação registrada: $_dias diária(s) da ${_moto.nome} pelo total '
           'estimado de ${formatarPreco(_total)}.',
       if (condutor.isNotEmpty) 'Condutor informado: $condutor.',
-      'Faca login para transformar esta simulacao em contrato.',
+      'Faça login para transformar esta simulação em contrato.',
     ];
     return partes.join(' ');
   }
@@ -157,8 +158,16 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     if (!(_formKey.currentState?.validate() ?? true)) return false;
     final retirada = documentos.dataBrasileira(_retiradaController.text);
     final devolucao = documentos.dataBrasileira(_devolucaoController.text);
+    if (retirada != null) {
+      final hoje = DateTime.now();
+      final inicioHoje = DateTime(hoje.year, hoje.month, hoje.day);
+      if (retirada.isBefore(inicioHoje)) {
+        _aviso('A data de retirada precisa ser hoje ou em uma data futura.');
+        return false;
+      }
+    }
     if (retirada != null && devolucao != null && !devolucao.isAfter(retirada)) {
-      _aviso('A data de devolucao precisa ser apos a data de retirada.');
+      _aviso('A data de devolução precisa ser após a data de retirada.');
       return false;
     }
     return true;
@@ -175,7 +184,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
           ? 'Preencha a data de retirada (dd/mm/aaaa).'
           : null,
       documentos.dataBrasileira(_devolucaoController.text) == null
-          ? 'Preencha a data de devolucao (dd/mm/aaaa).'
+          ? 'Preencha a data de devolução (dd/mm/aaaa).'
           : null,
     ];
     var primeiroErro = '';
@@ -191,8 +200,14 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
       _aviso(primeiroErro);
       return false;
     }
+    final hoje = DateTime.now();
+    final inicioHoje = DateTime(hoje.year, hoje.month, hoje.day);
+    if (retirada.isBefore(inicioHoje)) {
+      _aviso('A data de retirada precisa ser hoje ou em uma data futura.');
+      return false;
+    }
     if (!devolucao.isAfter(retirada)) {
-      _aviso('A data de devolucao precisa ser apos a data de retirada.');
+      _aviso('A data de devolução precisa ser após a data de retirada.');
       return false;
     }
     return true;
@@ -242,7 +257,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   static String? _validarTelefone(String? value) {
     final digitos = (value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
     if (digitos.length < 10 || digitos.length > 11) {
-      return 'Use DDD e numero (10 ou 11 digitos).';
+      return 'Use DDD e número (10 ou 11 dígitos).';
     }
     return null;
   }
@@ -269,7 +284,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(40),
-          child: Text('Nao ha motos disponiveis para locacao no momento.'),
+          child: Text('Não há motos disponíveis para locação no momento.'),
         ),
       );
     }
@@ -566,7 +581,8 @@ class _MotoAndPeriod extends StatelessWidget {
           builder: (context, constraints) {
             final retirada = TextFormField(
               controller: retiradaController,
-              keyboardType: TextInputType.datetime,
+              keyboardType: TextInputType.number,
+              inputFormatters: [DateInputFormatter()],
               decoration: const InputDecoration(
                 labelText: 'Data de retirada',
                 helperText: 'dd/mm/aaaa',
@@ -577,7 +593,8 @@ class _MotoAndPeriod extends StatelessWidget {
             );
             final devolucao = TextFormField(
               controller: devolucaoController,
-              keyboardType: TextInputType.datetime,
+              keyboardType: TextInputType.number,
+              inputFormatters: [DateInputFormatter()],
               decoration: const InputDecoration(
                 labelText: 'Data de devolução',
                 helperText: 'dd/mm/aaaa',
@@ -593,13 +610,13 @@ class _MotoAndPeriod extends StatelessWidget {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               readOnly: true,
               decoration: const InputDecoration(
-                labelText: 'Quantidade de diarias',
+                labelText: 'Quantidade de diárias',
                 prefixIcon: Icon(Icons.numbers),
               ),
               validator: (value) {
                 final parsed = int.tryParse((value ?? '').trim());
                 if (parsed == null || parsed < 1 || parsed > 90) {
-                  return 'Entre 1 e 90 diarias.';
+                  return 'Entre 1 e 90 diárias.';
                 }
                 return null;
               },
@@ -793,7 +810,7 @@ class _SummaryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Resumo da simulacao',
+              'Resumo da simulação',
               style: Theme.of(
                 context,
               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
@@ -810,7 +827,7 @@ class _SummaryCard extends StatelessWidget {
             ),
             const Divider(height: 28),
             _Line(
-              '$dias diaria(s) x ${formatarPreco(moto.precoDia)}',
+              '$dias diária(s) x ${formatarPreco(moto.precoDia)}',
               formatarPreco(subtotal),
             ),
             _Line('Extras', formatarPreco(extrasTotal)),
@@ -870,7 +887,7 @@ class _SummaryCard extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             const Text(
-              'Valores ilustrativos. Esta simulacao e demonstrativa.',
+              'Valores ilustrativos. Esta simulação é demonstrativa.',
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
           ],

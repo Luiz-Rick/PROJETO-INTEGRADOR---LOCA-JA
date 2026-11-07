@@ -33,7 +33,7 @@ class PainelAdminPage extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Acompanhe o desempenho do vendedor e gerencie os anuncios da frota.',
+                'Acompanhe o desempenho do vendedor e gerencie os anúncios da frota.',
                 style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 24),
@@ -42,12 +42,12 @@ class PainelAdminPage extends StatelessWidget {
                 runSpacing: 14,
                 children: [
                   _MetricCard(
-                    title: 'Vendas concluidas',
+                    title: 'Vendas concluídas',
                     value: '${vendedor.vendasConcluidas}',
                     icon: Icons.trending_up,
                   ),
                   _MetricCard(
-                    title: 'Producao no mes',
+                    title: 'Produção no mês',
                     value: '${vendedor.producaoMensal}',
                     icon: Icons.bar_chart,
                   ),
@@ -68,7 +68,7 @@ class PainelAdminPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Informacoes do vendedor',
+                        'Informações do vendedor',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 16),
@@ -100,7 +100,7 @@ class PainelAdminPage extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              'Anuncios de motos',
+                              'Anúncios de motos',
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ),
@@ -113,7 +113,7 @@ class PainelAdminPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Os anuncios cadastrados aqui ficam disponiveis no catalogo e na pagina inicial.',
+                        'Os anúncios cadastrados aqui ficam disponíveis no catálogo e na página inicial.',
                         style: TextStyle(color: AppColors.muted),
                       ),
                       const SizedBox(height: 12),
@@ -134,7 +134,7 @@ class PainelAdminPage extends StatelessWidget {
                               if (moto.disponivelParaAluguel)
                                 'Aluguel: ${formatarPreco(moto.precoDia)}/dia',
                               if (!moto.disponivelParaAluguel)
-                                'Aluguel indisponivel',
+                                'Aluguel indisponível',
                             ].join(' • '),
                           ),
                           trailing: Row(
@@ -159,8 +159,8 @@ class PainelAdminPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Os anuncios e cadastros sao salvos neste dispositivo; a '
-                'verificacao oficial dos documentos depende do backend.',
+                'Os anúncios e cadastros são salvos neste dispositivo; a '
+                'verificação oficial dos documentos depende do back-end.',
                 style: TextStyle(color: AppColors.muted),
               ),
             ],
@@ -178,8 +178,8 @@ class PainelAdminPage extends StatelessWidget {
       builder: (_) => AlertDialog(
         title: Text('Remover ${moto.nome}'),
         content: Text(
-          'O anuncio sai do catalogo e da pagina inicial. Motos do catalogo '
-          'original voltam quando os dados locais do aplicativo sao limpos.',
+          'O anúncio sai do catálogo e da página inicial. Motos do catálogo '
+          'original voltam quando os dados locais do aplicativo são limpos.',
         ),
         actions: [
           TextButton(
@@ -197,7 +197,7 @@ class PainelAdminPage extends StatelessWidget {
     repository.removerMoto(moto.id);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Anuncio de ${moto.nome} removido.')),
+        SnackBar(content: Text('Anúncio de ${moto.nome} removido.')),
       );
     }
   }
@@ -218,8 +218,8 @@ class PainelAdminPage extends StatelessWidget {
         SnackBar(
           content: Text(
             motoOriginal == null
-                ? 'Moto adicionada aos anuncios.'
-                : 'Informacoes da moto atualizadas.',
+                ? 'Moto adicionada aos anúncios.'
+                : 'Informações da moto atualizadas.',
           ),
         ),
       );
@@ -249,7 +249,7 @@ class _CadastrosClientesCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Analise de cadastros',
+                    'Análise de cadastros',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
@@ -264,7 +264,7 @@ class _CadastrosClientesCard extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'Revise os dados informados e as imagens enviadas no cadastro. '
-              'A aprovacao abaixo e apenas demonstrativa; nao confirma '
+              'A aprovação abaixo é apenas demonstrativa; não confirma '
               'autenticidade dos documentos nem cria uma conta real.',
               style: TextStyle(color: AppColors.muted),
             ),
@@ -275,7 +275,7 @@ class _CadastrosClientesCard extends StatelessWidget {
                 leading: Icon(Icons.inbox_outlined),
                 title: Text('Nenhum cadastro para analisar'),
                 subtitle: Text(
-                  'Novas solicitacoes de cadastro aparecerao aqui enquanto '
+                  'Novas solicitações de cadastro aparecerão aqui enquanto '
                   'o aplicativo estiver aberto.',
                 ),
               )
@@ -322,7 +322,7 @@ class _CadastrosClientesCard extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Analise de ${cadastro.nome}'),
+        title: Text('Análise de ${cadastro.nome}'),
         content: SizedBox(
           width: 560,
           child: SingleChildScrollView(
@@ -347,7 +347,7 @@ class _CadastrosClientesCard extends StatelessWidget {
                 ),
                 _CadastroInfo(label: 'Telefone', value: cadastro.telefone),
                 _CadastroInfo(
-                  label: 'Endereco',
+                  label: 'Endereço',
                   value: cadastro.enderecoCompleto,
                 ),
                 _CadastroInfo(
@@ -357,14 +357,14 @@ class _CadastrosClientesCard extends StatelessWidget {
                       'Validade ${cadastro.validadeCnh}',
                 ),
                 _CadastroInfo(
-                  label: 'Contato de emergencia',
+                  label: 'Contato de emergência',
                   value:
                       '${cadastro.contatoEmergencia} • '
                       '${cadastro.telefoneEmergencia}',
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Imagens anexadas (visualizacao local)',
+                  'Imagens anexadas (visualização local)',
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
@@ -388,9 +388,9 @@ class _CadastrosClientesCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Esta tela nao faz verificacao biometrica, consulta de '
-                  'documentos ou validacao oficial. A decisao e local e '
-                  'temporaria, apenas para demonstracao.',
+                  'Esta tela não faz verificação biométrica, consulta de '
+                  'documentos ou validação oficial. A decisão é local e '
+                  'temporária, apenas para demonstração.',
                   style: TextStyle(color: AppColors.muted),
                 ),
               ],
@@ -599,7 +599,7 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
   }
 
   String? _validarObrigatorio(String? value) =>
-      value == null || value.trim().isEmpty ? 'Campo obrigatorio' : null;
+      value == null || value.trim().isEmpty ? 'Campo obrigatório' : null;
 
   Future<void> _adicionarFotos() async {
     final source = await showModalBottomSheet<ImageSource>(
@@ -707,8 +707,8 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _cambio,
-                decoration: const InputDecoration(labelText: 'Cambio'),
-                items: const ['Manual', 'Automatico', 'Semi-automatico']
+                decoration: const InputDecoration(labelText: 'Câmbio'),
+                items: const ['Manual', 'Automático', 'Semiautomático']
                     .map(
                       (item) =>
                           DropdownMenuItem(value: item, child: Text(item)),
@@ -747,7 +747,7 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
                 controller: _precoDia,
                 enabled: _aluguel,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Diaria (R\$)'),
+                decoration: const InputDecoration(labelText: 'Diária (R\$)'),
                 validator: (value) => _validarPreco(value, _aluguel),
               ),
               const SizedBox(height: 16),
@@ -767,9 +767,9 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
                     height: 52,
                     child: MotoFoto(moto: widget.moto!),
                   ),
-                  title: const Text('Foto atual do catalogo'),
+                  title: const Text('Foto atual do catálogo'),
                   subtitle: const Text(
-                    'Adicionar fotos novas substitui esta imagem nos anuncios.',
+                    'Adicionar fotos novas substitui esta imagem nos anúncios.',
                   ),
                 ),
               if (_fotos.isNotEmpty)
@@ -812,7 +812,7 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'As fotos ficam somente na memoria desta demonstracao. O envio e armazenamento permanentes serao feitos pelo backend.',
+                'As fotos ficam somente na memória desta demonstração. O envio e armazenamento permanentes serão feitos pelo back-end.',
                 style: TextStyle(color: AppColors.muted),
               ),
             ],
@@ -827,7 +827,7 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
       ),
       ElevatedButton(
         onPressed: _salvar,
-        child: Text(widget.moto == null ? 'Publicar' : 'Salvar alteracoes'),
+        child: Text(widget.moto == null ? 'Publicar' : 'Salvar alterações'),
       ),
     ],
   );

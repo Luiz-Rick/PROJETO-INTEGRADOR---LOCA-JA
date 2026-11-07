@@ -1,16 +1,16 @@
-/// Validacao de documentos numericos com digito verificador e de datas no
+/// Validação de documentos numéricos com dígito verificador e de datas no
 /// formato brasileiro (dd/mm/aaaa).
 library;
 
 String _somenteDigitos(String valor) => valor.replaceAll(RegExp(r'[^0-9]'), '');
 
-/// Valida um CPF: 11 digitos, nao pode ter todos iguais e os dois digitos
+/// Valida um CPF: 11 dígitos, não pode ter todos iguais e os dois dígitos
 /// verificadores precisam conferir com o algoritmo oficial.
 String? validarCpf(String? valor) {
   final cpf = _somenteDigitos(valor ?? '');
-  if (cpf.length != 11) return 'O CPF deve ter 11 digitos.';
+  if (cpf.length != 11) return 'O CPF deve ter 11 dígitos.';
   if (RegExp(r'^(.)\1{10}$').hasMatch(cpf)) {
-    return 'CPF invalido: nao e possivel ter todos os digitos iguais.';
+    return 'CPF inválido: não é possível ter todos os dígitos iguais.';
   }
 
   int digito(String base) {
@@ -26,20 +26,20 @@ String? validarCpf(String? valor) {
       '${digito(cpf.substring(0, 9))}'
       '${digito('${cpf.substring(0, 9)}${digito(cpf.substring(0, 9))}')}';
   if (cpf.substring(9) != esperado) {
-    return 'CPF invalido. Verifique os digitos.';
+    return 'CPF inválido. Verifique os dígitos.';
   }
   return null;
 }
 
-/// Valida o numero de registro da CNH: 11 digitos (9 de base + 2 verificadores),
-/// modulo 11 com pesos oficiais: 9..1 no primeiro dígito e 1..9 no segundo, com
+/// Valida o número de registro da CNH: 11 dígitos (9 de base + 2 verificadores),
+/// módulo 11 com pesos oficiais: 9..1 no primeiro dígito e 1..9 no segundo, com
 /// o desconto de 2 no segundo cálculo quando o primeiro dígito "estoura" (resto
 /// 10 ou mais).
 String? validarCnh(String? valor) {
   final cnh = _somenteDigitos(valor ?? '');
-  if (cnh.length != 11) return 'A CNH deve ter 11 digitos.';
+  if (cnh.length != 11) return 'A CNH deve ter 11 dígitos.';
   if (RegExp(r'^(.)\1{10}$').hasMatch(cnh)) {
-    return 'CNH invalida: nao e possivel ter todos os digitos iguais.';
+    return 'CNH inválida: não é possível ter todos os dígitos iguais.';
   }
 
   const pesosPrimeiro = [9, 8, 7, 6, 5, 4, 3, 2, 1];
@@ -66,16 +66,16 @@ String? validarCnh(String? valor) {
   final dv2SemDescontoModulado = resto - desconto;
 
   if (cnh[9] != dv1.toString()) {
-    return 'CNH invalida. Verifique os digitos.';
+    return 'CNH inválida. Verifique os dígitos.';
   }
   final segundoOk = cnh[10] == dv2.toString() ||
       (dv2SemDescontoModulado >= 0 && cnh[10] == dv2SemDescontoModulado.toString());
-  if (!segundoOk) return 'CNH invalida. Verifique os digitos.';
+  if (!segundoOk) return 'CNH inválida. Verifique os dígitos.';
   return null;
 }
 
 /// Interpreta uma data no formato dd/mm/aaaa; retorna null se o texto ou o
-/// dia/mes/ano nao existir no calendario.
+/// dia/mês/ano não existir no calendário.
 DateTime? dataBrasileira(String? valor) {
   final bruto = (valor ?? '').trim();
   final match = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})$').firstMatch(bruto);

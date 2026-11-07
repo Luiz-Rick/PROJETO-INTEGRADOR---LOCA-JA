@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app/locaja_app.dart';
+import '../data/documentos.dart' as documentos;
 import '../data/motos.dart';
 import '../data/reserva_busca.dart';
 import '../theme/app_theme.dart';
 import '../widgets/site/card_das_motos.dart';
+import '../widgets/date_input_formatter.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({
@@ -56,23 +58,23 @@ class _HeroState extends State<_Hero> {
       badge: 'Frota para todos os trajetos',
       title: 'Alugue sua moto e siga sem parar',
       subtitle:
-          'Frota revisada, seguro e capacete inclusos, retirada rapida e assistencia 24 horas em todo o Brasil.',
-      price: 'Diarias a partir de R\$ 59',
+          'Frota revisada, seguro e capacete inclusos, retirada rápida e assistência 24 horas em todo o Brasil.',
+      price: 'Diárias a partir de R\$ 59',
     ),
     _HeroSlide(
       image: 'assets/images/moto-2.jpg',
       badge: 'Aventura',
-      title: 'Potencia para cidade, estrada e trabalho',
+      title: 'Potência para cidade, estrada e trabalho',
       subtitle: 'Desempenho e conforto para suas aventuras.',
       price: 'Honda CG 160 (modelo 2025) R\$ 79',
     ),
     _HeroSlide(
       image: 'assets/images/image.jpg',
-      badge: 'Retirada rapida',
+      badge: 'Retirada rápida',
       title: 'Reserve online e saia rodando com facilidade',
       subtitle:
           'Informe onde quer retirar, selecione as datas e encontre a moto ideal em poucos cliques.',
-      price: 'Planos diario, semanal e mensal',
+      price: 'Planos diários, semanais e mensais',
     ),
   ];
 
@@ -263,7 +265,7 @@ class _HeroState extends State<_Hero> {
                       const SizedBox(width: 8),
                       _CarouselIconButton(
                         icon: Icons.chevron_right,
-                        tooltip: 'Proximo slide',
+                        tooltip: 'Próximo slide',
                         onPressed: _nextSlide,
                       ),
                       const SizedBox(width: 16),
@@ -341,23 +343,23 @@ class _HeroBenefitsCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           const Text(
-            'Mais liberdade para ir e vir, com suporte para voce seguir tranquilo.',
+            'Mais liberdade para ir e vir, com suporte para você seguir tranquilo.',
             style: TextStyle(color: AppColors.muted, height: 1.5),
           ),
           const SizedBox(height: 18),
           const _BenefitRow(
             icon: Icons.verified_outlined,
-            label: 'Motos revisadas antes de cada locacao',
+            label: 'Motos revisadas antes de cada locação',
           ),
           const SizedBox(height: 14),
           const _BenefitRow(
             icon: Icons.support_agent_outlined,
-            label: 'Assistencia para acompanhar seu trajeto',
+            label: 'Assistência para acompanhar seu trajeto',
           ),
           const SizedBox(height: 14),
           const _BenefitRow(
             icon: Icons.sports_motorsports_outlined,
-            label: 'Capacete incluso na sua experiencia',
+            label:             'Capacete incluso na sua experiência',
           ),
         ],
       ),
@@ -475,15 +477,15 @@ class _SearchPanelState extends State<_SearchPanel> {
     'Campina Grande - PB',
     'Caruaru - PE',
     'Fortaleza - CE',
-    'Ilheus - BA',
-    'Joao Pessoa - PB',
-    'Maceio - AL',
+    'Ilhéus - BA',
+    'João Pessoa - PB',
+    'Maceió - AL',
     'Natal - RN',
     'Olinda - PE',
     'Petrolina - PE',
     'Recife - PE',
     'Salvador - BA',
-    'Sao Luis - MA',
+    'São Luís - MA',
     'Teresina - PI',
   ];
 
@@ -505,6 +507,25 @@ class _SearchPanelState extends State<_SearchPanel> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Informe a cidade e as duas datas para continuar.'),
+        ),
+      );
+      return;
+    }
+    final retirada = documentos.dataBrasileira(_retirada.text);
+    final hoje = DateTime.now();
+    final inicioHoje = DateTime(hoje.year, hoje.month, hoje.day);
+    if (retirada == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Informe uma data de retirada válida.')),
+      );
+      return;
+    }
+    if (retirada.isBefore(inicioHoje)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'A data de retirada precisa ser hoje ou uma data futura.',
+          ),
         ),
       );
       return;
@@ -565,6 +586,8 @@ class _SearchPanelState extends State<_SearchPanel> {
                           Expanded(
                             child: TextField(
                               controller: _retirada,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [DateInputFormatter()],
                               decoration: InputDecoration(
                                 labelText: 'Retirada',
                                 prefixIcon: Icon(Icons.event_outlined),
@@ -575,8 +598,10 @@ class _SearchPanelState extends State<_SearchPanel> {
                           Expanded(
                             child: TextField(
                               controller: _devolucao,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [DateInputFormatter()],
                               decoration: InputDecoration(
-                                labelText: 'Devolucao',
+                                labelText: 'Devolução',
                                 prefixIcon: Icon(
                                   Icons.event_available_outlined,
                                 ),
@@ -658,13 +683,13 @@ class _AvailableMotos extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Motos disponiveis',
+                      'Motos disponíveis',
                       style: Theme.of(context).textTheme.headlineMedium
                           ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Passe pelas opcoes e escolha a moto certa para o seu dia a dia.',
+                      'Passe pelas opções e escolha a moto certa para o seu dia a dia.',
                       style: TextStyle(color: AppColors.muted),
                     ),
                   ],
@@ -709,22 +734,22 @@ class _Advantages extends StatelessWidget {
       _Advantage(
         Icons.shield_outlined,
         'Seguro incluso',
-        'Protecao basica em todas as diarias.',
+        'Proteção básica em todas as diárias.',
       ),
       _Advantage(
         Icons.support_agent,
-        'Assistencia 24h',
-        'Suporte em todo o pais.',
+        'Assistência 24h',
+        'Suporte em todo o país.',
       ),
       _Advantage(
         Icons.location_on_outlined,
-        'Retirada rapida',
+        'Retirada rápida',
         'Saia rodando em cerca de 15 minutos.',
       ),
       _Advantage(
         Icons.build_outlined,
         'Frota revisada',
-        'Manutencao preventiva em dia.',
+        'Manutenção preventiva em dia.',
       ),
     ];
 
@@ -787,7 +812,7 @@ class _Plans extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const plans = [
-      _Plan('Diaria', 'a partir de R\$ 59', [
+      _Plan('Diária', 'a partir de R\$ 59', [
         'Ideal para o fim de semana',
         'Capacete incluso',
         '200 km por dia',
@@ -799,8 +824,8 @@ class _Plans extends StatelessWidget {
       ], featured: true),
       _Plan('Mensal', '25% de desconto', [
         'Perfeito para delivery',
-        'Manutencao inclusa',
-        'Troca de oleo gratis',
+        'Manutenção inclusa',
+        'Troca de óleo grátis',
       ]),
     ];
 
@@ -816,7 +841,7 @@ class _Plans extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Quanto mais tempo com a moto, menor o valor da diaria.',
+            'Quanto mais tempo com a moto, menor o valor da diária.',
             style: TextStyle(color: AppColors.muted),
           ),
           const SizedBox(height: 24),
@@ -958,15 +983,15 @@ class _Testimonials extends StatelessWidget {
     const items = [
       _Testimonial(
         'Rafael M.',
-        'Retirei a moto em 10 minutos e usei o mes todo no delivery. Nota 10.',
+        'Retirei a moto em 10 minutos e usei o mês todo no delivery. Nota 10.',
       ),
       _Testimonial(
         'Juliana P.',
-        'Atendimento rapido e moto impecavel. O plano semanal salvou minha viagem.',
+        'Atendimento rápido e moto impecável. O plano semanal salvou minha viagem.',
       ),
       _Testimonial(
         'Carlos A.',
-        'Preco justo e sem burocracia. Ja e a terceira vez que alugo.',
+        'Preço justo e sem burocracia. Já é a terceira vez que alugo.',
       ),
     ];
 
@@ -980,7 +1005,7 @@ class _Testimonials extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Quem ja roda com a LocaJá?',
+                  'Quem já roda com a LocaJá?',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),
@@ -998,7 +1023,7 @@ class _Testimonials extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Quem ja roda com a LocaJá?',
+                'Quem já roda com a LocaJá?',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w900,
                 ),

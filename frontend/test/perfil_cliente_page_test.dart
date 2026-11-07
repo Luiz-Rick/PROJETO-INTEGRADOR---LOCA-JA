@@ -23,10 +23,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Visao geral'), findsWidgets);
-    expect(find.text('Meus alugueis'), findsOneWidget);
+    expect(find.text('Visão geral'), findsWidgets);
+    expect(find.text('Meus aluguéis'), findsOneWidget);
     expect(find.text('Pagamentos'), findsWidgets);
     expect(find.text('Dados pessoais'), findsOneWidget);
-    expect(find.text('Seguranca'), findsOneWidget);
+    expect(find.text('Segurança'), findsOneWidget);
   });
 }
