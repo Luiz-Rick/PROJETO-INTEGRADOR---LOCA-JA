@@ -359,7 +359,7 @@ class _HeroBenefitsCard extends StatelessWidget {
           const SizedBox(height: 14),
           const _BenefitRow(
             icon: Icons.sports_motorsports_outlined,
-            label:             'Capacete incluso na sua experiência',
+            label: 'Capacete incluso na sua experiência',
           ),
         ],
       ),
@@ -654,16 +654,63 @@ class _SearchPanelState extends State<_SearchPanel> {
   }
 }
 
-class _AvailableMotos extends StatelessWidget {
+class _AvailableMotos extends StatefulWidget {
   const _AvailableMotos({required this.onNavigate, required this.motos});
 
   final OnNavegarLocaJa onNavigate;
   final List<Moto> motos;
 
   @override
+  State<_AvailableMotos> createState() => _AvailableMotosState();
+}
+
+class _AvailableMotosState extends State<_AvailableMotos> {
+  final _scrollController = ScrollController();
+  var _isAtEnd = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final isAtEnd =
+        _scrollController.offset >=
+        _scrollController.position.maxScrollExtent - 8;
+    if (isAtEnd != _isAtEnd) {
+      setState(() => _isAtEnd = isAtEnd);
+    }
+  }
+
+  void _scrollBy(double amount) {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    final target = (_scrollController.offset + amount).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+    _scrollController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final motosDisponiveis = motos
+    final motosDisponiveis = widget.motos
         .where((moto) => moto.disponivelParaAluguel)
+        .take(6)
         .toList();
 
     return _Section(
@@ -695,31 +742,100 @@ class _AvailableMotos extends StatelessWidget {
                   ],
                 ),
               ),
-              OutlinedButton(
-                onPressed: () => onNavigate(AppPage.motos),
-                child: const Text('Ver frota completa'),
-              ),
             ],
           ),
           const SizedBox(height: 24),
-          SizedBox(
-            height: 520,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: motosDisponiveis.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 16),
-              itemBuilder: (context, index) {
-                return SizedBox(
-                  width: 330,
-                  child: MotoCard(
-                    moto: motosDisponiveis[index],
-                    onNavigate: onNavigate,
+          Stack(
+            children: [
+              SizedBox(
+                height: 520,
+                child: ListView.separated(
+                  controller: _scrollController,
+                  scrollDirection: Axis.horizontal,
+                  itemCount: motosDisponiveis.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 16),
+                  itemBuilder: (context, index) {
+                    return SizedBox(
+                      width: 330,
+                      child: MotoCard(
+                        moto: motosDisponiveis[index],
+                        onNavigate: widget.onNavigate,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              if (motosDisponiveis.length > 1) ...[
+                Positioned(
+                  left: 8,
+                  top: 220,
+                  child: _CarouselArrow(
+                    icon: Icons.arrow_back,
+                    tooltip: 'Ver moto anterior',
+                    onPressed:
+                        _scrollController.hasClients &&
+                            _scrollController.offset > 8
+                        ? () => _scrollBy(-346)
+                        : null,
                   ),
-                );
-              },
-            ),
+                ),
+                Positioned(
+                  right: 8,
+                  top: 220,
+                  child: _CarouselArrow(
+                    icon: Icons.arrow_forward,
+                    tooltip: 'Ver próxima moto',
+                    onPressed: _scrollController.hasClients && !_isAtEnd
+                        ? () => _scrollBy(346)
+                        : null,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: _isAtEnd
+                ? Padding(
+                    key: const ValueKey('complete-fleet-cta'),
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Center(
+                      child: OutlinedButton.icon(
+                        onPressed: () => widget.onNavigate(AppPage.motos),
+                        icon: const Icon(Icons.grid_view),
+                        label: const Text('Quer ver a frota completa?'),
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(key: ValueKey('hidden-fleet-cta')),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CarouselArrow extends StatelessWidget {
+  const _CarouselArrow({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      elevation: 3,
+      shape: const CircleBorder(),
+      child: IconButton(
+        onPressed: onPressed,
+        tooltip: tooltip,
+        icon: Icon(icon, color: AppColors.primary),
       ),
     );
   }

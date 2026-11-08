@@ -38,12 +38,27 @@ enum AppPage {
 
   static AppPage fromPath(String path) => switch (path) {
     '/motos' => AppPage.motos,
-    '/simulacao' => AppPage.simulacao,
+    _ when path.startsWith('/simulacao') => AppPage.simulacao,
     '/entrar' => AppPage.entrar,
     '/cliente/perfil' => AppPage.perfilCliente,
     '/administrador/painel' => AppPage.painelAdmin,
     _ => AppPage.home,
   };
+}
+
+class RotaSimulacao {
+  const RotaSimulacao(this.motoId);
+
+  final String? motoId;
+
+  String get path => motoId == null
+      ? AppPage.simulacao.path
+      : Uri.encodeFull('${AppPage.simulacao.path}?moto=$motoId');
+
+  static String? motoIdDaUri(String name) {
+    final match = RegExp(r'^/simulacao\?moto=([^&\s]+)$').firstMatch(name);
+    return match?.group(1);
+  }
 }
 
 /// Deep link da página de detalhes, registrado em `/motos/detalhes?id=<id>`.
@@ -171,6 +186,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
         fabrica: () => SimulacaoPage(
           motos: widget.repository.motos,
           onNavigate: () => _go(AppPage.entrar),
+          motoIdInicial: RotaSimulacao.motoIdDaUri(nome),
           reservaBusca: _reservaBusca,
         ),
       ),
@@ -197,35 +213,30 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     }
     if (page == AppPage.motos && motoId != null) {
       if (_pagina == AppPage.motos && _idMotoDetalhe == motoId) return;
-      setState(() {
-        _pagina = AppPage.motos;
-        _idMotoDetalhe = motoId;
-      });
+      Navigator.of(context).pushNamed(RotaMotoDetalhes(motoId).path);
+      return;
+    }
+    if (page == AppPage.simulacao && motoId != null) {
+      Navigator.of(context).pushNamed(RotaSimulacao(motoId).path);
       return;
     }
     if (page == _pagina && _idMotoDetalhe == null) return;
-    setState(() {
-      _pagina = page;
-      _idMotoDetalhe = null;
-    });
+    Navigator.of(context).pushNamed(page.path);
   }
 
   void _aoEntrar(PerfilAcesso perfil, String email) {
     widget.repository.iniciarSessao(perfil, email);
-    setState(
-      () => _pagina = perfil == PerfilAcesso.cliente
-          ? AppPage.perfilCliente
-          : AppPage.painelAdmin,
+    Navigator.of(context).pushNamed(
+      perfil == PerfilAcesso.cliente
+          ? AppPage.perfilCliente.path
+          : AppPage.painelAdmin.path,
     );
   }
 
   void _logout() {
     authApi.encerrarSessao();
     widget.repository.encerrarSessao();
-    setState(() {
-      _pagina = AppPage.home;
-      _idMotoDetalhe = null;
-    });
+    Navigator.of(context).pushReplacementNamed(AppPage.home.path);
   }
 
   /// Aplica as guardas de perfil e valida o deep link depois que o

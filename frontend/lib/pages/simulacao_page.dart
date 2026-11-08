@@ -14,11 +14,13 @@ class SimulacaoPage extends StatefulWidget {
     super.key,
     required this.motos,
     required this.onNavigate,
+    this.motoIdInicial,
     this.reservaBusca,
   });
 
   final List<Moto> motos;
   final VoidCallback onNavigate;
+  final String? motoIdInicial;
   final ReservaBusca? reservaBusca;
 
   @override
@@ -56,6 +58,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   @override
   void initState() {
     super.initState();
+    _motoId = widget.motoIdInicial ?? '';
     _preencherBusca(widget.reservaBusca);
     _preencherPerfilAutenticado();
   }

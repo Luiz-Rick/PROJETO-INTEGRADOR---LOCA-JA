@@ -119,7 +119,7 @@ class MotoCard extends StatelessWidget {
                     ),
                   ),
                   OutlinedButton(
-                    onPressed: () => onNavigate(AppPage.simulacao),
+                    onPressed: () => onNavigate(AppPage.simulacao, moto.id),
                     child: const Text('Alugar'),
                   ),
                 ],

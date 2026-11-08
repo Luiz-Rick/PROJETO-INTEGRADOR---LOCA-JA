@@ -58,9 +58,7 @@ class DetalhesMotoPage extends StatelessWidget {
                       Expanded(
                         child: Text(
                           moto.nome,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
+                          style: Theme.of(context).textTheme.headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w900),
                         ),
                       ),
@@ -75,7 +73,11 @@ class DetalhesMotoPage extends StatelessWidget {
                   compact
                       ? Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [foto, const SizedBox(height: 24), informacoes],
+                          children: [
+                            foto,
+                            const SizedBox(height: 24),
+                            informacoes,
+                          ],
                         )
                       : Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,7 +284,7 @@ class _InformacoesMoto extends StatelessWidget {
                 ),
               ),
               FilledButton(
-                onPressed: () => onNavigate(AppPage.simulacao),
+                onPressed: () => onNavigate(AppPage.simulacao, moto.id),
                 child: const Text('Alugar esta moto'),
               ),
             ],
