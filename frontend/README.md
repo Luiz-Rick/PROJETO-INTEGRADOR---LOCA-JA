@@ -24,6 +24,19 @@ O login e o cadastro de clientes usam os endpoints `/auth/login` e
 flutter run --dart-define=LOCAJA_API_URL=http://127.0.0.1:5000
 ```
 
+Para verificar a conectividade antes de uma operação, use o serviço HTTP
+compartilhado:
+
+```dart
+try {
+  await authApi.checkServerStatus();
+  // API disponível.
+} on AuthApiException catch (erro) {
+  // Trate conexão recusada, timeout ou status HTTP diferente de 200.
+  debugPrint(erro.message);
+}
+```
+
 O back-end e o banco não usam credenciais do repositório. Para executar o
 back-end localmente:
 

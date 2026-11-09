@@ -75,6 +75,30 @@ class AuthApi {
   bool get autenticado => _accessToken != null;
   int? get usuarioId => _usuarioId;
 
+  Future<void> checkServerStatus() async {
+    late final http.Response resposta;
+    try {
+      resposta = await _client
+          .get(Uri.parse('$_baseUrl/api/status'), headers: _headers)
+          .timeout(const Duration(seconds: 15));
+    } on http.ClientException {
+      throw AuthApiException(
+        'Não foi possível conectar a $_baseUrl/api/status. '
+        'Confirme se o backend Flask está ativo e acessível.',
+      );
+    } on TimeoutException {
+      throw AuthApiException(
+        'Sem resposta de $_baseUrl/api/status após 15 segundos.',
+      );
+    }
+
+    if (resposta.statusCode != 200) {
+      throw AuthApiException(
+        'O servidor retornou o status HTTP ${resposta.statusCode}.',
+      );
+    }
+  }
+
   void encerrarSessao() {
     _accessToken = null;
     _usuarioId = null;

@@ -183,4 +183,35 @@ void main() {
 
     await api.login(email: 'ana@example.com', senha: 'senha-segura');
   });
+
+  test('checkServerStatus accepts the healthy Flask status response', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url.path, '/api/status');
+      expect(request.headers['content-type'], 'application/json');
+      return http.Response(jsonEncode({'status': 'ok'}), 200);
+    });
+    final api = AuthApi(client: client);
+
+    await api.checkServerStatus();
+  });
+
+  test('checkServerStatus reports unexpected status codes', () async {
+    final api = AuthApi(
+      client: MockClient(
+        (_) async => http.Response(jsonEncode({'error': 'indisponível'}), 503),
+      ),
+    );
+
+    await expectLater(
+      api.checkServerStatus(),
+      throwsA(
+        isA<AuthApiException>().having(
+          (erro) => erro.message,
+          'message',
+          'O servidor retornou o status HTTP 503.',
+        ),
+      ),
+    );
+  });
 }
