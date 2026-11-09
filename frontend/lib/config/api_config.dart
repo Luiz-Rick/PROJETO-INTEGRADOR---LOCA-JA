@@ -5,6 +5,6 @@ class ApiConfig {
   /// O fallback mantém o ambiente publicado atual funcionando.
   static const baseUrl = String.fromEnvironment(
     'LOCAJA_API_URL',
-    defaultValue: 'https://servidor-production-dc97.up.railway.app',
+    defaultValue: 'https://servidor-production-4e0d.up.railway.app',
   );
 }

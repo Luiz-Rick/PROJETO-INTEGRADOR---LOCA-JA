@@ -169,7 +169,7 @@ void main() {
 
   test('default API URL targets the hosted Flask backend', () async {
     final client = MockClient((request) async {
-      expect(request.url.host, 'servidor-production-dc97.up.railway.app');
+      expect(request.url.host, 'servidor-production-4e0d.up.railway.app');
       expect(request.url.scheme, 'https');
       return http.Response(
         jsonEncode({

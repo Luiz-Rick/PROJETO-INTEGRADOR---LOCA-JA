@@ -17,7 +17,7 @@ O ponto de entrada principal é `lib/main.dart`.
 
 O login e o cadastro de clientes usam os endpoints `/auth/login` e
 `/auth/cadastro` do backend Flask hospedado em
-`https://servidor-production-dc97.up.railway.app`. A URL centralizada está em
+`https://servidor-production-4e0d.up.railway.app`. A URL centralizada está em
 `lib/config/api_config.dart` e pode ser substituída sem alterar o código:
 
 ```powershell
