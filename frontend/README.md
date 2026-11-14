@@ -37,21 +37,17 @@ try {
 }
 ```
 
-O back-end e o banco não usam credenciais do repositório. Para executar o
-back-end localmente:
+O back-end e o banco não usam credenciais do repositório. O backend oficial
+fica no repositório separado `LOCA JA SERV`. Para apontar o Flutter para uma
+API local:
 
 ```powershell
-cd ..\backend
-Copy-Item .env.example .env
-# Edite .env com os dados do MySQL e gere chaves JWT próprias.
-python -m pip install -r requirements.txt
-python app.py
+flutter run --dart-define=LOCAJA_API_URL=http://127.0.0.1:5000
 ```
 
-O arquivo `backend/.env` é local e está no `.gitignore`. O dump
-`../database/loca_ja.sql` pertence ao repositório separado do banco; importe-o diretamente no
-MySQL do ambiente do back-end. Em produção, configure as mesmas variáveis no
-serviço que hospeda o Flask, sem copiar `.env` para o Flutter.
+Configure as variáveis do backend no serviço que hospeda o Flask, sem copiar
+`.env` ou credenciais para o Flutter. O endpoint `/api/status` valida a API e
+o banco MySQL.
 
 Para executar o app:
 ```powershell
@@ -62,10 +58,10 @@ flutter run
 O cadastro salva os dados básicos do cliente e os contatos de emergência na
 tabela `cliente`, além do endereço na tabela `endereco` e da CNH na tabela
 `registro_habilitacao`, todos ligados pelo ID do cliente. Após o cadastro, o
-app envia as três fotos para `/auth/fotos/<id_cliente>` como multipart. O Flask
-armazena os arquivos em `uploads/clientes/<id_cliente>/`, com os nomes
-`frente_cnh.jpg`, `verso_cnh.jpg` e `rosto.jpg`. Os caminhos ainda não são
-persistidos no banco.
+app envia as três fotos para `/auth/fotos/<id_cliente>` como multipart. Em
+produção, o Flask armazena os arquivos no Firebase Storage; armazenamento local
+é reservado aos testes. Os nomes são `frente_cnh.jpg`, `verso_cnh.jpg` e
+`rosto.jpg`.
 
 ## Organização
 
@@ -94,7 +90,7 @@ sessão de cliente autenticada e preenche automaticamente nome, CPF, CNH,
 telefone e cidade. Os campos continuam editáveis e o preenchimento não
 substitui uma cidade que já foi escolhida na busca.
 
-Contratos usam o esquema consolidado de `../database/loca_ja.sql`:
+Contratos usam o esquema consolidado do repositório de banco:
 
 - `GET /locacoes`: lista somente os contratos do cliente autenticado ou todos
   para funcionário;

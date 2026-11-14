@@ -243,7 +243,7 @@ const motos = [
     cambio: 'Manual',
     consumo: '30 km/l',
     precoDia: 199,
-    imagem: 'assets/images/moto-lander250.jpg',
+    imagem: 'assets/images/XRE-190-ABS.jpg',
     anoFabricacao: 2023,
     descricao:
         'Dual-sport robusta, com suspensão longa e boa estabilidade fora de estrada.',
