@@ -237,7 +237,7 @@ class _LoginFormState extends State<_LoginForm> {
               tapTargetSize: MaterialTapTargetSize.padded,
             ),
             child: const Text(
-              'Esqueci minha senha',
+              'Esqueci minha senha?',
               style: TextStyle(decoration: TextDecoration.underline),
             ),
           ),
@@ -431,16 +431,20 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                     children: [
                       Text(
                         title,
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.ink,
-                        ),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.ink,
+                            ),
                       ),
                       const SizedBox(height: 12),
                       if (!_codigoEnviado) ...[
                         const Text(
                           'Informe o e-mail utilizado no cadastro para receber as instruções de recuperação.',
-                          style: TextStyle(color: AppColors.muted, fontSize: 15),
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 15,
+                          ),
                         ),
                         const SizedBox(height: 18),
                         TextFormField(
@@ -455,7 +459,10 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                             filled: true,
                             fillColor: Colors.white,
                             hintText: 'locaja.alguemlotos@gmail.com',
-                            prefixIcon: const Icon(Icons.mail_outline, color: AppColors.muted),
+                            prefixIcon: const Icon(
+                              Icons.mail_outline,
+                              color: AppColors.muted,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: BorderSide.none,
@@ -466,7 +473,10 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+                              borderSide: const BorderSide(
+                                color: AppColors.primary,
+                                width: 1.4,
+                              ),
                             ),
                           ),
                           validator: (valor) {
@@ -482,9 +492,22 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                         ),
                       ] else ...[
                         if (!_tokenValidado) ...[
+                          if (_codigoEnviado) ...[
+                            const Text(
+                              'Um código foi enviado para o seu e-mail.',
+                              style: TextStyle(
+                                color: Color(0xFF176B3A),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
                           const Text(
                             'Se o e-mail estiver cadastrado, você receberá um código de 6 dígitos. Informe-o abaixo para continuar.',
-                            style: TextStyle(color: AppColors.muted, fontSize: 15),
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 15,
+                            ),
                           ),
                           const SizedBox(height: 18),
                           TextFormField(
@@ -502,7 +525,10 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                             decoration: InputDecoration(
                               filled: true,
                               fillColor: Colors.white,
-                              prefixIcon: const Icon(Icons.key_outlined, color: AppColors.muted),
+                              prefixIcon: const Icon(
+                                Icons.key_outlined,
+                                color: AppColors.muted,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide.none,
@@ -513,18 +539,26 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primary,
+                                  width: 1.4,
+                                ),
                               ),
                             ),
                             validator: (valor) =>
-                                RegExp(r'^[0-9]{6}$').hasMatch(valor?.trim() ?? '')
+                                RegExp(
+                                  r'^[0-9]{6}$',
+                                ).hasMatch(valor?.trim() ?? '')
                                 ? null
                                 : 'Informe o código de 6 dígitos recebido por e-mail.',
                           ),
                         ] else ...[
                           const Text(
                             'Crie uma nova senha com ao menos 8 caracteres.',
-                            style: TextStyle(color: AppColors.muted, fontSize: 15),
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 15,
+                            ),
                           ),
                           const SizedBox(height: 18),
                           TextFormField(
@@ -535,7 +569,10 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                             decoration: InputDecoration(
                               filled: true,
                               fillColor: Colors.white,
-                              prefixIcon: const Icon(Icons.lock_outline, color: AppColors.muted),
+                              prefixIcon: const Icon(
+                                Icons.lock_outline,
+                                color: AppColors.muted,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide.none,
@@ -546,7 +583,10 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primary,
+                                  width: 1.4,
+                                ),
                               ),
                             ),
                             validator: (valor) => (valor?.length ?? 0) >= 8
@@ -564,7 +604,10 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                             decoration: InputDecoration(
                               filled: true,
                               fillColor: Colors.white,
-                              prefixIcon: const Icon(Icons.lock_outline, color: AppColors.muted),
+                              prefixIcon: const Icon(
+                                Icons.lock_outline,
+                                color: AppColors.muted,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide.none,
@@ -575,7 +618,10 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primary,
+                                  width: 1.4,
+                                ),
                               ),
                             ),
                             validator: (valor) => valor == _senha.text
@@ -601,7 +647,9 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             TextButton(
-                              onPressed: _enviando ? null : () => Navigator.of(context).pop(),
+                              onPressed: _enviando
+                                  ? null
+                                  : () => Navigator.of(context).pop(),
                               child: const Text('Cancelar'),
                             ),
                             const SizedBox(width: 8),
@@ -619,13 +667,18 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 14,
+                                ),
                               ),
                               child: _enviando
                                   ? const SizedBox(
                                       width: 18,
                                       height: 18,
-                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
                                     )
                                   : Text(
                                       _tokenValidado

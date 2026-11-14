@@ -102,8 +102,8 @@ void main() {
       ),
     );
 
-    await tester.ensureVisible(find.text('Esqueci minha senha'));
-    await tester.tap(find.text('Esqueci minha senha'));
+    await tester.ensureVisible(find.text('Esqueci minha senha?'));
+    await tester.tap(find.text('Esqueci minha senha?'));
     await tester.pumpAndSettle();
 
     expect(find.text('Recuperar senha'), findsOneWidget);
@@ -279,12 +279,16 @@ void main() {
       ),
     );
 
-    await tester.ensureVisible(find.text('Esqueci minha senha'));
-    await tester.tap(find.text('Esqueci minha senha'));
+    await tester.ensureVisible(find.text('Esqueci minha senha?'));
+    await tester.tap(find.text('Esqueci minha senha?'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).last, 'ana@example.com');
     await tester.tap(find.text('Enviar recuperação'));
     await tester.pumpAndSettle();
+    expect(
+      find.text('Um código foi enviado para o seu e-mail.'),
+      findsOneWidget,
+    );
 
     expect(
       find.text(
@@ -351,12 +355,16 @@ void main() {
       ),
     );
 
-    await tester.ensureVisible(find.text('Esqueci minha senha'));
-    await tester.tap(find.text('Esqueci minha senha'));
+    await tester.ensureVisible(find.text('Esqueci minha senha?'));
+    await tester.tap(find.text('Esqueci minha senha?'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).last, 'ana@example.com');
     await tester.tap(find.text('Enviar recuperação'));
     await tester.pumpAndSettle();
+    expect(
+      find.text('Um código foi enviado para o seu e-mail.'),
+      findsOneWidget,
+    );
     await tester.enterText(find.byType(TextFormField).last, '123456');
     await tester.tap(find.text('Validar token'));
     await tester.pumpAndSettle();
