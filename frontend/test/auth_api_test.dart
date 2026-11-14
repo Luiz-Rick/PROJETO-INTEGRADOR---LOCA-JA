@@ -254,7 +254,11 @@ void main() {
           },
         });
         return http.Response(
-          jsonEncode({'id_cliente': 23, 'message': 'Cliente cadastrado'}),
+          jsonEncode({
+            'id_cliente': 23,
+            'upload_token': 'token-de-upload',
+            'message': 'Cliente cadastrado',
+          }),
           201,
         );
       });
@@ -289,6 +293,16 @@ void main() {
     'photo upload sends all three images to the customer upload route',
     () async {
       final client = MockClient((request) async {
+        if (request.url.path == '/auth/cadastro') {
+          return http.Response(
+            jsonEncode({
+              'id_cliente': 23,
+              'upload_token': 'token-de-upload',
+              'message': 'Cliente cadastrado',
+            }),
+            201,
+          );
+        }
         expect(request.method, 'POST');
         expect(request.url.path, '/auth/fotos/23');
         expect(
@@ -304,6 +318,7 @@ void main() {
         return http.Response(jsonEncode({'message': 'Fotos armazenadas'}), 201);
       });
       final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
+      await api.cadastrarCliente(const {});
 
       await api.enviarFotosCliente(
         idCliente: 23,

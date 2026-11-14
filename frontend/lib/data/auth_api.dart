@@ -150,6 +150,7 @@ class AuthApi {
   final http.Client _client;
   final String _baseUrl;
   String? _accessToken;
+  String? _cadastroUploadToken;
   int? _usuarioId;
 
   bool get autenticado => _accessToken != null;
@@ -183,6 +184,7 @@ class AuthApi {
 
   void encerrarSessao() {
     _accessToken = null;
+    _cadastroUploadToken = null;
     _usuarioId = null;
   }
 
@@ -299,7 +301,7 @@ class AuthApi {
     required int idCliente,
     required String status,
   }) async {
-    await postAutenticado('/admin/cadastros/$idCliente/status', {
+    await putAutenticado('/admin/cadastros/$idCliente/status', {
       'status': status,
     });
   }
@@ -312,6 +314,13 @@ class AuthApi {
         'A API cadastrou a conta, mas retornou uma resposta inválida.',
       );
     }
+    final uploadToken = resposta['upload_token'];
+    if (uploadToken is! String || uploadToken.isEmpty) {
+      throw const AuthApiException(
+        'A API cadastrou a conta, mas não autorizou o envio dos documentos.',
+      );
+    }
+    _cadastroUploadToken = uploadToken;
 
     return id;
   }
@@ -355,11 +364,18 @@ class AuthApi {
     required Uint8List versoCnh,
     required Uint8List rosto,
   }) async {
+    final uploadToken = _cadastroUploadToken;
+    if (uploadToken == null) {
+      throw const AuthApiException(
+        'A autorização para envio dos documentos expirou. Envie o cadastro novamente.',
+      );
+    }
     final requisicao =
         http.MultipartRequest(
             'POST',
             Uri.parse('$_baseUrl/auth/fotos/$idCliente'),
           )
+          ..headers['Authorization'] = 'Bearer $uploadToken'
           ..files.add(
             http.MultipartFile.fromBytes(
               'foto_frente_cnh',
@@ -397,6 +413,7 @@ class AuthApi {
 
     final respostaCompleta = await http.Response.fromStream(resposta);
     _validarResposta(respostaCompleta);
+    _cadastroUploadToken = null;
   }
 
   Future<Map<String, dynamic>> _post(
