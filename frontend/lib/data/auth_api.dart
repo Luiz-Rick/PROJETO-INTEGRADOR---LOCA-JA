@@ -8,18 +8,22 @@ import '../config/api_config.dart';
 
 enum TipoUsuario { cliente, funcionario }
 
+enum PerfilFuncionario { funcionario, administrador }
+
 class UsuarioAutenticado {
   const UsuarioAutenticado({
     required this.id,
     required this.nome,
     required this.email,
     required this.tipo,
+    this.perfilFuncionario,
   });
 
   final int id;
   final String nome;
   final String email;
   final TipoUsuario tipo;
+  final PerfilFuncionario? perfilFuncionario;
 }
 
 class PerfilAutenticado {
@@ -114,11 +118,15 @@ class AuthApi {
     });
     final usuario = resposta['usuario'];
     final tipo = resposta['tipo_usuario'];
+    final perfil = usuario is Map<String, dynamic> ? usuario['perfil'] : null;
     if (usuario is! Map<String, dynamic> ||
         usuario['id'] is! int ||
         usuario['nome'] is! String ||
         usuario['email'] is! String ||
-        (tipo != 'cliente' && tipo != 'funcionario')) {
+        (tipo != 'cliente' && tipo != 'funcionario') ||
+        (tipo == 'funcionario' &&
+            perfil != 'FUNCIONARIO' &&
+            perfil != 'ADMINISTRADOR')) {
       throw const AuthApiException(
         'A API retornou uma resposta de login inválida.',
       );
@@ -134,7 +142,45 @@ class AuthApi {
       nome: usuario['nome'] as String,
       email: usuario['email'] as String,
       tipo: tipo == 'cliente' ? TipoUsuario.cliente : TipoUsuario.funcionario,
+      perfilFuncionario: switch (perfil) {
+        'FUNCIONARIO' => PerfilFuncionario.funcionario,
+        'ADMINISTRADOR' => PerfilFuncionario.administrador,
+        _ => null,
+      },
     );
+  }
+
+  Future<void> solicitarRecuperacaoSenha({required String email}) async {
+    final resposta = await _post('/auth/recuperacao', {'email': email});
+    if (resposta['message'] is! String) {
+      throw const AuthApiException(
+        'A API retornou uma resposta inesperada para a recuperação de senha.',
+      );
+    }
+  }
+
+  Future<void> validarRecuperacaoSenha({required String token}) async {
+    final resposta = await _post('/auth/recuperacao/validar', {'token': token});
+    if (resposta['message'] is! String) {
+      throw const AuthApiException(
+        'A API retornou uma resposta inesperada ao validar o token.',
+      );
+    }
+  }
+
+  Future<void> confirmarRecuperacaoSenha({
+    required String token,
+    required String novaSenha,
+  }) async {
+    final resposta = await _post('/auth/recuperacao/confirmar', {
+      'token': token,
+      'nova_senha': novaSenha,
+    });
+    if (resposta['message'] is! String) {
+      throw const AuthApiException(
+        'A API retornou uma resposta inesperada ao redefinir a senha.',
+      );
+    }
   }
 
   Future<int> cadastrarCliente(Map<String, Object?> dados) async {

@@ -1,14 +1,44 @@
-# Repositórios dos componentes
+
+# Repositórios independentes
 frontend/.git/
-/database/
+database/
 
-# Artefatos gerados na raiz do workspace
+# Flutter e Dart - arquivos gerados
 .dart_tool/
+**/.dart_tool/
 build/
-.idea/
-.drael/
+**/build/
 .flutter-plugins-dependencies
+**/.flutter-plugins-dependencies
 
-# Arquivos temporários do sistema
+# Configurações locais
+.idea/
+.vscode/
+**/local.properties
+
+# Arquivos temporários do Gradle
+.gradle/
+**/.gradle/
+
+# Arquivos temporários do Flutter
+**/ephemeral/
+
+# Variáveis e segredos
+.env
+.env.*
+!.env.example
+
+# Sistema operacional
+.DS_Store
 Thumbs.db
 Desktop.ini
+
+
+# Pastas geradas acidentalmente na raiz
+/android/
+/ios/
+
+# Arquivos gerados automaticamente pelo Flutter
+**/GeneratedPluginRegistrant.*
+**/generated_plugin_registrant.*
+**/generated_plugins.cmake

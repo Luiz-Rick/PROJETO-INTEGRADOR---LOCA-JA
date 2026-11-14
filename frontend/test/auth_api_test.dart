@@ -38,6 +38,196 @@ void main() {
   });
 
   test(
+    'login preserves employee and administrator profiles from Flask',
+    () async {
+      for (final perfil in ['FUNCIONARIO', 'ADMINISTRADOR']) {
+        final api = AuthApi(
+          client: MockClient(
+            (_) async => http.Response(
+              jsonEncode({
+                'tipo_usuario': 'funcionario',
+                'usuario': {
+                  'id': 7,
+                  'nome': 'Funcionario',
+                  'email': 'funcionario@example.com',
+                  'perfil': perfil,
+                },
+                'access_token': 'test-token',
+              }),
+              200,
+            ),
+          ),
+          baseUrl: ApiConfig.baseUrl,
+        );
+
+        final usuario = await api.login(
+          email: 'funcionario@example.com',
+          senha: 'senha-segura',
+        );
+
+        expect(usuario.tipo, TipoUsuario.funcionario);
+        expect(
+          usuario.perfilFuncionario,
+          perfil == 'ADMINISTRADOR'
+              ? PerfilFuncionario.administrador
+              : PerfilFuncionario.funcionario,
+        );
+      }
+    },
+  );
+
+  test('login rejects a staff response without a recognized profile', () async {
+    final api = AuthApi(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'tipo_usuario': 'funcionario',
+            'usuario': {
+              'id': 7,
+              'nome': 'Funcionario',
+              'email': 'funcionario@example.com',
+            },
+            'access_token': 'test-token',
+          }),
+          200,
+        ),
+      ),
+      baseUrl: ApiConfig.baseUrl,
+    );
+
+    await expectLater(
+      api.login(email: 'funcionario@example.com', senha: 'senha-segura'),
+      throwsA(isA<AuthApiException>()),
+    );
+  });
+
+  test(
+    'password recovery posts the email to the existing Flask endpoint',
+    () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/auth/recuperacao');
+        expect(request.headers['content-type'], 'application/json');
+        expect(jsonDecode(request.body), {'email': 'ana@example.com'});
+        return http.Response(
+          jsonEncode({
+            'message':
+                'Se o e-mail estiver cadastrado, você receberá as instruções de recuperação',
+          }),
+          200,
+        );
+      });
+      final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
+
+      await expectLater(
+        api.solicitarRecuperacaoSenha(email: 'ana@example.com'),
+        completes,
+      );
+    },
+  );
+
+  test(
+    'password recovery validates token through the Flask endpoint',
+    () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/auth/recuperacao/validar');
+        expect(request.headers['content-type'], 'application/json');
+        expect(jsonDecode(request.body), {'token': '012345'});
+        return http.Response(
+          jsonEncode({'message': 'Token validado com sucesso'}),
+          200,
+        );
+      });
+      final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
+
+      await expectLater(
+        api.validarRecuperacaoSenha(token: '012345'),
+        completes,
+      );
+    },
+  );
+
+  test(
+    'password recovery confirmation posts token and new password to Flask',
+    () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/auth/recuperacao/confirmar');
+        expect(request.headers['content-type'], 'application/json');
+        expect(jsonDecode(request.body), {
+          'token': '654321',
+          'nova_senha': 'nova-senha-segura',
+        });
+        return http.Response(
+          jsonEncode({'message': 'Senha atualizada com sucesso'}),
+          200,
+        );
+      });
+      final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
+
+      await expectLater(
+        api.confirmarRecuperacaoSenha(
+          token: '654321',
+          novaSenha: 'nova-senha-segura',
+        ),
+        completes,
+      );
+    },
+  );
+
+  test(
+    'password recovery reports API errors and unexpected responses',
+    () async {
+      final apiIndisponivel = AuthApi(
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({'error': 'Recuperação indisponível'}),
+            503,
+          ),
+        ),
+        baseUrl: ApiConfig.baseUrl,
+      );
+      await expectLater(
+        apiIndisponivel.solicitarRecuperacaoSenha(email: 'ana@example.com'),
+        throwsA(
+          isA<AuthApiException>().having(
+            (erro) => erro.message,
+            'message',
+            'Recuperação indisponível',
+          ),
+        ),
+      );
+
+      final apiRespostaInvalida = AuthApi(
+        client: MockClient((_) async => http.Response('{}', 200)),
+        baseUrl: ApiConfig.baseUrl,
+      );
+      await expectLater(
+        apiRespostaInvalida.solicitarRecuperacaoSenha(email: 'ana@example.com'),
+        throwsA(isA<AuthApiException>()),
+      );
+
+      final apiInacessivel = AuthApi(
+        client: MockClient((_) async {
+          throw http.ClientException('Connection refused');
+        }),
+        baseUrl: ApiConfig.baseUrl,
+      );
+      await expectLater(
+        apiInacessivel.solicitarRecuperacaoSenha(email: 'ana@example.com'),
+        throwsA(
+          isA<AuthApiException>().having(
+            (erro) => erro.message,
+            'message',
+            contains('Não foi possível conectar'),
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
     'registration sends fields and returns the created customer id',
     () async {
       final client = MockClient((request) async {
