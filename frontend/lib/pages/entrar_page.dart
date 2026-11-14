@@ -1007,7 +1007,9 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
       widget.repository.adicionarCadastroCliente(cadastro);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Conta e documentos enviados com sucesso.'),
+          content: Text(
+            'Cadastro enviado. Aguarde a validação da equipe para acessar sua conta.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );

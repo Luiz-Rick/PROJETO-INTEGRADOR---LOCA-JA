@@ -201,6 +201,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
       fabrica: () => switch (widget.repository.sessaoAtual) {
         PerfilAcesso.administrador => PainelAdminPage(
           repository: widget.repository,
+          authApi: authApi,
         ),
         _ => PerfilClientePage(repository: widget.repository, onNavigate: _go),
       },

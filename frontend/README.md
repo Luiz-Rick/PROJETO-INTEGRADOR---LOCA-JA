@@ -55,13 +55,16 @@ flutter pub get
 flutter run
 ```
 
-O cadastro salva os dados básicos do cliente e os contatos de emergência na
-tabela `cliente`, além do endereço na tabela `endereco` e da CNH na tabela
-`registro_habilitacao`, todos ligados pelo ID do cliente. Após o cadastro, o
+O cadastro grava os dados pessoais, endereço, CNH e contatos de emergência na
+tabela consolidada `cliente` com status inicial `PENDENTE`. Após o cadastro, o
 app envia as três fotos para `/auth/fotos/<id_cliente>` como multipart. Em
 produção, o Flask armazena os arquivos no Firebase Storage; armazenamento local
-é reservado aos testes. Os nomes são `frente_cnh.jpg`, `verso_cnh.jpg` e
-`rosto.jpg`.
+é reservado aos testes.
+
+Administradores autenticados usam `/admin/cadastros` para revisar a fila e
+`/admin/cadastros/<id>/status` para aprovar ou rejeitar. O dashboard usa
+`/admin/dashboard`, que calcula vendas, receita, motos e vendedores diretamente
+no MySQL.
 
 ## Organização
 

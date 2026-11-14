@@ -54,6 +54,50 @@ class PerfilAutenticado {
       );
 }
 
+class AdminCadastro {
+  const AdminCadastro({
+    required this.id,
+    required this.nome,
+    required this.email,
+    required this.cpf,
+    required this.rg,
+    required this.dataNascimento,
+    required this.telefone,
+    required this.cnhNumero,
+    required this.cnhValidade,
+    required this.status,
+    required this.documentos,
+  });
+
+  final int id;
+  final String nome;
+  final String email;
+  final String cpf;
+  final String rg;
+  final String dataNascimento;
+  final String telefone;
+  final String cnhNumero;
+  final String cnhValidade;
+  final String status;
+  final Map<String, String> documentos;
+
+  factory AdminCadastro.fromJson(Map<String, dynamic> json) => AdminCadastro(
+    id: json['id'] as int,
+    nome: json['nome'] as String,
+    email: json['email'] as String,
+    cpf: json['cpf'] as String,
+    rg: json['rg'] as String,
+    dataNascimento: '${json['data_nascimento'] ?? ''}',
+    telefone: json['telefone'] as String,
+    cnhNumero: json['cnh_numero'] as String? ?? '',
+    cnhValidade: '${json['cnh_validade'] ?? ''}',
+    status: json['status'] as String,
+    documentos: (json['documentos'] as Map<String, dynamic>? ?? {}).map(
+      (chave, valor) => MapEntry(chave, valor as String),
+    ),
+  );
+}
+
 class AuthApiException implements Exception {
   const AuthApiException(this.message);
 
@@ -78,6 +122,8 @@ class AuthApi {
 
   bool get autenticado => _accessToken != null;
   int? get usuarioId => _usuarioId;
+  Map<String, String> get headersAutenticacao => _headers;
+  String get baseUrl => _baseUrl;
 
   Future<void> checkServerStatus() async {
     late final http.Response resposta;
@@ -181,6 +227,41 @@ class AuthApi {
         'A API retornou uma resposta inesperada ao redefinir a senha.',
       );
     }
+  }
+
+  Future<List<AdminCadastro>> listarCadastrosAdmin({
+    String status = 'PENDENTE',
+  }) async {
+    final resposta = await get('/admin/cadastros?status=$status');
+    final cadastros = resposta['cadastros'];
+    if (cadastros is! List) {
+      throw const AuthApiException(
+        'A API retornou uma fila de cadastros inválida.',
+      );
+    }
+    return [
+      for (final cadastro in cadastros)
+        if (cadastro is Map<String, dynamic>) AdminCadastro.fromJson(cadastro),
+    ];
+  }
+
+  Future<Map<String, dynamic>> obterDashboardAdmin() async {
+    final resposta = await get('/admin/dashboard');
+    if (resposta['vendas_mes'] is! num ||
+        resposta['motos_cadastradas'] is! num ||
+        resposta['vendedores'] is! List) {
+      throw const AuthApiException('A API retornou um dashboard inválido.');
+    }
+    return resposta;
+  }
+
+  Future<void> decidirCadastroAdmin({
+    required int idCliente,
+    required String status,
+  }) async {
+    await postAutenticado('/admin/cadastros/$idCliente/status', {
+      'status': status,
+    });
   }
 
   Future<int> cadastrarCliente(Map<String, Object?> dados) async {

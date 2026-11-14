@@ -3,20 +3,58 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../config/api_config.dart';
+import '../data/auth_api.dart';
 import '../data/app_repository.dart';
 import '../data/motos.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
 
-class PainelAdminPage extends StatelessWidget {
-  const PainelAdminPage({super.key, required this.repository});
+class PainelAdminPage extends StatefulWidget {
+  const PainelAdminPage({super.key, required this.repository, this.authApi});
 
   final LocaJaRepository repository;
+  final AuthApi? authApi;
+
+  @override
+  State<PainelAdminPage> createState() => _PainelAdminPageState();
+}
+
+class _PainelAdminPageState extends State<PainelAdminPage> {
+  late final AuthApi _authApi = widget.authApi ?? authApi;
+  Map<String, dynamic>? _dashboard;
+  List<AdminCadastro> _cadastros = const [];
+  String? _erro;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.authApi != null) _carregarDados();
+  }
+
+  Future<void> _carregarDados() async {
+    try {
+      final resultados = await Future.wait([
+        _authApi.obterDashboardAdmin(),
+        _authApi.listarCadastrosAdmin(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _dashboard = resultados[0] as Map<String, dynamic>;
+        _cadastros = resultados[1] as List<AdminCadastro>;
+        _erro = null;
+      });
+    } on AuthApiException catch (erro) {
+      if (mounted) setState(() => _erro = erro.message);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final vendedor = repository.perfilVendedor;
-    final quantidade = repository.motos.length;
+    final dashboard = _dashboard;
+    final vendedores = dashboard?['vendedores'] as List? ?? const [];
+    final vendas = dashboard?['vendas_mes'] as num? ?? 0;
+    final motos = dashboard?['motos_cadastradas'] as num? ?? 0;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1080),
@@ -43,23 +81,49 @@ class PainelAdminPage extends StatelessWidget {
                 children: [
                   _MetricCard(
                     title: 'Vendas concluídas',
-                    value: '${vendedor.vendasConcluidas}',
+                    value: '$vendas',
                     icon: Icons.trending_up,
                   ),
                   _MetricCard(
-                    title: 'Produção no mês',
-                    value: '${vendedor.producaoMensal}',
+                    title: 'Receita do mês',
+                    value:
+                        'R\$ ${((dashboard?['receita_mes'] as num?) ?? 0).toStringAsFixed(2)}',
                     icon: Icons.bar_chart,
                   ),
                   _MetricCard(
                     title: 'Motos cadastradas',
-                    value: '$quantidade',
+                    value: '$motos',
                     icon: Icons.two_wheeler,
                   ),
                 ],
               ),
               const SizedBox(height: 18),
-              _CadastrosClientesCard(repository: repository),
+              if (_erro != null)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.error_outline),
+                    title: const Text('Não foi possível carregar os dados'),
+                    subtitle: Text(_erro!),
+                    trailing: IconButton(
+                      onPressed: _carregarDados,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ),
+                )
+              else if (widget.authApi != null)
+                _CadastrosClientesApiCard(
+                  cadastros: _cadastros,
+                  authApi: _authApi,
+                  onDecisao: (cadastro, status) async {
+                    await _authApi.decidirCadastroAdmin(
+                      idCliente: cadastro.id,
+                      status: status,
+                    );
+                    await _carregarDados();
+                  },
+                ),
+              if (widget.authApi == null)
+                _CadastrosClientesCard(repository: widget.repository),
               const SizedBox(height: 18),
               Card(
                 child: Padding(
@@ -76,13 +140,17 @@ class PainelAdminPage extends StatelessWidget {
                         spacing: 40,
                         runSpacing: 16,
                         children: [
-                          _SellerInfo(label: 'Nome', value: vendedor.nome),
-                          _SellerInfo(label: 'Cargo', value: vendedor.cargo),
-                          _SellerInfo(label: 'E-mail', value: vendedor.email),
-                          _SellerInfo(
-                            label: 'Telefone',
-                            value: vendedor.telefone,
-                          ),
+                          for (final vendedor in vendedores)
+                            _SellerInfo(
+                              label: vendedor['nome'] as String,
+                              value:
+                                  '${vendedor['cargo'] ?? 'Vendedor'} • ${vendedor['email']} • ${vendedor['telefone'] ?? ''}',
+                            ),
+                          if (vendedores.isEmpty)
+                            const _SellerInfo(
+                              label: 'Vendedores',
+                              value: 'Nenhum vendedor ativo cadastrado',
+                            ),
                         ],
                       ),
                     ],
@@ -117,7 +185,7 @@ class PainelAdminPage extends StatelessWidget {
                         style: TextStyle(color: AppColors.muted),
                       ),
                       const SizedBox(height: 12),
-                      for (final moto in repository.motos)
+                      for (final moto in widget.repository.motos)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: ClipRRect(
@@ -159,8 +227,8 @@ class PainelAdminPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Os anúncios e cadastros são salvos neste dispositivo; a '
-                'verificação oficial dos documentos depende do back-end.',
+                'As métricas, vendedores e decisões de cadastro são carregados '
+                'do banco de dados pelo backend protegido.',
                 style: TextStyle(color: AppColors.muted),
               ),
             ],
@@ -194,7 +262,7 @@ class PainelAdminPage extends StatelessWidget {
       ),
     );
     if (confirmado != true || !context.mounted) return;
-    repository.removerMoto(moto.id);
+    widget.repository.removerMoto(moto.id);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Anúncio de ${moto.nome} removido.')),
@@ -209,9 +277,9 @@ class PainelAdminPage extends StatelessWidget {
     );
     if (moto == null) return;
     if (motoOriginal == null) {
-      repository.adicionarMoto(moto);
+      widget.repository.adicionarMoto(moto);
     } else {
-      repository.atualizarMoto(moto);
+      widget.repository.atualizarMoto(moto);
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -227,6 +295,156 @@ class PainelAdminPage extends StatelessWidget {
   }
 }
 
+class _CadastrosClientesApiCard extends StatelessWidget {
+  const _CadastrosClientesApiCard({
+    required this.cadastros,
+    required this.authApi,
+    required this.onDecisao,
+  });
+
+  final List<AdminCadastro> cadastros;
+  final AuthApi authApi;
+  final Future<void> Function(AdminCadastro cadastro, String status) onDecisao;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Fila de cadastros pendentes',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                Chip(
+                  avatar: const Icon(Icons.pending_actions_outlined, size: 18),
+                  label: Text(
+                    '${cadastros.length} pendente${cadastros.length == 1 ? '' : 's'}',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Documentos e dados pessoais são exibidos somente após autorização do backend.',
+              style: TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 12),
+            if (cadastros.isEmpty)
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.inbox_outlined),
+                title: Text('Nenhum cadastro pendente'),
+              )
+            else
+              for (final cadastro in cadastros)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.person_outline),
+                  ),
+                  title: Text(cadastro.nome),
+                  subtitle: Text('${cadastro.email} • CPF ${cadastro.cpf}'),
+                  trailing: FilledButton(
+                    onPressed: () => _abrirAnalise(context, cadastro),
+                    child: const Text('Analisar'),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _abrirAnalise(
+    BuildContext context,
+    AdminCadastro cadastro,
+  ) async {
+    var processando = false;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text('Análise de ${cadastro.nome}'),
+          content: SizedBox(
+            width: 560,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _CadastroInfo(label: 'E-mail', value: cadastro.email),
+                  _CadastroInfo(label: 'CPF', value: cadastro.cpf),
+                  _CadastroInfo(label: 'RG', value: cadastro.rg),
+                  _CadastroInfo(
+                    label: 'Nascimento',
+                    value: cadastro.dataNascimento,
+                  ),
+                  _CadastroInfo(label: 'Telefone', value: cadastro.telefone),
+                  _CadastroInfo(label: 'CNH', value: cadastro.cnhNumero),
+                  _CadastroInfo(
+                    label: 'Validade CNH',
+                    value: cadastro.cnhValidade,
+                  ),
+                  const SizedBox(height: 12),
+                  for (final documento in cadastro.documentos.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Image.network(
+                        '${ApiConfig.baseUrl}${documento.value}',
+                        headers: authApi.headersAutenticacao,
+                        height: 150,
+                        width: double.infinity,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) =>
+                            Text('Não foi possível carregar ${documento.key}.'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: processando
+                  ? null
+                  : () => Navigator.pop(dialogContext),
+              child: const Text('Fechar'),
+            ),
+            TextButton(
+              onPressed: processando
+                  ? null
+                  : () async {
+                      setState(() => processando = true);
+                      await onDecisao(cadastro, 'rejeitado');
+                      if (dialogContext.mounted) Navigator.pop(dialogContext);
+                    },
+              child: const Text('Rejeitar'),
+            ),
+            FilledButton(
+              onPressed: processando
+                  ? null
+                  : () async {
+                      setState(() => processando = true);
+                      await onDecisao(cadastro, 'aprovado');
+                      if (dialogContext.mounted) Navigator.pop(dialogContext);
+                    },
+              child: const Text('Aprovar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Kept for local repository compatibility with existing widget tests.
+// ignore: unused_element
 class _CadastrosClientesCard extends StatelessWidget {
   const _CadastrosClientesCard({required this.repository});
 
