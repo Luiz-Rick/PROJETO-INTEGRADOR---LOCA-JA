@@ -26,6 +26,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
   _SecaoCliente _secao = _SecaoCliente.overview;
   var _mostrarHistorico = false;
   late Future<List<Contrato>> _contratos;
+  PerfilAutenticado? _perfilAutenticado;
+  List<SessaoAtiva> _sessoes = const [];
+  String? _erroConta;
 
   @override
   void initState() {
@@ -33,6 +36,44 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     _contratos = authApi.autenticado
         ? contratosApi.listar()
         : Future.value(const <Contrato>[]);
+    if (authApi.autenticado) _carregarConta();
+  }
+
+  Future<void> _carregarConta() async {
+    try {
+      final resultados = await Future.wait([
+        authApi.obterPerfil(),
+        authApi.listarSessoes(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _perfilAutenticado = resultados[0] as PerfilAutenticado;
+        _sessoes = resultados[1] as List<SessaoAtiva>;
+        _erroConta = null;
+      });
+    } on AuthApiException catch (erro) {
+      if (!mounted) return;
+      setState(() => _erroConta = erro.message);
+    }
+  }
+
+  PerfilCliente _perfilAtual() {
+    final remoto = _perfilAutenticado;
+    if (remoto == null) return widget.repository.perfilCliente;
+    final endereco = remoto.endereco;
+    return PerfilCliente(
+      nome: remoto.nome,
+      email: remoto.email,
+      telefone: remoto.telefone,
+      cpf: remoto.cpf,
+      cnh: remoto.cnh,
+      endereco: [
+        endereco['logradouro'],
+        endereco['numero'],
+        endereco['cidade'],
+        endereco['uf'],
+      ].whereType<String>().where((item) => item.isNotEmpty).join(', '),
+    );
   }
 
   static const _secoes = <_SecaoCliente, (IconData, String)>{
@@ -71,7 +112,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
 
   @override
   Widget build(BuildContext context) {
-    final perfil = widget.repository.perfilCliente;
+    final perfil = _perfilAtual();
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1180),
@@ -384,7 +425,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         'Dados pessoais',
         'Confira as informações vinculadas à sua conta.',
         action: OutlinedButton.icon(
-          onPressed: () => _indisponivel('Editar dados pessoais'),
+          onPressed: authApi.autenticado
+              ? () => _editarPerfil(perfil)
+              : () => _indisponivel('Editar dados pessoais'),
           icon: const Icon(Icons.edit_outlined),
           label: const Text('Editar'),
         ),
@@ -443,7 +486,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
           ),
           subtitle: const Text('A senha atual será exigida.'),
           trailing: FilledButton(
-            onPressed: () => _indisponivel('Alterar senha'),
+            onPressed: authApi.autenticado
+                ? _alterarSenha
+                : () => _indisponivel('Alterar senha'),
             child: const Text('Alterar'),
           ),
         ),
@@ -452,15 +497,133 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       _panel(
         context,
         title: 'Sessões e acesso',
-        child: _empty(
-          Icons.devices_outlined,
-          'Sessões não disponíveis',
-          'O controle de dispositivos conectados será exibido após a '
-              'implantação da autenticação.',
-        ),
+        child: _sessoes.isEmpty
+            ? _empty(
+                Icons.devices_outlined,
+                _erroConta == null
+                    ? 'Nenhuma sessão ativa'
+                    : 'Não foi possível carregar as sessões',
+                _erroConta ?? 'A sessão atual aparecerá aqui.',
+              )
+            : Column(
+                children: [
+                  for (final sessao in _sessoes)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.devices_outlined),
+                      title: Text(
+                        sessao.atual
+                            ? 'Dispositivo atual'
+                            : sessao.dispositivo,
+                      ),
+                      subtitle: Text(
+                        '${sessao.dispositivo}\nExpira em ${_formatarData(sessao.expiraEm)}',
+                      ),
+                      isThreeLine: true,
+                      trailing: sessao.atual
+                          ? const Chip(label: Text('Atual'))
+                          : null,
+                    ),
+                ],
+              ),
       ),
     ],
   );
+
+  String _formatarData(DateTime data) {
+    final local = data.toLocal();
+    return '${local.day.toString().padLeft(2, '0')}/'
+        '${local.month.toString().padLeft(2, '0')}/'
+        '${local.year} ${local.hour.toString().padLeft(2, '0')}:'
+        '${local.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _editarPerfil(PerfilCliente perfil) async {
+    final nome = TextEditingController(text: perfil.nome);
+    final email = TextEditingController(text: perfil.email);
+    final telefone = TextEditingController(text: perfil.telefone);
+    final salvar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Editar dados pessoais'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: nome, decoration: const InputDecoration(labelText: 'Nome completo')),
+            TextField(controller: email, decoration: const InputDecoration(labelText: 'E-mail')),
+            TextField(controller: telefone, decoration: const InputDecoration(labelText: 'Telefone')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar')),
+        ],
+      ),
+    );
+    final nomeValor = nome.text.trim();
+    final emailValor = email.text.trim();
+    final telefoneValor = telefone.text.trim();
+    nome.dispose();
+    email.dispose();
+    telefone.dispose();
+    if (salvar != true || !mounted) return;
+    try {
+      await authApi.atualizarPerfil({
+        'nome': nomeValor,
+        'email': emailValor,
+        'telefone': telefoneValor,
+      });
+      await _carregarConta();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Dados pessoais atualizados.')),
+        );
+      }
+    } on AuthApiException catch (erro) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.message)));
+      }
+    }
+  }
+
+  Future<void> _alterarSenha() async {
+    final atual = TextEditingController();
+    final nova = TextEditingController();
+    final salvar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Alterar senha'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: atual, obscureText: true, decoration: const InputDecoration(labelText: 'Senha atual')),
+            TextField(controller: nova, obscureText: true, decoration: const InputDecoration(labelText: 'Nova senha')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar')),
+        ],
+      ),
+    );
+    final senhaAtual = atual.text;
+    final novaSenha = nova.text;
+    atual.dispose();
+    nova.dispose();
+    if (salvar != true || !mounted) return;
+    try {
+      await authApi.alterarSenha(senhaAtual: senhaAtual, novaSenha: novaSenha);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Senha alterada com sucesso.')),
+        );
+      }
+    } on AuthApiException catch (erro) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.message)));
+      }
+    }
+  }
 
   Widget _pageIntro(
     BuildContext context,

@@ -34,6 +34,8 @@ class PerfilAutenticado {
     required this.cnh,
     required this.telefone,
     required this.cidade,
+    required this.email,
+    required this.endereco,
   });
 
   final int id;
@@ -42,16 +44,46 @@ class PerfilAutenticado {
   final String cnh;
   final String telefone;
   final String cidade;
+  final String email;
+  final Map<String, String> endereco;
 
   factory PerfilAutenticado.fromJson(Map<String, dynamic> json) =>
       PerfilAutenticado(
         id: json['id'] as int,
-        nome: json['nome'] as String,
-        cpf: json['cpf'] as String,
+        nome: json['nome'] as String? ?? '',
+        cpf: json['cpf'] as String? ?? '',
         cnh: json['cnh'] as String? ?? '',
-        telefone: json['telefone'] as String,
-        cidade: json['cidade'] as String,
+        telefone: json['telefone'] as String? ?? '',
+        cidade: json['cidade'] as String? ?? '',
+        email: json['email'] as String? ?? '',
+        endereco: (json['endereco'] as Map<String, dynamic>? ?? {}).map(
+          (chave, valor) => MapEntry(chave, '$valor'),
+        ),
       );
+}
+
+class SessaoAtiva {
+  const SessaoAtiva({
+    required this.id,
+    required this.atual,
+    required this.dispositivo,
+    required this.criadaEm,
+    required this.expiraEm,
+  });
+
+  final String id;
+  final bool atual;
+  final String dispositivo;
+  final DateTime criadaEm;
+  final DateTime expiraEm;
+
+  factory SessaoAtiva.fromJson(Map<String, dynamic> json) => SessaoAtiva(
+    id: json['id'] as String,
+    atual: json['atual'] == true,
+    dispositivo: json['dispositivo'] as String? ?? 'Dispositivo',
+    criadaEm: DateTime.parse(json['criada_em'] as String),
+    expiraEm: DateTime.parse(json['expira_em'] as String),
+  );
 }
 
 class AdminCadastro {
@@ -165,6 +197,14 @@ class AuthApi {
     final usuario = resposta['usuario'];
     final tipo = resposta['tipo_usuario'];
     final perfil = usuario is Map<String, dynamic> ? usuario['perfil'] : null;
+    if (tipo == 'funcionario' &&
+        usuario is Map<String, dynamic> &&
+        perfil == null) {
+      throw const AuthApiException(
+        'O backend está desatualizado: publique a versão que retorna o perfil '
+        'FUNCIONARIO ou ADMINISTRADOR no login.',
+      );
+    }
     if (usuario is! Map<String, dynamic> ||
         usuario['id'] is! int ||
         usuario['nome'] is! String ||
@@ -281,6 +321,34 @@ class AuthApi {
     return PerfilAutenticado.fromJson(resposta);
   }
 
+  Future<void> atualizarPerfil(Map<String, Object?> dados) async {
+    final id = _usuarioId;
+    if (id == null) throw const AuthApiException('Sessão não autenticada.');
+    await putAutenticado('/clientes/$id', dados);
+  }
+
+  Future<List<SessaoAtiva>> listarSessoes() async {
+    final resposta = await get('/auth/sessoes');
+    final sessoes = resposta['sessoes'];
+    if (sessoes is! List) {
+      throw const AuthApiException('A API retornou sessões inválidas.');
+    }
+    return [
+      for (final sessao in sessoes)
+        if (sessao is Map<String, dynamic>) SessaoAtiva.fromJson(sessao),
+    ];
+  }
+
+  Future<void> alterarSenha({
+    required String senhaAtual,
+    required String novaSenha,
+  }) async {
+    await postAutenticado('/auth/senha', {
+      'senha_atual': senhaAtual,
+      'nova_senha': novaSenha,
+    });
+  }
+
   Future<void> enviarFotosCliente({
     required int idCliente,
     required Uint8List frenteCnh,
@@ -386,6 +454,33 @@ class AuthApi {
     try {
       resposta = await _client
           .post(
+            Uri.parse('$_baseUrl$caminho'),
+            headers: _headers,
+            body: jsonEncode(dados),
+          )
+          .timeout(const Duration(seconds: 15));
+    } on http.ClientException {
+      throw AuthApiException(
+        'Não foi possível conectar a $_baseUrl$caminho. '
+        'Confirme se o backend está ativo e acessível.',
+      );
+    } on TimeoutException {
+      throw AuthApiException(
+        'Sem resposta de $_baseUrl$caminho após 15 segundos.',
+      );
+    }
+
+    return _validarResposta(resposta);
+  }
+
+  Future<Map<String, dynamic>> putAutenticado(
+    String caminho,
+    Map<String, Object?> dados,
+  ) async {
+    late final http.Response resposta;
+    try {
+      resposta = await _client
+          .put(
             Uri.parse('$_baseUrl$caminho'),
             headers: _headers,
             body: jsonEncode(dados),
