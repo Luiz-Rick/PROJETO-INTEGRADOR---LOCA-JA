@@ -14,10 +14,12 @@ class EntrarPage extends StatefulWidget {
     super.key,
     required this.repository,
     required this.onLogin,
+    this.authApi,
   });
 
   final LocaJaRepository repository;
   final void Function(PerfilAcesso perfil, String email) onLogin;
+  final AuthApi? authApi;
 
   @override
   State<EntrarPage> createState() => _EntrarPageState();
@@ -84,6 +86,7 @@ class _EntrarPageState extends State<EntrarPage> {
                           _LoginForm(
                             perfil: _perfilSelecionado,
                             onSubmit: widget.onLogin,
+                            authApi: widget.authApi ?? authApi,
                           ),
                           if (_perfilSelecionado == PerfilAcesso.cliente)
                             _RegistrationDetailsPage(
@@ -111,10 +114,15 @@ class _EntrarPageState extends State<EntrarPage> {
 }
 
 class _LoginForm extends StatefulWidget {
-  const _LoginForm({required this.perfil, required this.onSubmit});
+  const _LoginForm({
+    required this.perfil,
+    required this.onSubmit,
+    required this.authApi,
+  });
 
   final PerfilAcesso perfil;
   final void Function(PerfilAcesso perfil, String email) onSubmit;
+  final AuthApi authApi;
 
   @override
   State<_LoginForm> createState() => _LoginFormState();
@@ -132,6 +140,13 @@ class _LoginFormState extends State<_LoginForm> {
     super.dispose();
   }
 
+  Future<void> _abrirRecuperacaoSenha() async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => _RecuperacaoSenhaDialog(authApi: widget.authApi),
+    );
+  }
+
   Future<void> _submit() async {
     if (_email.text.trim().isEmpty || _senha.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -141,15 +156,28 @@ class _LoginFormState extends State<_LoginForm> {
     }
     setState(() => _enviando = true);
     try {
-      final usuario = await authApi.login(
+      final usuario = await widget.authApi.login(
         email: _email.text.trim(),
         senha: _senha.text,
       );
       if (!mounted) return;
+      if (usuario.tipo == TipoUsuario.funcionario &&
+          usuario.perfilFuncionario != PerfilFuncionario.administrador) {
+        widget.authApi.encerrarSessao();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Esta conta é de funcionário e não possui uma área de acesso neste aplicativo.',
+            ),
+          ),
+        );
+        return;
+      }
       final perfil = usuario.tipo == TipoUsuario.cliente
           ? PerfilAcesso.cliente
           : PerfilAcesso.administrador;
       if (perfil != widget.perfil) {
+        widget.authApi.encerrarSessao();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -197,9 +225,22 @@ class _LoginFormState extends State<_LoginForm> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Entre com o e-mail e a senha cadastrados na API.',
-          style: TextStyle(color: AppColors.muted),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: _enviando ? null : _abrirRecuperacaoSenha,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              minimumSize: const Size(0, 48),
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            child: const Text(
+              'Esqueci minha senha',
+              style: TextStyle(decoration: TextDecoration.underline),
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         ElevatedButton.icon(
@@ -218,6 +259,390 @@ class _LoginFormState extends State<_LoginForm> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _RecuperacaoSenhaDialog extends StatefulWidget {
+  const _RecuperacaoSenhaDialog({required this.authApi});
+
+  final AuthApi authApi;
+
+  @override
+  State<_RecuperacaoSenhaDialog> createState() =>
+      _RecuperacaoSenhaDialogState();
+}
+
+class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _codigo = TextEditingController();
+  final _senha = TextEditingController();
+  final _confirmacaoSenha = TextEditingController();
+  var _enviando = false;
+  var _erro = '';
+  var _codigoEnviado = false;
+  var _tokenValidado = false;
+  var _senhaRedefinida = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _codigo.dispose();
+    _senha.dispose();
+    _confirmacaoSenha.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enviarRecuperacao() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _enviando = true;
+      _erro = '';
+    });
+
+    try {
+      await widget.authApi.solicitarRecuperacaoSenha(email: _email.text.trim());
+      if (!mounted) return;
+      setState(() => _codigoEnviado = true);
+    } on AuthApiException catch (erro) {
+      if (!mounted) return;
+      setState(() => _erro = erro.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () =>
+            _erro = 'Não foi possível concluir a solicitação. Tente novamente.',
+      );
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  Future<void> _redefinirSenha() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _enviando = true;
+      _erro = '';
+    });
+
+    try {
+      await widget.authApi.confirmarRecuperacaoSenha(
+        token: _codigo.text.trim(),
+        novaSenha: _senha.text,
+      );
+      if (!mounted) return;
+      setState(() => _senhaRedefinida = true);
+    } on AuthApiException catch (erro) {
+      if (!mounted) return;
+      setState(() => _erro = erro.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () =>
+            _erro = 'Não foi possível concluir a solicitação. Tente novamente.',
+      );
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  Future<void> _validarToken() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _enviando = true;
+      _erro = '';
+    });
+
+    try {
+      await widget.authApi.validarRecuperacaoSenha(token: _codigo.text.trim());
+      if (!mounted) return;
+      setState(() => _tokenValidado = true);
+    } on AuthApiException catch (erro) {
+      if (!mounted) return;
+      setState(() => _erro = erro.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () => _erro = 'Não foi possível validar o token. Tente novamente.',
+      );
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final concluido = _senhaRedefinida;
+    final title = concluido
+        ? 'Senha atualizada'
+        : _tokenValidado
+        ? 'Cadastrar nova senha'
+        : _codigoEnviado
+        ? 'Validar recuperação'
+        : 'Recuperar senha';
+
+    final primary = AppColors.accent;
+
+    return Dialog(
+      insetPadding: const EdgeInsets.all(18),
+      backgroundColor: const Color(0xFFDDE2DE),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+          child: concluido
+              ? SizedBox(
+                  width: 420,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Sua senha foi atualizada. Você já pode entrar com a nova senha.',
+                      ),
+                      const SizedBox(height: 18),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: const Text('Voltar para login'),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (!_codigoEnviado) ...[
+                        const Text(
+                          'Informe o e-mail utilizado no cadastro para receber as instruções de recuperação.',
+                          style: TextStyle(color: AppColors.muted, fontSize: 15),
+                        ),
+                        const SizedBox(height: 18),
+                        TextFormField(
+                          controller: _email,
+                          autofocus: true,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: _enviando
+                              ? null
+                              : (_) => _enviarRecuperacao(),
+                          decoration: InputDecoration(
+                            filled: true,
+                            fillColor: Colors.white,
+                            hintText: 'locaja.alguemlotos@gmail.com',
+                            prefixIcon: const Icon(Icons.mail_outline, color: AppColors.muted),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+                            ),
+                          ),
+                          validator: (valor) {
+                            final email = valor?.trim() ?? '';
+                            if (email.isEmpty) return 'Informe seu e-mail.';
+                            if (!RegExp(
+                              r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                            ).hasMatch(email)) {
+                              return 'Informe um e-mail válido.';
+                            }
+                            return null;
+                          },
+                        ),
+                      ] else ...[
+                        if (!_tokenValidado) ...[
+                          const Text(
+                            'Se o e-mail estiver cadastrado, você receberá um código de 6 dígitos. Informe-o abaixo para continuar.',
+                            style: TextStyle(color: AppColors.muted, fontSize: 15),
+                          ),
+                          const SizedBox(height: 18),
+                          TextFormField(
+                            controller: _codigo,
+                            autofocus: true,
+                            keyboardType: TextInputType.number,
+                            textCapitalization: TextCapitalization.none,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(6),
+                            ],
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: Colors.white,
+                              prefixIcon: const Icon(Icons.key_outlined, color: AppColors.muted),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+                              ),
+                            ),
+                            validator: (valor) =>
+                                RegExp(r'^[0-9]{6}$').hasMatch(valor?.trim() ?? '')
+                                ? null
+                                : 'Informe o código de 6 dígitos recebido por e-mail.',
+                          ),
+                        ] else ...[
+                          const Text(
+                            'Crie uma nova senha com ao menos 8 caracteres.',
+                            style: TextStyle(color: AppColors.muted, fontSize: 15),
+                          ),
+                          const SizedBox(height: 18),
+                          TextFormField(
+                            controller: _senha,
+                            autofocus: true,
+                            obscureText: true,
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: Colors.white,
+                              prefixIcon: const Icon(Icons.lock_outline, color: AppColors.muted),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+                              ),
+                            ),
+                            validator: (valor) => (valor?.length ?? 0) >= 8
+                                ? null
+                                : 'A senha deve ter ao menos 8 caracteres.',
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _confirmacaoSenha,
+                            obscureText: true,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: _enviando
+                                ? null
+                                : (_) => _redefinirSenha(),
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: Colors.white,
+                              prefixIcon: const Icon(Icons.lock_outline, color: AppColors.muted),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+                              ),
+                            ),
+                            validator: (valor) => valor == _senha.text
+                                ? null
+                                : 'As senhas não conferem.',
+                          ),
+                        ],
+                      ],
+                      if (_erro.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          _erro,
+                          style: const TextStyle(
+                            color: Color(0xFFB71C1C),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton(
+                              onPressed: _enviando ? null : () => Navigator.of(context).pop(),
+                              child: const Text('Cancelar'),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: _enviando
+                                  ? null
+                                  : _tokenValidado
+                                  ? _redefinirSenha
+                                  : _codigoEnviado
+                                  ? _validarToken
+                                  : _enviarRecuperacao,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: primary,
+                                foregroundColor: AppColors.primaryDark,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                              ),
+                              child: _enviando
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : Text(
+                                      _tokenValidado
+                                          ? 'Salvar nova senha'
+                                          : _codigoEnviado
+                                          ? 'Validar token'
+                                          : 'Enviar recuperação',
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ),
     );
   }
 }

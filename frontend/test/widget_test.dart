@@ -2,9 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'package:aplicacao_loca_ja/app/locaja_app.dart';
+import 'package:aplicacao_loca_ja/config/api_config.dart';
 import 'package:aplicacao_loca_ja/data/app_repository.dart';
+import 'package:aplicacao_loca_ja/data/auth_api.dart';
 import 'package:aplicacao_loca_ja/pages/entrar_page.dart';
 import 'package:aplicacao_loca_ja/pages/perfil_cliente_page.dart';
 import 'package:aplicacao_loca_ja/pages/painel_admin_page.dart';
@@ -13,9 +17,7 @@ void main() {
   testWidgets('Locaja landing page loads core actions', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      LocaJaApp(repository: LocalDemoRepository()),
-    );
+    await tester.pumpWidget(LocaJaApp(repository: LocalDemoRepository()));
     await tester.pumpAndSettle();
 
     expect(find.text('LocaJá'), findsWidgets);
@@ -50,6 +52,284 @@ void main() {
     expect(find.text('Número de registro da CNH'), findsOneWidget);
     expect(find.text('Confirme sua senha'), findsOneWidget);
     expect(find.text('Criar conta'), findsOneWidget);
+  });
+
+  testWidgets('login opens recovery dialog and validates the email', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: EntrarPage(
+              repository: LocalDemoRepository(),
+              onLogin: (_, _) {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.ensureVisible(find.text('Esqueci minha senha'));
+    await tester.tap(find.text('Esqueci minha senha'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recuperar senha'), findsOneWidget);
+    await tester.tap(find.text('Enviar recuperação'));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe seu e-mail.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).last, 'email-invalido');
+    await tester.tap(find.text('Enviar recuperação'));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe um e-mail válido.'), findsOneWidget);
+  });
+
+  testWidgets('employee login cannot enter the administrator area', (
+    WidgetTester tester,
+  ) async {
+    final headersAposLogin = <String, String>{};
+    final api = AuthApi(
+      client: MockClient((request) async {
+        if (request.url.path == '/auth/login') {
+          return http.Response(
+            jsonEncode({
+              'tipo_usuario': 'funcionario',
+              'usuario': {
+                'id': 7,
+                'nome': 'Funcionario',
+                'email': 'funcionario@example.com',
+                'perfil': 'FUNCIONARIO',
+              },
+              'access_token': 'test-token',
+            }),
+            200,
+          );
+        }
+        headersAposLogin.addAll(request.headers);
+        return http.Response('{}', 200);
+      }),
+      baseUrl: ApiConfig.baseUrl,
+    );
+    var entrouComoAdmin = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: EntrarPage(
+              repository: LocalDemoRepository(),
+              authApi: api,
+              onLogin: (_, _) => entrouComoAdmin = true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Administrador'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'funcionario@example.com',
+    );
+    await tester.enterText(find.byType(TextField).at(1), 'senha-segura');
+    await tester.tap(find.text('Entrar como administrador'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Esta conta é de funcionário e não possui uma área de acesso neste aplicativo.',
+      ),
+      findsOneWidget,
+    );
+    expect(entrouComoAdmin, isFalse);
+
+    await api.get('/auth/me');
+    expect(headersAposLogin, isNot(contains('Authorization')));
+  });
+
+  testWidgets('administrator login enters the administrator area', (
+    WidgetTester tester,
+  ) async {
+    final api = AuthApi(
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'tipo_usuario': 'funcionario',
+            'usuario': {
+              'id': 8,
+              'nome': 'Administradora',
+              'email': 'admin@example.com',
+              'perfil': 'ADMINISTRADOR',
+            },
+            'access_token': 'test-token',
+          }),
+          200,
+        ),
+      ),
+      baseUrl: ApiConfig.baseUrl,
+    );
+    PerfilAcesso? perfilAutenticado;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: EntrarPage(
+              repository: LocalDemoRepository(),
+              authApi: api,
+              onLogin: (perfil, _) => perfilAutenticado = perfil,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Administrador'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'admin@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'senha-segura');
+    await tester.ensureVisible(find.text('Entrar como administrador'));
+    await tester.tap(find.text('Entrar como administrador'));
+    await tester.pumpAndSettle();
+
+    expect(perfilAutenticado, PerfilAcesso.administrador);
+  });
+
+  testWidgets('recovery dialog requests, validates token, and resets password', (
+    WidgetTester tester,
+  ) async {
+    final token = '012345';
+    final receivedPaths = <String>[];
+    final api = AuthApi(
+      client: MockClient((request) async {
+        receivedPaths.add(request.url.path);
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        if (request.url.path == '/auth/recuperacao') {
+          expect(body, {'email': 'ana@example.com'});
+          return http.Response(
+            jsonEncode({
+              'message':
+                  'Se o e-mail estiver cadastrado, você receberá as instruções para recuperar sua senha.',
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/auth/recuperacao/validar') {
+          expect(body, {'token': token});
+          return http.Response(
+            jsonEncode({'message': 'Token validado com sucesso'}),
+            200,
+          );
+        }
+        expect(request.url.path, '/auth/recuperacao/confirmar');
+        expect(body, {'token': token, 'nova_senha': 'SenhaNova123'});
+        return http.Response(
+          jsonEncode({'message': 'Senha atualizada com sucesso'}),
+          200,
+        );
+      }),
+      baseUrl: ApiConfig.baseUrl,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: EntrarPage(
+              repository: LocalDemoRepository(),
+              onLogin: (_, _) {},
+              authApi: api,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.ensureVisible(find.text('Esqueci minha senha'));
+    await tester.tap(find.text('Esqueci minha senha'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'ana@example.com');
+    await tester.tap(find.text('Enviar recuperação'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Se o e-mail estiver cadastrado, você receberá um código de 6 dígitos. Informe-o abaixo para continuar.',
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextFormField).last, token);
+    await tester.tap(find.text('Validar token'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cadastrar nova senha'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).at(0), 'SenhaNova123');
+    await tester.enterText(find.byType(TextFormField).at(1), 'SenhaDiferente');
+    await tester.tap(find.text('Salvar nova senha'));
+    await tester.pumpAndSettle();
+    expect(find.text('As senhas não conferem.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'SenhaNova123');
+    await tester.tap(find.text('Salvar nova senha'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Senha atualizada'), findsOneWidget);
+    expect(receivedPaths, [
+      '/auth/recuperacao',
+      '/auth/recuperacao/validar',
+      '/auth/recuperacao/confirmar',
+    ]);
+  });
+
+  testWidgets('recovery dialog shows an invalid or expired token error', (
+    WidgetTester tester,
+  ) async {
+    final api = AuthApi(
+      client: MockClient((request) async {
+        if (request.url.path == '/auth/recuperacao') {
+          return http.Response(
+            jsonEncode({
+              'message':
+                  'Se o e-mail estiver cadastrado, você receberá as instruções para recuperar sua senha.',
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({'error': 'Token inválido ou expirado'}),
+          400,
+        );
+      }),
+      baseUrl: ApiConfig.baseUrl,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: EntrarPage(
+              repository: LocalDemoRepository(),
+              onLogin: (_, _) {},
+              authApi: api,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.ensureVisible(find.text('Esqueci minha senha'));
+    await tester.tap(find.text('Esqueci minha senha'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'ana@example.com');
+    await tester.tap(find.text('Enviar recuperação'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, '123456');
+    await tester.tap(find.text('Validar token'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Token inválido ou expirado'), findsOneWidget);
   });
 
   testWidgets('customer profile contains the integrated account sections', (
