@@ -26,6 +26,38 @@ void main() {
     expect(find.text('Fale com a IA'), findsOneWidget);
   });
 
+  testWidgets('direct client profile links require an authenticated session', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      LocaJaApp(
+        repository: LocalDemoRepository(),
+        initialRoute: '/cliente/perfil',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Acesse sua conta'), findsOneWidget);
+    expect(find.text('Visão geral'), findsNothing);
+    expect(find.text('Painel do administrador'), findsNothing);
+  });
+
+  testWidgets('direct administrator links require an authenticated session', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      LocaJaApp(
+        repository: LocalDemoRepository(),
+        initialRoute: '/administrador/painel',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Acesse sua conta'), findsOneWidget);
+    expect(find.text('Painel do administrador'), findsNothing);
+    expect(find.text('Visão geral'), findsNothing);
+  });
+
   testWidgets('registration tab shows the complete client form', (
     WidgetTester tester,
   ) async {

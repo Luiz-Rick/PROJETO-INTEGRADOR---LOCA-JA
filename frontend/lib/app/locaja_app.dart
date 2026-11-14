@@ -98,9 +98,14 @@ String? paginaNaoAutorizada(
 }
 
 class LocaJaApp extends StatefulWidget {
-  const LocaJaApp({super.key, required this.repository});
+  const LocaJaApp({
+    super.key,
+    required this.repository,
+    this.initialRoute = '/',
+  });
 
   final LocaJaRepository repository;
+  final String initialRoute;
 
   @override
   State<LocaJaApp> createState() => _LocaJaAppState();
@@ -119,7 +124,7 @@ class _LocaJaAppState extends State<LocaJaApp> {
       debugShowCheckedModeBanner: false,
       title: 'LocaJá',
       theme: buildAppTheme(),
-      initialRoute: '/',
+      initialRoute: widget.initialRoute,
       onGenerateRoute: (settings) => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => _LocaJAShell(
@@ -260,10 +265,14 @@ class _LocaJAShellState extends State<_LocaJAShell> {
       }
     }
 
-    final problema = paginaNaoAutorizada(
-      pagina,
-      sessaoAtual: widget.repository.sessaoAtual,
-    );
+    final precisaAutenticacao =
+        pagina == AppPage.perfilCliente || pagina == AppPage.painelAdmin;
+    final problema = precisaAutenticacao && !authApi.autenticado
+        ? 'Faça login para acessar a área da conta.'
+        : paginaNaoAutorizada(
+            pagina,
+            sessaoAtual: widget.repository.sessaoAtual,
+          );
     if (problema != null) {
       avisos.add(problema);
       final sessao = widget.repository.sessaoAtual;
@@ -322,7 +331,14 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     final indexVisivel = _idMotoDetalhe != null ? -1 : _indexSeccao(_pagina);
     final contaVisivel =
         _idMotoDetalhe == null &&
-        (_pagina == AppPage.perfilCliente || _pagina == AppPage.painelAdmin);
+        (_pagina == AppPage.perfilCliente || _pagina == AppPage.painelAdmin) &&
+        widget.repository.estadoCarregado &&
+        authApi.autenticado &&
+        paginaNaoAutorizada(
+              _pagina,
+              sessaoAtual: widget.repository.sessaoAtual,
+            ) ==
+            null;
     return Column(
       children: [
         if (_idMotoDetalhe != null) _conteudoDetalheMoto(),

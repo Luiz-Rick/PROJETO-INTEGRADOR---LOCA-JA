@@ -52,7 +52,8 @@ StatusCadastroCliente _statusDoJson(Object? valor) => switch (valor) {
   _ => StatusCadastroCliente.pendente,
 };
 
-String? _texto(Object? valor) => valor is String && valor.isNotEmpty ? valor : null;
+String? _texto(Object? valor) =>
+    valor is String && valor.isNotEmpty ? valor : null;
 
 Map<String, Object?> cadastroJsonToJson(CadastroCliente cadastro) {
   return <String, Object?>{
@@ -81,30 +82,31 @@ Map<String, Object?> cadastroJsonToJson(CadastroCliente cadastro) {
   };
 }
 
-CadastroCliente cadastroJsonToModel(Map<String, dynamic> json) => CadastroCliente(
-  id: json['id'] as String,
-  nome: json['nome'] as String,
-  email: json['email'] as String,
-  cpf: json['cpf'] as String,
-  documentoIdentidade: json['documentoIdentidade'] as String? ?? '',
-  dataNascimento: json['dataNascimento'] as String? ?? '',
-  telefone: json['telefone'] as String? ?? '',
-  contatoEmergencia: json['contatoEmergencia'] as String? ?? '',
-  telefoneEmergencia: json['telefoneEmergencia'] as String? ?? '',
-  cep: json['cep'] as String? ?? '',
-  endereco: json['endereco'] as String? ?? '',
-  numeroEndereco: json['numeroEndereco'] as String? ?? '',
-  complemento: json['complemento'] as String? ?? '',
-  cidade: json['cidade'] as String? ?? '',
-  estado: json['estado'] as String? ?? '',
-  numeroCnh: json['numeroCnh'] as String? ?? '',
-  categoriaCnh: json['categoriaCnh'] as String? ?? 'A',
-  validadeCnh: json['validadeCnh'] as String? ?? '',
-  fotoFrenteCnh: _bytes(json['fotoFrenteCnh']),
-  fotoVersoCnh: _bytes(json['fotoVersoCnh']),
-  fotoRosto: _bytes(json['fotoRosto']),
-  status: _statusDoJson(json['status']),
-);
+CadastroCliente cadastroJsonToModel(Map<String, dynamic> json) =>
+    CadastroCliente(
+      id: json['id'] as String,
+      nome: json['nome'] as String,
+      email: json['email'] as String,
+      cpf: json['cpf'] as String,
+      documentoIdentidade: json['documentoIdentidade'] as String? ?? '',
+      dataNascimento: json['dataNascimento'] as String? ?? '',
+      telefone: json['telefone'] as String? ?? '',
+      contatoEmergencia: json['contatoEmergencia'] as String? ?? '',
+      telefoneEmergencia: json['telefoneEmergencia'] as String? ?? '',
+      cep: json['cep'] as String? ?? '',
+      endereco: json['endereco'] as String? ?? '',
+      numeroEndereco: json['numeroEndereco'] as String? ?? '',
+      complemento: json['complemento'] as String? ?? '',
+      cidade: json['cidade'] as String? ?? '',
+      estado: json['estado'] as String? ?? '',
+      numeroCnh: json['numeroCnh'] as String? ?? '',
+      categoriaCnh: json['categoriaCnh'] as String? ?? 'A',
+      validadeCnh: json['validadeCnh'] as String? ?? '',
+      fotoFrenteCnh: _bytes(json['fotoFrenteCnh']),
+      fotoVersoCnh: _bytes(json['fotoVersoCnh']),
+      fotoRosto: _bytes(json['fotoRosto']),
+      status: _statusDoJson(json['status']),
+    );
 
 Uint8List _bytes(Object? valor) {
   final base64 = valor is String ? base64Decode(valor) : <int>[];
@@ -255,15 +257,11 @@ abstract class LocaJaRepository extends ChangeNotifier {
   void atualizarMoto(moto_data.Moto moto);
   void removerMoto(String id);
   void adicionarCadastroCliente(CadastroCliente cadastro);
-  void atualizarStatusCadastroCliente(
-    String id,
-    StatusCadastroCliente status,
-  );
+  void atualizarStatusCadastroCliente(String id, StatusCadastroCliente status);
   void iniciarSessao(PerfilAcesso perfil, String email);
   void encerrarSessao();
 }
 
-const _chaveSessao = 'sessao';
 const _chaveCadastros = 'cadastros_clientes';
 const _chaveMotosPersonalizadas = 'motos_personalizadas';
 const _chaveMotosCatalogoEditadas = 'motos_catalogo_editadas';
@@ -289,35 +287,15 @@ class LocalDemoRepository extends LocaJaRepository {
     final store = _store;
     if (store != null) {
       final bruto = await Future.wait([
-        store.get(_chaveSessao),
         store.get(_chaveCadastros),
         store.get(_chaveMotosPersonalizadas),
         store.get(_chaveMotosCatalogoEditadas),
         store.get(_chaveMotosCatalogoRemovidas),
       ]);
-      final sessao = bruto[0];
-      final cadastrosBruto = bruto[1];
-      final personalizadasBruto = bruto[2];
-      final editadasBruto = bruto[3];
-      final removidasBruto = bruto[4];
-
-      if (sessao != null) {
-        final lista = jsonDecode(sessao);
-        if (lista is List &&
-            lista.length == 2 &&
-            (lista[0] == 'cliente' || lista[0] == 'administrador')) {
-          _sessaoAtual = lista[0] == 'cliente'
-              ? PerfilAcesso.cliente
-              : PerfilAcesso.administrador;
-          if (lista[1] is String && (lista[1] as String).isNotEmpty) {
-            if (_sessaoAtual == PerfilAcesso.cliente) {
-              _emailCliente = lista[1] as String;
-            } else {
-              _emailVendedor = lista[1] as String;
-            }
-          }
-        }
-      }
+      final cadastrosBruto = bruto[0];
+      final personalizadasBruto = bruto[1];
+      final editadasBruto = bruto[2];
+      final removidasBruto = bruto[3];
 
       _lerLista<CadastroCliente>(
         cadastrosBruto,
@@ -330,7 +308,8 @@ class LocalDemoRepository extends LocaJaRepository {
       final personalizadas = <moto_data.Moto>[];
       _lerLista<moto_data.Moto>(
         personalizadasBruto,
-        (item) => item is Map ? motoFromJson(Map<String, dynamic>.from(item)) : null,
+        (item) =>
+            item is Map ? motoFromJson(Map<String, dynamic>.from(item)) : null,
         (moto) => personalizadas.add(moto),
       );
       _motosPersonalizadas
@@ -339,7 +318,8 @@ class LocalDemoRepository extends LocaJaRepository {
 
       _lerLista<moto_data.Moto>(
         editadasBruto,
-        (item) => item is Map ? motoFromJson(Map<String, dynamic>.from(item)) : null,
+        (item) =>
+            item is Map ? motoFromJson(Map<String, dynamic>.from(item)) : null,
         (moto) => _motosCatalogoEditadas[moto.id] = moto,
       );
 
@@ -467,10 +447,7 @@ class LocalDemoRepository extends LocaJaRepository {
   }
 
   @override
-  void atualizarStatusCadastroCliente(
-    String id,
-    StatusCadastroCliente status,
-  ) {
+  void atualizarStatusCadastroCliente(String id, StatusCadastroCliente status) {
     final index = _cadastrosClientes.indexWhere((item) => item.id == id);
     if (index < 0) {
       throw StateError('Cadastro $id não encontrado para atualização.');
@@ -488,31 +465,13 @@ class LocalDemoRepository extends LocaJaRepository {
     } else {
       _emailVendedor = email;
     }
-    _persistirSessao();
     notifyListeners();
   }
 
   @override
   void encerrarSessao() {
     _sessaoAtual = null;
-    _persistirSessao();
     notifyListeners();
-  }
-
-  Future<void> _persistirSessao() async {
-    final store = _store;
-    if (store == null) return;
-    if (_sessaoAtual == null) {
-      await store.remove(_chaveSessao);
-      return;
-    }
-    final email = _sessaoAtual == PerfilAcesso.cliente
-        ? _emailCliente
-        : _emailVendedor;
-    await store.set(
-      _chaveSessao,
-      jsonEncode([_sessaoAtual!.name, email]),
-    );
   }
 
   Future<void> _persistirCadastros() async {
@@ -520,7 +479,9 @@ class LocalDemoRepository extends LocaJaRepository {
     if (store == null) return;
     await store.set(
       _chaveCadastros,
-      jsonEncode([for (final item in _cadastrosClientes) cadastroJsonToJson(item)]),
+      jsonEncode([
+        for (final item in _cadastrosClientes) cadastroJsonToJson(item),
+      ]),
     );
   }
 
@@ -530,18 +491,14 @@ class LocalDemoRepository extends LocaJaRepository {
     await Future.wait([
       store.set(
         _chaveMotosPersonalizadas,
-        jsonEncode(
-          [for (final item in _motosPersonalizadas) motoToJson(item)],
-        ),
+        jsonEncode([for (final item in _motosPersonalizadas) motoToJson(item)]),
       ),
       store.set(
         _chaveMotosCatalogoEditadas,
-        jsonEncode(
-          [
-            for (final entry in _motosCatalogoEditadas.entries)
-              motoToJson(entry.value),
-          ],
-        ),
+        jsonEncode([
+          for (final entry in _motosCatalogoEditadas.entries)
+            motoToJson(entry.value),
+        ]),
       ),
       store.set(
         _chaveMotosCatalogoRemovidas,
@@ -552,9 +509,7 @@ class LocalDemoRepository extends LocaJaRepository {
 }
 
 final LocaJaRepository appRepository = LocalDemoRepository(
-  store: kIsWeb
-      ? const WebLocalStore()
-      : _StoreFromPreferences(),
+  store: kIsWeb ? const WebLocalStore() : _StoreFromPreferences(),
 );
 
 /// Adiciona `shared_preferences` de forma preguiçosa e reutilizável,
