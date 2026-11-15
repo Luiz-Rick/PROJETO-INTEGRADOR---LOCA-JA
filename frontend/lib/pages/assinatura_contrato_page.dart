@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'dart:ui' as ui;
 import 'package:file_saver/file_saver.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -25,15 +27,21 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
   String? _erro;
   bool _aceito = false;
   bool _ocupado = false;
+  final _assinaturaKey = GlobalKey();
+  final List<List<Offset>> _tracos = [];
 
   @override
   void initState() {
     super.initState();
+    _senha.addListener(_atualizarSenha);
     _carregar();
   }
 
+  void _atualizarSenha() => setState(() {});
+
   @override
   void dispose() {
+    _senha.removeListener(_atualizarSenha);
     _senha.clear();
     _senha.dispose();
     _foto = null;
@@ -82,25 +90,34 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
   });
 
   Future<void> _capturarLocalizacao() => _executar(() async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      throw const AuthApiException('Ative a localização do aparelho.');
+    if (!kIsWeb) {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw const AuthApiException('Ative a localização do aparelho.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw const AuthApiException(
+          'Permita a localização para registrar a assinatura.',
+        );
+      }
     }
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
+    late final Position position;
+    try {
+      position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 25),
+        ),
+      );
+    } catch (_) {
       throw const AuthApiException(
-        'Permita a localização para registrar a assinatura.',
+        'Não foi possível obter a localização. Permita o acesso no navegador ou aparelho, ative a localização e tente novamente.',
       );
     }
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 25),
-      ),
-    );
     if (mounted) {
       setState(
         () => _localizacao = {
@@ -117,16 +134,22 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
     if (!_aceito ||
         _foto == null ||
         _localizacao == null ||
-        _senha.text.isEmpty) {
+        _senha.text.isEmpty || _tracos.isEmpty) {
       throw const AuthApiException(
-        'Leia e aceite o contrato, capture a foto e a localização e confirme sua senha.',
+        'Leia e aceite o contrato, assine, capture a foto e a localização e confirme sua senha.',
       );
     }
+    final boundary = _assinaturaKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final imagem = await boundary.toImage(pixelRatio: 2);
+    final bytes = await imagem.toByteData(format: ui.ImageByteFormat.png);
+    imagem.dispose();
+    if (bytes == null) throw const AuthApiException('Não foi possível registrar a assinatura.');
     final assinatura = await _api.assinar(
       documentoId: _documento!['id_documento'] as String,
       hash: _documento!['sha256_documento'] as String,
       senha: _senha.text,
       foto: _foto!,
+      assinaturaManuscrita: bytes.buffer.asUint8List(),
       localizacao: _localizacao!,
       aceito: _aceito,
     );
@@ -287,6 +310,23 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                       'Localização registrada, precisão de ${_localizacao!['precisao_metros']} metros. Assine em até 5 minutos.',
                     ),
                   const SizedBox(height: 16),
+                  const Text('Assine no espaço abaixo com o dedo ou o mouse.'),
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 150,
+                    decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onPanStart: (details) => setState(() => _tracos.add([details.localPosition])),
+                      onPanUpdate: (details) => setState(() => _tracos.last.add(details.localPosition)),
+                      child: RepaintBoundary(
+                        key: _assinaturaKey,
+                        child: CustomPaint(painter: _AssinaturaPainter(_tracos), child: const SizedBox.expand()),
+                      ),
+                    ),
+                  ),
+                  TextButton(onPressed: _ocupado ? null : () => setState(_tracos.clear), child: const Text('Limpar assinatura')),
+                  const SizedBox(height: 16),
                   TextField(
                     controller: _senha,
                     obscureText: true,
@@ -298,7 +338,10 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: _ocupado ? null : _enviar,
+                    onPressed: _ocupado || !_aceito || _foto == null ||
+                            _localizacao == null || _senha.text.isEmpty || _tracos.isEmpty
+                        ? null
+                        : _enviar,
                     child: const Text('Enviar aceite para análise facial'),
                   ),
                 ],
@@ -309,4 +352,20 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
       ),
     );
   }
+}
+
+class _AssinaturaPainter extends CustomPainter {
+  _AssinaturaPainter(this.tracos);
+  final List<List<Offset>> tracos;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.black..strokeWidth = 2.5..strokeCap = StrokeCap.round;
+    for (final traco in tracos) {
+      for (var i = 1; i < traco.length; i++) {
+        canvas.drawLine(traco[i - 1], traco[i], paint);
+      }
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _AssinaturaPainter oldDelegate) => true;
 }

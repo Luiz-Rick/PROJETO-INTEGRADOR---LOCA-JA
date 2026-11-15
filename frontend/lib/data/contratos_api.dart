@@ -72,6 +72,7 @@ class ContratosApi {
     required String hash,
     required String senha,
     required Uint8List foto,
+    Uint8List? assinaturaManuscrita,
     required Map<String, Object?> localizacao,
     required bool aceito,
   }) async {
@@ -80,6 +81,9 @@ class ContratosApi {
           'sha256_documento': hash,
           'senha': senha,
           'foto_base64': base64Encode(foto),
+          'assinatura_manuscrita_base64': assinaturaManuscrita == null
+              ? null
+              : base64Encode(assinaturaManuscrita),
           'localizacao': localizacao,
           'aceito': aceito,
         });
