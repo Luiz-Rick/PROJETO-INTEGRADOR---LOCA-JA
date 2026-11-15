@@ -294,7 +294,45 @@ class AuthApi {
         resposta['vendedores'] is! List) {
       throw const AuthApiException('A API retornou um dashboard inválido.');
     }
+
     return resposta;
+  }
+
+  Future<List<Map<String, dynamic>>> listarAnunciosMotos() async {
+    final resposta = await get('/catalogo-motos');
+    final anuncios = resposta['anuncios'];
+    if (anuncios is! List) {
+      throw const AuthApiException('A API retornou anúncios inválidos.');
+    }
+    return [
+      for (final anuncio in anuncios)
+        if (anuncio is Map<String, dynamic>) anuncio,
+    ];
+  }
+
+  Future<void> salvarAnuncioMoto(Map<String, Object?> anuncio) async {
+    await postAutenticado('/catalogo-motos', anuncio);
+  }
+
+  Future<void> removerAnuncioMoto(String id) async {
+    late final http.Response resposta;
+    try {
+      resposta = await _client
+          .delete(
+            Uri.parse('$_baseUrl/catalogo-motos/${Uri.encodeComponent(id)}'),
+            headers: _headers,
+          )
+          .timeout(const Duration(seconds: 15));
+    } on http.ClientException {
+      throw AuthApiException(
+        'Não foi possível conectar a $_baseUrl/catalogo-motos.',
+      );
+    } on TimeoutException {
+      throw const AuthApiException(
+        'Sem resposta da API ao remover o anúncio após 15 segundos.',
+      );
+    }
+    _validarResposta(resposta);
   }
 
   Future<void> decidirCadastroAdmin({

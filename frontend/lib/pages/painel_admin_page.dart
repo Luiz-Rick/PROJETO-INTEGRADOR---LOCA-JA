@@ -291,12 +291,26 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
       ),
     );
     if (confirmado != true || !context.mounted) return;
-    widget.repository.removerMoto(moto.id);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Anúncio de ${moto.nome} removido.')),
-      );
+    try {
+      if (widget.authApi != null) {
+        await _authApi.removerAnuncioMoto(moto.id);
+      }
+    } on AuthApiException catch (erro) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Não foi possível remover: ${erro.message}')),
+        );
+      }
+      return;
     }
+    widget.repository.removerMoto(moto.id);
+    if (widget.authApi != null) {
+      await widget.repository.atualizarCatalogoMotos();
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Anúncio de ${moto.nome} removido.')),
+    );
   }
 
   Future<void> _abrirEditor(BuildContext context, [Moto? motoOriginal]) async {
@@ -305,10 +319,28 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
       builder: (_) => _CadastroMotoDialog(moto: motoOriginal),
     );
     if (moto == null) return;
+    try {
+      if (widget.authApi != null) {
+        await _authApi.salvarAnuncioMoto(motoToJson(moto));
+      }
+    } on AuthApiException catch (erro) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Não foi possível salvar: ${erro.message}')),
+        );
+      }
+      return;
+    }
     if (motoOriginal == null) {
       widget.repository.adicionarMoto(moto);
     } else {
       widget.repository.atualizarMoto(moto);
+    }
+    // Releia a fonte compartilhada após a gravação. Isso garante que painel,
+    // home, catálogo e páginas de detalhe renderizem exatamente a versão que
+    // foi publicada no servidor.
+    if (widget.authApi != null) {
+      await widget.repository.atualizarCatalogoMotos();
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -810,6 +842,9 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
   late final TextEditingController _cilindrada;
   late final TextEditingController _consumo;
   late final TextEditingController _precoDia;
+  late final TextEditingController _anoFabricacao;
+  late final TextEditingController _descricao;
+  late final TextEditingController _indicacao;
   late final TextEditingController _destaque;
   late List<Uint8List> _fotos;
   var _categoria = 'Urbana';
@@ -826,6 +861,11 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
     _precoDia = TextEditingController(
       text: moto == null || moto.precoDia == 0 ? '' : '${moto.precoDia}',
     );
+    _anoFabricacao = TextEditingController(
+      text: moto == null ? '${DateTime.now().year}' : '${moto.anoFabricacao}',
+    );
+    _descricao = TextEditingController(text: moto?.descricao ?? '');
+    _indicacao = TextEditingController(text: moto?.indicacao ?? '');
     _destaque = TextEditingController(text: moto?.destaque ?? '');
     _fotos = List.of(moto?.fotos ?? const []);
     if (moto != null) {
@@ -841,6 +881,9 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
     _cilindrada.dispose();
     _consumo.dispose();
     _precoDia.dispose();
+    _anoFabricacao.dispose();
+    _descricao.dispose();
+    _indicacao.dispose();
     _destaque.dispose();
     super.dispose();
   }
@@ -894,6 +937,13 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
         : null;
   }
 
+  String? _validarAno(String? value) {
+    final ano = int.tryParse((value ?? '').trim());
+    return ano == null || ano < 1900 || ano > DateTime.now().year + 1
+        ? 'Informe um ano valido'
+        : null;
+  }
+
   void _salvar() {
     if (!_formKey.currentState!.validate()) return;
     final diaria = int.tryParse(_precoDia.text.trim());
@@ -908,6 +958,9 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
         consumo: _consumo.text.trim(),
         precoDia: diaria ?? 0,
         imagem: motoOriginal?.imagem ?? 'assets/images/cg160.jpg',
+        anoFabricacao: int.parse(_anoFabricacao.text.trim()),
+        descricao: _descricao.text.trim(),
+        indicacao: _indicacao.text.trim(),
         destaque: _destaque.text.trim().isEmpty ? null : _destaque.text.trim(),
         disponivelParaAluguel: _aluguel,
         fotos: List.unmodifiable(_fotos),
@@ -930,6 +983,15 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
                 controller: _nome,
                 decoration: const InputDecoration(labelText: 'Nome/modelo'),
                 validator: _validarObrigatorio,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _anoFabricacao,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Ano de fabricacao',
+                ),
+                validator: _validarAno,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -970,6 +1032,22 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
                 controller: _consumo,
                 decoration: const InputDecoration(
                   labelText: 'Consumo (ex.: 35 km/l)',
+                ),
+                validator: _validarObrigatorio,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _descricao,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Descricao'),
+                validator: _validarObrigatorio,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _indicacao,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Indicacao de uso',
                 ),
                 validator: _validarObrigatorio,
               ),

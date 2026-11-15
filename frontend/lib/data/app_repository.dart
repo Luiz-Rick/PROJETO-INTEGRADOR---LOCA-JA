@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'motos.dart' as moto_data;
+import 'auth_api.dart';
 import 'storage_local.dart';
 
 enum PerfilAcesso { cliente, administrador }
@@ -253,6 +254,10 @@ abstract class LocaJaRepository extends ChangeNotifier {
   /// Indica se [carregarEstado] já terminou de restaurar o estado local.
   bool get estadoCarregado;
 
+  /// Busca novamente os anúncios publicados. A mesma lista abastece o painel,
+  /// a página inicial e o catálogo.
+  Future<void> atualizarCatalogoMotos();
+
   void adicionarMoto(moto_data.Moto moto);
   void atualizarMoto(moto_data.Moto moto);
   void removerMoto(String id);
@@ -268,13 +273,17 @@ const _chaveMotosCatalogoEditadas = 'motos_catalogo_editadas';
 const _chaveMotosCatalogoRemovidas = 'motos_catalogo_removidas';
 
 class LocalDemoRepository extends LocaJaRepository {
-  LocalDemoRepository({LocalStore? store}) : _store = store;
+  LocalDemoRepository({LocalStore? store, AuthApi? anunciosApi})
+    : _store = store,
+      _anunciosApi = anunciosApi ?? authApi;
 
   final LocalStore? _store;
+  final AuthApi _anunciosApi;
 
   final List<moto_data.Moto> _motosPersonalizadas = [];
   final Map<String, moto_data.Moto> _motosCatalogoEditadas = {};
   final Set<String> _motosCatalogoRemovidas = {};
+  final Map<String, moto_data.Moto?> _motosCatalogoRemoto = {};
   final List<CadastroCliente> _cadastrosClientes = [];
   PerfilAcesso? _sessaoAtual;
   String _emailCliente = 'mariana@email.com';
@@ -332,7 +341,35 @@ class LocalDemoRepository extends LocaJaRepository {
         }
       }
     }
+    if (store != null) await _carregarCatalogoRemoto();
     _estadoCarregado = true;
+    notifyListeners();
+  }
+
+  Future<void> _carregarCatalogoRemoto() async {
+    try {
+      final anuncios = await _anunciosApi.listarAnunciosMotos();
+      final catalogoRemoto = <String, moto_data.Moto?>{};
+      for (final anuncio in anuncios) {
+        final id = anuncio['id'];
+        if (id is! String) continue;
+        catalogoRemoto[id] = anuncio['ativo'] == false
+            ? null
+            : motoFromJson(anuncio);
+      }
+      // A resposta completa da API é a fonte de verdade: assim uma alteração
+      // feita no painel aparece igualmente em todas as páginas do site.
+      _motosCatalogoRemoto
+        ..clear()
+        ..addAll(catalogoRemoto);
+    } on AuthApiException {
+      // O catálogo local continua disponível quando a API está indisponível.
+    }
+  }
+
+  @override
+  Future<void> atualizarCatalogoMotos() async {
+    await _carregarCatalogoRemoto();
     notifyListeners();
   }
 
@@ -355,14 +392,31 @@ class LocalDemoRepository extends LocaJaRepository {
 
   @override
   List<moto_data.Moto> get motos {
-    final resultado = <moto_data.Moto>[..._motosPersonalizadas];
+    // Enquanto a API não responde, preservamos os anúncios locais. Quando ela
+    // responde, o catálogo remoto passa a prevalecer para evitar que uma cópia
+    // antiga esconda uma atualização publicada por um administrador.
+    final resultado = <moto_data.Moto>[
+      for (final moto in _motosPersonalizadas)
+        if (!_motosCatalogoRemoto.containsKey(moto.id)) moto,
+    ];
     for (final catalogo in moto_data.motos) {
+      if (_motosCatalogoRemoto.containsKey(catalogo.id)) {
+        final remoto = _motosCatalogoRemoto[catalogo.id];
+        if (remoto != null) resultado.add(remoto);
+        continue;
+      }
       if (_motosCatalogoRemovidas.contains(catalogo.id)) continue;
       final editada = _motosCatalogoEditadas[catalogo.id];
       if (editada != null) {
         resultado.add(editada);
       } else {
         resultado.add(catalogo);
+      }
+    }
+    for (final entry in _motosCatalogoRemoto.entries) {
+      if (entry.value != null &&
+          !moto_data.motos.any((moto) => moto.id == entry.key)) {
+        resultado.add(entry.value!);
       }
     }
     return List.unmodifiable(resultado);
@@ -397,7 +451,11 @@ class LocalDemoRepository extends LocaJaRepository {
 
   @override
   void adicionarMoto(moto_data.Moto moto) {
-    _motosPersonalizadas.insert(0, moto);
+    if (_motosCatalogoRemoto.containsKey(moto.id)) {
+      _motosCatalogoRemoto[moto.id] = moto;
+    } else {
+      _motosPersonalizadas.insert(0, moto);
+    }
     _persistirMotos();
     notifyListeners();
   }
@@ -409,6 +467,10 @@ class LocalDemoRepository extends LocaJaRepository {
     );
     if (indexPersonalizada >= 0) {
       _motosPersonalizadas[indexPersonalizada] = moto;
+    } else if (_motosCatalogoRemoto.containsKey(moto.id)) {
+      // Também cobre anúncios criados no painel que ainda não existem no
+      // catálogo fixo do aplicativo.
+      _motosCatalogoRemoto[moto.id] = moto;
     } else if (moto_data.motos.any((item) => item.id == moto.id)) {
       _motosCatalogoEditadas[moto.id] = moto;
     } else {
@@ -425,6 +487,18 @@ class LocalDemoRepository extends LocaJaRepository {
     );
     if (indexPersonalizada >= 0) {
       _motosPersonalizadas.removeAt(indexPersonalizada);
+      _persistirMotos();
+      notifyListeners();
+      return;
+    }
+    if (_motosCatalogoRemoto.containsKey(id)) {
+      _motosCatalogoRemoto[id] = null;
+      _motosCatalogoEditadas.remove(id);
+      if (moto_data.motos.any((item) => item.id == id)) {
+        _motosCatalogoRemovidas.add(id);
+      }
+      _persistirMotos();
+      notifyListeners();
       return;
     }
     _motosCatalogoEditadas.remove(id);
