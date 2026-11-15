@@ -1,5 +1,19 @@
 # LocaJá
 
+## Compatibilidade após a correção do backend (15/11/2026)
+
+O backend usa o esquema consolidado e a migração `001_operacional`. Valores
+monetários do catálogo e dos contratos chegam como strings decimais e são
+convertidos explicitamente neste aplicativo, preservando os centavos na exibição.
+Recuperação de senha envia e-mail junto com o código. Logout revoga a sessão no
+servidor e mudança de senha exige novo login. A persistência nativa inicializa
+SharedPreferences antes da leitura.
+
+As correções de API não implementam uma nova tela de checkout: a simulação
+continua demonstrativa e não cria reservas. Reservas/pagamentos reais já possuem
+endpoints no backend; a ligação desses fluxos às telas ainda é uma entrega de
+frontend. Leia `LOCA JA SERV/docs/API.md` e `AUDITORIA_CORRECOES.md`.
+
 Aplicativo Flutter para locação de motos.
 
 ## Executar
@@ -109,6 +123,26 @@ O formulário de cadastro envia os dados suportados pelo esquema do backend e
 armazena as fotos enviadas na pasta local do cliente. A fila de análise do
 painel administrativo é carregada do backend protegido e permite aprovar ou
 rejeitar os cadastros pendentes.
+
+## Contratos e assinatura
+
+O cliente pode solicitar a reserva na simulação e abrir **Meus aluguéis** para
+ler/baixar o contrato e enviar aceite, senha, foto do rosto e geolocalização.
+Nome, CPF, CEP, endereço, telefone, moto, datas e valores vêm do banco do backend.
+O contrato apresentado é preservado mesmo que o cadastro seja alterado depois.
+
+O painel **Contratos e análise facial** permite cadastrar os dados da locadora,
+completar condições/vistoria e conferir a selfie com o documento. O aceite fica
+em análise até a decisão: não há prova de vida nem reconhecimento automático.
+A confirmação e o PDF seguem por e-mail após a aprovação, via worker persistente.
+A retirada também depende de pagamento confirmado.
+
+O app não recebe chaves de criptografia ou credenciais MySQL. O backend armazena
+as evidências cifradas. Câmera e localização exigem permissão; no navegador, use
+HTTPS ou localhost. A câmera não prova por si só que a pessoa está viva/presente.
+O Android de produção recusa HTTP; apenas a variante debug permite HTTP local.
+
+Configuração completa: `LOCA JA SERV/docs/CONTRATOS_ASSINATURA.md`.
 
 ## Convenções atuais
 

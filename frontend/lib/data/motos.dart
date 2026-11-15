@@ -24,7 +24,7 @@ class Moto {
   final String cilindrada;
   final String cambio;
   final String consumo;
-  final int precoDia;
+  final num precoDia;
   final String imagem;
   final int anoFabricacao;
   final String descricao;
@@ -277,7 +277,8 @@ const motos = [
     anoFabricacao: 2025,
     descricao:
         'Naked compacta com visual moderno e pilotagem ágil no trânsito.',
-    indicacao: 'Ideal para quem quer desempenho a mais sem abrir mão da prática.',
+    indicacao:
+        'Ideal para quem quer desempenho a mais sem abrir mão da prática.',
   ),
   Moto(
     id: 'xsr-155',
@@ -304,8 +305,7 @@ const motos = [
     precoDia: 279,
     imagem: 'assets/images/moto-fazer250.jpg',
     anoFabricacao: 2024,
-    descricao:
-        'Naked bicilíndrica com torque generoso e pilotagem viciante.',
+    descricao: 'Naked bicilíndrica com torque generoso e pilotagem viciante.',
     indicacao:
         'Recomendada para pilotos experientes, cidade e rodovia com diversão.',
   ),
@@ -336,8 +336,7 @@ const motos = [
     anoFabricacao: 2025,
     descricao:
         'Naked esportiva com ergonomia confortável e resposta pronta do motor.',
-    indicacao:
-        'Ideal para o dia a dia com cara de esportiva e bom desempenho.',
+    indicacao: 'Ideal para o dia a dia com cara de esportiva e bom desempenho.',
   ),
   Moto(
     id: 'lead-125',
@@ -351,7 +350,8 @@ const motos = [
     anoFabricacao: 2024,
     descricao:
         'Scooter espaçosa, com baú amplo e excelente custo por quilômetro.',
-    indicacao: 'Perfeita para entregas, compras e deslocamentos urbanos práticos.',
+    indicacao:
+        'Perfeita para entregas, compras e deslocamentos urbanos práticos.',
   ),
   Moto(
     id: 'freego-125',
@@ -377,10 +377,8 @@ const motos = [
     precoDia: 119,
     imagem: 'assets/images/Yamaha-XMAX-300.jpg',
     anoFabricacao: 2024,
-    descricao:
-        'Scooter europeia com acabamento caprichado e pilotagem leve.',
-    indicacao:
-        'Recomendada para quem valoriza design e conforto na cidade.',
+    descricao: 'Scooter europeia com acabamento caprichado e pilotagem leve.',
+    indicacao: 'Recomendada para quem valoriza design e conforto na cidade.',
   ),
   Moto(
     id: 'enkyn-125',
@@ -394,8 +392,7 @@ const motos = [
     anoFabricacao: 2024,
     descricao:
         'Moto urbana simples e resistente, com manutenção barata e fácil.',
-    indicacao:
-        'Indicada para o dia a dia econômico e para primeiro condutor.',
+    indicacao: 'Indicada para o dia a dia econômico e para primeiro condutor.',
   ),
   Moto(
     id: 'bmw-c-400-gt',
@@ -416,14 +413,13 @@ const motos = [
 ];
 
 String formatarPreco(num valor) {
-  final inteiro = valor.round().toString();
+  final partes = valor.toStringAsFixed(2).split('.');
+  final inteiro = partes[0];
   final buffer = StringBuffer();
   for (var i = 0; i < inteiro.length; i++) {
     final remaining = inteiro.length - i;
     buffer.write(inteiro[i]);
-    if (remaining > 1 && remaining % 3 == 1) {
-      buffer.write('.');
-    }
+    if (remaining > 1 && remaining % 3 == 1) buffer.write('.');
   }
-  return 'R\$ ${buffer.toString()},00';
+  return 'R\$ ${buffer.toString()},${partes[1]}';
 }

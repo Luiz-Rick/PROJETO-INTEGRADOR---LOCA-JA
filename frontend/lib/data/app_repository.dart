@@ -222,7 +222,7 @@ moto_data.Moto motoFromJson(Map<String, dynamic> json) => moto_data.Moto(
   cilindrada: json['cilindrada'] as String? ?? '',
   cambio: json['cambio'] as String? ?? 'Manual',
   consumo: json['consumo'] as String? ?? '',
-  precoDia: (json['precoDia'] as num?)?.toInt() ?? 0,
+  precoDia: num.tryParse('${json['precoDia']}') ?? 0,
   imagem: json['imagem'] as String? ?? 'assets/images/cg160.jpg',
   anoFabricacao: (json['anoFabricacao'] as num?)?.toInt() ?? 2025,
   descricao:
@@ -602,7 +602,7 @@ class _StoreFromPreferences implements LocalStore {
   }
 
   @override
-  Future<String?> get(String key) async => _prefs?.getString(key);
+  Future<String?> get(String key) async => (await _garantir()).getString(key);
 
   @override
   Future<void> remove(String key) async {

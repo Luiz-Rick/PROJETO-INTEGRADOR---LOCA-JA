@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'auth_api.dart';
 
 class Contrato {
@@ -30,7 +33,7 @@ class Contrato {
     motocicletaId: json['id_motocicleta'] as int,
     inicio: json['data_hora_inicio'] as String,
     devolucaoPrevista: json['data_hora_devolucao_prevista'] as String,
-    valorBase: (json['valor_base_locacao'] as num).toDouble(),
+    valorBase: double.parse('${json['valor_base_locacao']}'),
     quantidadeDiarias: json['quantidade_diarias'] as int,
     status: json['status_locacao'] as String,
   );
@@ -40,6 +43,56 @@ class ContratosApi {
   ContratosApi({AuthApi? auth}) : _auth = auth ?? authApi;
 
   final AuthApi _auth;
+
+  Future<Contrato> reservar({
+    required String anuncioId,
+    required DateTime inicio,
+    required DateTime devolucao,
+  }) async {
+    final resposta = await _auth.postAutenticado('/reservas', {
+      'id_anuncio': anuncioId,
+      'data_hora_inicio': inicio.toUtc().toIso8601String(),
+      'data_hora_devolucao_prevista': devolucao.toUtc().toIso8601String(),
+    });
+    return Contrato.fromJson(
+      Map<String, dynamic>.from(resposta['reserva'] as Map),
+    );
+  }
+
+  Future<Map<String, dynamic>> documento(int locacaoId) async {
+    final resposta = await _auth.postAutenticado(
+      '/contratos/locacoes/$locacaoId/documento',
+      {},
+    );
+    return Map<String, dynamic>.from(resposta['documento'] as Map);
+  }
+
+  Future<Map<String, dynamic>> assinar({
+    required String documentoId,
+    required String hash,
+    required String senha,
+    required Uint8List foto,
+    required Map<String, Object?> localizacao,
+    required bool aceito,
+  }) async {
+    final resposta = await _auth
+        .postAutenticado('/contratos/documentos/$documentoId/assinar', {
+          'sha256_documento': hash,
+          'senha': senha,
+          'foto_base64': base64Encode(foto),
+          'localizacao': localizacao,
+          'aceito': aceito,
+        });
+    return Map<String, dynamic>.from(resposta['assinatura'] as Map);
+  }
+
+  Future<Uint8List> baixarPdf(String documentoId, {bool assinado = false}) =>
+      _auth.arquivoAutenticado(
+        '/contratos/documentos/$documentoId/pdf?assinado=$assinado',
+      );
+
+  Future<Uint8List> baixarManifesto(String documentoId) =>
+      _auth.arquivoAutenticado('/contratos/documentos/$documentoId/manifesto');
 
   Future<List<Contrato>> listar() async {
     final resposta = await _auth.get('/locacoes');

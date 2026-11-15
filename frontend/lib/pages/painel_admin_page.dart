@@ -9,6 +9,7 @@ import '../data/app_repository.dart';
 import '../data/motos.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
+import 'gestao_contratos_page.dart';
 
 class PainelAdminPage extends StatefulWidget {
   const PainelAdminPage({super.key, required this.repository, this.authApi});
@@ -124,6 +125,19 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                 style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 24),
+              if (widget.authApi != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => GestaoContratosPage(auth: _authApi),
+                      ),
+                    ),
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: const Text('Contratos e análise facial'),
+                  ),
+                ),
               Wrap(
                 spacing: 14,
                 runSpacing: 14,
@@ -931,9 +945,13 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
 
   String? _validarPreco(String? value, bool ativo) {
     if (!ativo) return null;
-    final preco = int.tryParse((value ?? '').trim());
-    return preco == null || preco <= 0
-        ? 'Informe um valor inteiro maior que zero'
+    final preco = num.tryParse((value ?? '').trim());
+    return preco == null ||
+            !preco.isFinite ||
+            preco <= 0 ||
+            preco > 99999999.99 ||
+            (preco * 100 - (preco * 100).round()).abs() > 0.00001
+        ? 'Informe um valor maior que zero'
         : null;
   }
 
@@ -946,7 +964,7 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
 
   void _salvar() {
     if (!_formKey.currentState!.validate()) return;
-    final diaria = int.tryParse(_precoDia.text.trim());
+    final diaria = num.tryParse(_precoDia.text.trim());
     final motoOriginal = widget.moto;
     Navigator.of(context).pop(
       Moto(

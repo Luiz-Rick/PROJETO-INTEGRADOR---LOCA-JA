@@ -1,0 +1,392 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../data/auth_api.dart';
+import '../data/contratos_api.dart';
+
+const _empresaCampos = {
+  'razao_social': 'Razão social',
+  'cnpj': 'CNPJ',
+  'endereco': 'Endereço completo da locadora',
+  'representante': 'Nome do representante',
+  'cpf_representante': 'CPF do representante',
+  'atendimento': 'Canal de atendimento',
+  'emergencia': 'Canal de emergência',
+  'canal_privacidade': 'Canal de privacidade',
+  'contato_privacidade': 'Responsável pela privacidade',
+  'foro': 'Comarca prevista no contrato',
+  'aviso_privacidade': 'Aviso de privacidade completo',
+  'prazo_retencao': 'Política e prazo de retenção das evidências',
+};
+const _condicoesCampos = {
+  'vistoria':
+      'Vistoria prévia: estado, pneus, luzes, avarias e itens entregues',
+  'protecao': 'Proteção: coberturas, exclusões e franquia',
+  'cancelamento': 'Política de cancelamento e ausência na retirada',
+  'limite_territorial': 'Limite territorial e condutor autorizado',
+  'quilometragem': 'Limite de quilômetros e preço do excedente',
+  'combustivel':
+      'Combustível: nível, exigência de devolução e cálculo de diferenças',
+};
+
+class GestaoContratosPage extends StatefulWidget {
+  const GestaoContratosPage({super.key, required this.auth});
+  final AuthApi auth;
+  @override
+  State<GestaoContratosPage> createState() => _GestaoContratosPageState();
+}
+
+class _GestaoContratosPageState extends State<GestaoContratosPage> {
+  final _empresa = {
+    for (final key in _empresaCampos.keys) key: TextEditingController(),
+  };
+  final _condicoes = {
+    for (final key in _condicoesCampos.keys) key: TextEditingController(),
+  };
+  List<Contrato> _locacoes = [];
+  List<Map<String, dynamic>> _analises = [];
+  int? _locacao;
+  bool _conferido = false;
+  bool _ocupado = false;
+  String? _mensagem;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [..._empresa.values, ..._condicoes.values]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _executar(Future<void> Function() fn) async {
+    setState(() {
+      _ocupado = true;
+      _mensagem = null;
+    });
+    try {
+      await fn();
+    } on AuthApiException catch (e) {
+      if (mounted) setState(() => _mensagem = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _mensagem = 'Não foi possível concluir esta operação.');
+      }
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  Future<void> _atualizar() async {
+    final result = await widget.auth.get('/contratos/analises');
+    final rentals = await ContratosApi(auth: widget.auth).listar();
+    if (!mounted) return;
+    setState(() {
+      _analises = (result['analises'] as List)
+          .map((v) => Map<String, dynamic>.from(v as Map))
+          .toList();
+      _locacoes = rentals
+          .where(
+            (c) =>
+                c.status == 'RESERVA_PENDENTE' ||
+                c.status == 'RESERVA_CONFIRMADA',
+          )
+          .toList();
+    });
+  }
+
+  Future<void> _carregar() => _executar(() async {
+    final config =
+        (await widget.auth.get('/contratos/configuracao'))['configuracao']
+            as Map?;
+    if (!mounted) return;
+    if (config != null) {
+      for (final e in _empresa.entries) {
+        e.value.text = '${config[e.key] ?? ''}';
+      }
+    }
+    await _atualizar();
+  });
+
+  Future<void> _analisar(Map<String, dynamic> item) => _executar(() async {
+    final signature = item['id_assinatura'];
+    final face = await widget.auth.arquivoAutenticado(
+      '/contratos/assinaturas/$signature/foto',
+      dados: {
+        'justificativa':
+            'Conferência facial do contrato ${item['codigo_contrato']}',
+      },
+    );
+    Uint8List? document;
+    try {
+      document = await widget.auth.arquivoAutenticado(
+        '/admin/cadastros/${item['id_cliente']}/documentos/frente_cnh',
+      );
+    } on AuthApiException {
+      /* A análise presencial pode usar o documento original. */
+    }
+    if (!mounted) return;
+    final reason = TextEditingController();
+    var compared = false;
+    Map<String, Object?>? decision;
+    try {
+      decision = await showDialog<Map<String, Object?>>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setDialog) => AlertDialog(
+            title: Text('Analisar: ${item['nome_cliente']}'),
+            content: SizedBox(
+              width: 620,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Compare o rosto com a CNH e confira a identidade. Esta decisão humana não realiza prova de vida automatizada.',
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 220, child: Image.memory(face)),
+                    const Text('Selfie enviada para este contrato'),
+                    if (document != null) ...[
+                      SizedBox(height: 220, child: Image.memory(document)),
+                      const Text('CNH cadastrada'),
+                    ] else
+                      const Text(
+                        'CNH digital indisponível. Só aprove após conferir o documento original presencialmente.',
+                      ),
+                    CheckboxListTile(
+                      value: compared,
+                      onChanged: (v) => setDialog(() => compared = v ?? false),
+                      title: const Text(
+                        'Comparei o rosto com o documento e confirmei a identidade.',
+                      ),
+                    ),
+                    TextField(
+                      controller: reason,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        labelText: 'Parecer e motivo da decisão',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Voltar'),
+              ),
+              TextButton(
+                onPressed: () {
+                  if (reason.text.trim().isNotEmpty) {
+                    Navigator.pop(context, {
+                      'aprovado': false,
+                      'motivo': reason.text.trim(),
+                    });
+                  }
+                },
+                child: const Text('Rejeitar'),
+              ),
+              FilledButton(
+                onPressed: compared
+                    ? () {
+                        if (reason.text.trim().isNotEmpty) {
+                          Navigator.pop(context, {
+                            'aprovado': true,
+                            'comparacao_documento_confirmada': true,
+                            'motivo': reason.text.trim(),
+                          });
+                        }
+                      }
+                    : null,
+                child: const Text('Aprovar análise'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      reason.dispose();
+      PaintingBinding.instance.imageCache.evict(MemoryImage(face));
+      if (document != null) {
+        PaintingBinding.instance.imageCache.evict(MemoryImage(document));
+      }
+    }
+    if (decision != null) {
+      await widget.auth.putAutenticado(
+        '/contratos/assinaturas/$signature/analise',
+        decision,
+      );
+      await _atualizar();
+    }
+  });
+
+  Widget _campos(
+    Map<String, String> labels,
+    Map<String, TextEditingController> controllers,
+  ) => Column(
+    children: [
+      for (final key in labels.keys)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: TextField(
+            controller: controllers[key],
+            maxLines:
+                key == 'aviso_privacidade' || _condicoesCampos.containsKey(key)
+                ? 3
+                : 1,
+            decoration: InputDecoration(
+              labelText: labels[key],
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Contratos e análise facial'),
+      actions: [
+        IconButton(
+          onPressed: _ocupado ? null : _carregar,
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    ),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 950),
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            if (_ocupado) const LinearProgressIndicator(),
+            if (_mensagem != null)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(_mensagem!),
+              ),
+            const Text(
+              'Dados de clientes, moto, período e valores são obtidos automaticamente do banco. Cadastre aqui apenas as informações da locadora e as condições que faltarem.',
+            ),
+            ExpansionTile(
+              title: const Text('Dados da locadora e privacidade'),
+              children: [
+                _campos(_empresaCampos, _empresa),
+                FilledButton(
+                  onPressed: _ocupado
+                      ? null
+                      : () => _executar(() async {
+                          await widget.auth
+                              .putAutenticado('/contratos/configuracao', {
+                                for (final e in _empresa.entries)
+                                  e.key: e.value.text.trim(),
+                              });
+                          if (mounted) {
+                            setState(
+                              () => _mensagem =
+                                  'Dados da locadora salvos no banco.',
+                            );
+                          }
+                        }),
+                  child: const Text('Salvar dados da locadora'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            ExpansionTile(
+              title: const Text('Completar condições e emitir contrato'),
+              children: [
+                DropdownButtonFormField<int>(
+                  initialValue: _locacao,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Reserva'),
+                  items: [
+                    for (final r in _locacoes)
+                      DropdownMenuItem(
+                        value: r.id,
+                        child: Text(
+                          '${r.codigo} — R\$ ${r.valorBase.toStringAsFixed(2)}',
+                        ),
+                      ),
+                  ],
+                  onChanged: _ocupado
+                      ? null
+                      : (value) => setState(() {
+                          _locacao = value;
+                          _conferido = false;
+                          for (final c in _condicoes.values) {
+                            c.clear();
+                          }
+                        }),
+                ),
+                const SizedBox(height: 16),
+                _campos(_condicoesCampos, _condicoes),
+                CheckboxListTile(
+                  value: _conferido,
+                  onChanged: (v) => setState(() => _conferido = v ?? false),
+                  title: const Text(
+                    'Conferi os documentos e a elegibilidade da cláusula 2: idade, CNH definitiva e tempo de emissão.',
+                  ),
+                ),
+                FilledButton(
+                  onPressed: _ocupado || _locacao == null || !_conferido
+                      ? null
+                      : () => _executar(() async {
+                          await widget.auth.putAutenticado(
+                            '/contratos/locacoes/$_locacao/preparacao',
+                            {
+                              for (final e in _condicoes.entries)
+                                e.key: e.value.text.trim(),
+                              'elegibilidade_conferida': _conferido,
+                            },
+                          );
+                          await ContratosApi(
+                            auth: widget.auth,
+                          ).documento(_locacao!);
+                          if (mounted) {
+                            setState(
+                              () => _mensagem =
+                                  'Contrato emitido com os dados do banco. O cliente pode acessar pela área Meus aluguéis.',
+                            );
+                          }
+                        }),
+                  child: const Text('Salvar condições e emitir'),
+                ),
+              ],
+            ),
+            const Divider(height: 40),
+            Text(
+              'Análises faciais pendentes',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            if (_analises.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(18),
+                child: Text('Nenhuma assinatura aguardando análise.'),
+              ),
+            for (final item in _analises)
+              ListTile(
+                title: Text(
+                  '${item['nome_cliente']} — ${item['codigo_contrato']}',
+                ),
+                subtitle: Text('Aceite recebido: ${item['recebido_em']} UTC'),
+                trailing: FilledButton(
+                  onPressed: _ocupado ? null : () => _analisar(item),
+                  child: const Text('Analisar'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

@@ -20,6 +20,7 @@ void main() {
       return http.Response(
         jsonEncode({
           'tipo_usuario': 'cliente',
+          'access_token': 'test-token',
           'usuario': {'id': 12, 'nome': 'Ana', 'email': 'ana@example.com'},
         }),
         200,
@@ -133,7 +134,10 @@ void main() {
         expect(request.method, 'POST');
         expect(request.url.path, '/auth/recuperacao/validar');
         expect(request.headers['content-type'], 'application/json');
-        expect(jsonDecode(request.body), {'token': '012345'});
+        expect(jsonDecode(request.body), {
+          'token': '012345',
+          'email': 'ana@example.com',
+        });
         return http.Response(
           jsonEncode({'message': 'Token validado com sucesso'}),
           200,
@@ -142,7 +146,7 @@ void main() {
       final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
 
       await expectLater(
-        api.validarRecuperacaoSenha(token: '012345'),
+        api.validarRecuperacaoSenha(token: '012345', email: 'ana@example.com'),
         completes,
       );
     },
@@ -157,6 +161,7 @@ void main() {
         expect(request.headers['content-type'], 'application/json');
         expect(jsonDecode(request.body), {
           'token': '654321',
+          'email': 'ana@example.com',
           'nova_senha': 'nova-senha-segura',
         });
         return http.Response(
@@ -169,6 +174,7 @@ void main() {
       await expectLater(
         api.confirmarRecuperacaoSenha(
           token: '654321',
+          email: 'ana@example.com',
           novaSenha: 'nova-senha-segura',
         ),
         completes,
@@ -379,6 +385,7 @@ void main() {
       return http.Response(
         jsonEncode({
           'tipo_usuario': 'cliente',
+          'access_token': 'test-token',
           'usuario': {'id': 12, 'nome': 'Ana', 'email': 'ana@example.com'},
         }),
         200,

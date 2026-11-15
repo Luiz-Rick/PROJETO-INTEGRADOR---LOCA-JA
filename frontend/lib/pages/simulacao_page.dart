@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/auth_api.dart';
+import '../data/contratos_api.dart';
 import '../data/documentos.dart' as documentos;
 import '../data/motos.dart';
 import '../data/reserva_busca.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
 import '../widgets/date_input_formatter.dart';
+import 'assinatura_contrato_page.dart';
 
 class SimulacaoPage extends StatefulWidget {
   const SimulacaoPage({
@@ -53,6 +55,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   var _dias = 3;
   final _selectedExtras = <String>{};
   var _confirmed = false;
+  var _reservando = false;
   int? _perfilIdCarregado;
 
   @override
@@ -122,7 +125,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     orElse: () => _motosParaAlugar.first,
   );
 
-  int get _subtotal => _moto.precoDia * _dias;
+  num get _subtotal => _moto.precoDia * _dias;
   int get _extrasTotal => _extras
       .where((extra) => _selectedExtras.contains(extra.id))
       .fold(0, (sum, extra) => sum + extra.value * _dias);
@@ -131,7 +134,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
       : _dias >= 7
       ? _subtotal * 0.10
       : 0;
-  double get _total => _subtotal - _desconto + _extrasTotal;
+  double get _total => (_subtotal - _desconto + _extrasTotal).toDouble();
 
   String get _resumoConfirmado {
     final condutor = _nomeCondutorController.text.trim();
@@ -230,6 +233,61 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   void _confirmar() {
     if (!_validarTudo()) return;
     setState(() => _confirmed = true);
+  }
+
+  Future<void> _solicitarReserva() async {
+    if (!authApi.autenticado) {
+      widget.onNavigate();
+      return;
+    }
+    if (!_validarTudo()) return;
+    if (_selectedExtras.isNotEmpty) {
+      _aviso(
+        'Os extras da simulação exigem confirmação da locadora. Desmarque-os para reservar apenas a moto.',
+      );
+      return;
+    }
+    final horario = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 10, minute: 0),
+      helpText: 'Horário de retirada e devolução',
+    );
+    if (horario == null || !mounted) return;
+    final retirada = documentos.dataBrasileira(_retiradaController.text)!;
+    final devolucao = documentos.dataBrasileira(_devolucaoController.text)!;
+    setState(() => _reservando = true);
+    try {
+      final contrato = await contratosApi.reservar(
+        anuncioId: _moto.id,
+        inicio: DateTime(
+          retirada.year,
+          retirada.month,
+          retirada.day,
+          horario.hour,
+          horario.minute,
+        ),
+        devolucao: DateTime(
+          devolucao.year,
+          devolucao.month,
+          devolucao.day,
+          horario.hour,
+          horario.minute,
+        ),
+      );
+      if (!mounted) return;
+      _aviso(
+        'Reserva ${contrato.codigo} criada: R\$ ${contrato.valorBase.toStringAsFixed(2)}. O contrato usa seu cadastro aprovado. Nenhum pagamento foi confirmado.',
+      );
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AssinaturaContratoPage(locacaoId: contrato.id),
+        ),
+      );
+    } on AuthApiException catch (erro) {
+      if (mounted) _aviso(erro.message);
+    } finally {
+      if (mounted) setState(() => _reservando = false);
+    }
   }
 
   static String? _validarRetirada(String? value) {
@@ -364,6 +422,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                     confirmed: _confirmed,
                     resumoConfirmado: _resumoConfirmado,
                     onLogin: widget.onNavigate,
+                    onReservar: _reservando ? null : _solicitarReserva,
                   );
 
                   if (compact) {
@@ -792,17 +851,19 @@ class _SummaryCard extends StatelessWidget {
     required this.confirmed,
     required this.resumoConfirmado,
     required this.onLogin,
+    required this.onReservar,
   });
 
   final Moto moto;
   final int dias;
-  final int subtotal;
+  final num subtotal;
   final int extrasTotal;
   final double desconto;
   final double total;
   final bool confirmed;
   final String resumoConfirmado;
   final VoidCallback onLogin;
+  final VoidCallback? onReservar;
 
   @override
   Widget build(BuildContext context) {
@@ -858,6 +919,12 @@ class _SummaryCard extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onReservar,
+              icon: const Icon(Icons.description_outlined),
+              label: const Text('Solicitar reserva e contrato'),
+            ),
             if (confirmed) ...[
               const SizedBox(height: 16),
               Container(
@@ -882,15 +949,19 @@ class _SummaryCard extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: onLogin,
+                  onPressed: authApi.autenticado ? onReservar : onLogin,
                   icon: const Icon(Icons.login),
-                  label: const Text('Fazer login para alugar'),
+                  label: Text(
+                    authApi.autenticado
+                        ? 'Continuar para reserva'
+                        : 'Fazer login para alugar',
+                  ),
                 ),
               ),
             ],
             const SizedBox(height: 12),
             const Text(
-              'Valores ilustrativos. Esta simulação é demonstrativa.',
+              'A simulação inclui condições ilustrativas. A reserva usa os valores cadastrados pela locadora, sem extras ou descontos simulados.',
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
           ],

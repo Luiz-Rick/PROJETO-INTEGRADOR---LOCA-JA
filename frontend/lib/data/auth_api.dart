@@ -188,6 +188,14 @@ class AuthApi {
     _usuarioId = null;
   }
 
+  Future<void> sair() async {
+    try {
+      if (autenticado) await postAutenticado('/auth/logout', const {});
+    } finally {
+      encerrarSessao();
+    }
+  }
+
   Future<UsuarioAutenticado> login({
     required String email,
     required String senha,
@@ -220,9 +228,12 @@ class AuthApi {
       );
     }
     final token = resposta['access_token'];
-    if (token is String && token.isNotEmpty) {
-      _accessToken = token;
+    if (token is! String || token.isEmpty) {
+      throw const AuthApiException(
+        'A API não retornou um token de acesso válido.',
+      );
     }
+    _accessToken = token;
     _usuarioId = usuario['id'] as int;
 
     return UsuarioAutenticado(
@@ -247,8 +258,14 @@ class AuthApi {
     }
   }
 
-  Future<void> validarRecuperacaoSenha({required String token}) async {
-    final resposta = await _post('/auth/recuperacao/validar', {'token': token});
+  Future<void> validarRecuperacaoSenha({
+    required String token,
+    required String email,
+  }) async {
+    final resposta = await _post('/auth/recuperacao/validar', {
+      'token': token,
+      'email': email,
+    });
     if (resposta['message'] is! String) {
       throw const AuthApiException(
         'A API retornou uma resposta inesperada ao validar o token.',
@@ -258,10 +275,12 @@ class AuthApi {
 
   Future<void> confirmarRecuperacaoSenha({
     required String token,
+    required String email,
     required String novaSenha,
   }) async {
     final resposta = await _post('/auth/recuperacao/confirmar', {
       'token': token,
+      'email': email,
       'nova_senha': novaSenha,
     });
     if (resposta['message'] is! String) {
@@ -394,6 +413,7 @@ class AuthApi {
       'senha_atual': senhaAtual,
       'nova_senha': novaSenha,
     });
+    encerrarSessao();
   }
 
   Future<void> enviarFotosCliente({
@@ -558,6 +578,36 @@ class AuthApi {
     'Content-Type': 'application/json',
     if (_accessToken != null) 'Authorization': 'Bearer $_accessToken',
   };
+
+  Future<Uint8List> arquivoAutenticado(
+    String caminho, {
+    Map<String, Object?>? dados,
+  }) async {
+    try {
+      final uri = Uri.parse('$_baseUrl$caminho');
+      final resposta =
+          await (dados == null
+                  ? _client.get(uri, headers: _headers)
+                  : _client.post(
+                      uri,
+                      headers: _headers,
+                      body: jsonEncode(dados),
+                    ))
+              .timeout(const Duration(seconds: 30));
+      if (resposta.statusCode < 200 || resposta.statusCode >= 300) {
+        _validarResposta(resposta);
+      }
+      return resposta.bodyBytes;
+    } on TimeoutException {
+      throw const AuthApiException(
+        'O arquivo não respondeu a tempo. Tente novamente.',
+      );
+    } on http.ClientException {
+      throw const AuthApiException(
+        'Não foi possível carregar o arquivo protegido.',
+      );
+    }
+  }
 
   Map<String, dynamic> _validarResposta(http.Response resposta) {
     final Object? corpo;

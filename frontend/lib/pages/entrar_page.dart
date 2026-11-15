@@ -331,6 +331,7 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
     try {
       await widget.authApi.confirmarRecuperacaoSenha(
         token: _codigo.text.trim(),
+        email: _email.text.trim(),
         novaSenha: _senha.text,
       );
       if (!mounted) return;
@@ -358,7 +359,10 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
     });
 
     try {
-      await widget.authApi.validarRecuperacaoSenha(token: _codigo.text.trim());
+      await widget.authApi.validarRecuperacaoSenha(
+        token: _codigo.text.trim(),
+        email: _email.text.trim(),
+      );
       if (!mounted) return;
       setState(() => _tokenValidado = true);
     } on AuthApiException catch (erro) {

@@ -5,6 +5,7 @@ import '../data/app_repository.dart';
 import '../data/auth_api.dart';
 import '../data/contratos_api.dart';
 import '../theme/app_theme.dart';
+import 'assinatura_contrato_page.dart';
 
 enum _SecaoCliente { overview, rentals, payments, profile, security }
 
@@ -57,9 +58,28 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     }
   }
 
+  void _abrirSecao(_SecaoCliente secao) {
+    setState(() {
+      _secao = secao;
+      if (secao == _SecaoCliente.rentals && authApi.autenticado) {
+        _contratos = contratosApi.listar();
+      }
+    });
+  }
+
   PerfilCliente _perfilAtual() {
     final remoto = _perfilAutenticado;
-    if (remoto == null) return widget.repository.perfilCliente;
+    if (remoto == null) {
+      if (!authApi.autenticado) return widget.repository.perfilCliente;
+      return PerfilCliente(
+        nome: _erroConta == null ? 'Carregando conta' : 'Conta indisponível',
+        email: '',
+        telefone: '',
+        cpf: '',
+        cnh: '',
+        endereco: '',
+      );
+    }
     final endereco = remoto.endereco;
     return PerfilCliente(
       nome: remoto.nome,
@@ -184,7 +204,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
               selected: _secao == entry.key,
               avatar: Icon(entry.value.$1, size: 18),
               label: Text(entry.value.$2),
-              onSelected: (_) => setState(() => _secao = entry.key),
+              onSelected: (_) => _abrirSecao(entry.key),
             ),
         ],
       ),
@@ -258,7 +278,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         context,
         title: 'Aluguel atual',
         action: TextButton(
-          onPressed: () => setState(() => _secao = _SecaoCliente.rentals),
+          onPressed: () => _abrirSecao(_SecaoCliente.rentals),
           child: const Text('Ver aluguéis'),
         ),
         child: _empty(
@@ -309,6 +329,11 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         context,
         'Meus aluguéis',
         'Consulte contratos ativos, agendados e encerrados.',
+      ),
+      TextButton.icon(
+        onPressed: () => _abrirSecao(_SecaoCliente.rentals),
+        icon: const Icon(Icons.refresh),
+        label: const Text('Atualizar contratos'),
       ),
       const SizedBox(height: 20),
       _panel(
@@ -364,6 +389,12 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       child: Icon(Icons.two_wheeler_outlined),
                     ),
                     title: Text(contrato.codigo),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            AssinaturaContratoPage(locacaoId: contrato.id),
+                      ),
+                    ),
                     subtitle: Text(
                       '${contrato.status} • ${contrato.quantidadeDiarias} diária(s)',
                     ),
@@ -512,9 +543,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.devices_outlined),
                       title: Text(
-                        sessao.atual
-                            ? 'Dispositivo atual'
-                            : sessao.dispositivo,
+                        sessao.atual ? 'Dispositivo atual' : sessao.dispositivo,
                       ),
                       subtitle: Text(
                         '${sessao.dispositivo}\nExpira em ${_formatarData(sessao.expiraEm)}',
@@ -549,14 +578,29 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: nome, decoration: const InputDecoration(labelText: 'Nome completo')),
-            TextField(controller: email, decoration: const InputDecoration(labelText: 'E-mail')),
-            TextField(controller: telefone, decoration: const InputDecoration(labelText: 'Telefone')),
+            TextField(
+              controller: nome,
+              decoration: const InputDecoration(labelText: 'Nome completo'),
+            ),
+            TextField(
+              controller: email,
+              decoration: const InputDecoration(labelText: 'E-mail'),
+            ),
+            TextField(
+              controller: telefone,
+              decoration: const InputDecoration(labelText: 'Telefone'),
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Salvar'),
+          ),
         ],
       ),
     );
@@ -581,7 +625,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       }
     } on AuthApiException catch (erro) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(erro.message)));
       }
     }
   }
@@ -596,13 +642,27 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: atual, obscureText: true, decoration: const InputDecoration(labelText: 'Senha atual')),
-            TextField(controller: nova, obscureText: true, decoration: const InputDecoration(labelText: 'Nova senha')),
+            TextField(
+              controller: atual,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Senha atual'),
+            ),
+            TextField(
+              controller: nova,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Nova senha'),
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Salvar'),
+          ),
         ],
       ),
     );
@@ -614,13 +674,19 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     try {
       await authApi.alterarSenha(senhaAtual: senhaAtual, novaSenha: novaSenha);
       if (mounted) {
+        widget.repository.encerrarSessao();
+        widget.onNavigate(AppPage.entrar);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Senha alterada com sucesso.')),
+          const SnackBar(
+            content: Text('Senha alterada. Entre novamente na conta.'),
+          ),
         );
       }
     } on AuthApiException catch (erro) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(erro.message)));
       }
     }
   }

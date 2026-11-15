@@ -239,9 +239,14 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     );
   }
 
-  void _logout() {
-    authApi.encerrarSessao();
+  Future<void> _logout() async {
+    try {
+      await authApi.sair();
+    } on AuthApiException {
+      // A sessão local já foi encerrada; token remoto mantém sua expiração.
+    }
     widget.repository.encerrarSessao();
+    if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(AppPage.home.path);
   }
 
