@@ -107,7 +107,8 @@ MySQL.
 
 O formulário de cadastro envia os dados suportados pelo esquema do backend e
 armazena as fotos enviadas na pasta local do cliente. A fila de análise do
-painel administrativo permanece demonstrativa e em memória no app.
+painel administrativo é carregada do backend protegido e permite aprovar ou
+rejeitar os cadastros pendentes.
 
 ## Convenções atuais
 
