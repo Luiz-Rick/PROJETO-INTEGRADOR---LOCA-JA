@@ -24,7 +24,8 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
   late final AuthApi _authApi = widget.authApi ?? authApi;
   Map<String, dynamic>? _dashboard;
   List<AdminCadastro> _cadastros = const [];
-  String? _erro;
+  String? _erroDashboard;
+  String? _erroCadastros;
 
   @override
   void initState() {
@@ -33,20 +34,68 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
   }
 
   Future<void> _carregarDados() async {
+    Map<String, dynamic>? dashboard;
+    List<AdminCadastro>? cadastros;
+    String? erroDashboard;
+    String? erroCadastros;
+
     try {
-      final resultados = await Future.wait([
-        _authApi.obterDashboardAdmin(),
-        _authApi.listarCadastrosAdmin(),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _dashboard = resultados[0] as Map<String, dynamic>;
-        _cadastros = resultados[1] as List<AdminCadastro>;
-        _erro = null;
-      });
+      dashboard = await _authApi.obterDashboardAdmin();
     } on AuthApiException catch (erro) {
-      if (mounted) setState(() => _erro = erro.message);
+      erroDashboard = erro.message;
     }
+
+    try {
+      cadastros = await _authApi.listarCadastrosAdmin();
+    } on AuthApiException catch (erro) {
+      erroCadastros = erro.message;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      if (dashboard != null) _dashboard = dashboard;
+      if (cadastros != null) _cadastros = cadastros;
+      _erroDashboard = erroDashboard;
+      _erroCadastros = erroCadastros;
+    });
+  }
+
+  Widget _avisoDashboard() {
+    if (_erroDashboard == null) return const SizedBox.shrink();
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.warning_amber_outlined),
+        title: const Text('Métricas indisponíveis'),
+        subtitle: Text(_erroDashboard!),
+      ),
+    );
+  }
+
+  Widget _cadastrosApi() {
+    if (_erroCadastros != null) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.error_outline),
+          title: const Text('Não foi possível carregar os cadastros'),
+          subtitle: Text(_erroCadastros!),
+          trailing: IconButton(
+            onPressed: _carregarDados,
+            icon: const Icon(Icons.refresh),
+          ),
+        ),
+      );
+    }
+    return _CadastrosClientesApiCard(
+      cadastros: _cadastros,
+      authApi: _authApi,
+      onDecisao: (cadastro, status) async {
+        await _authApi.decidirCadastroAdmin(
+          idCliente: cadastro.id,
+          status: status,
+        );
+        await _carregarDados();
+      },
+    );
   }
 
   @override
@@ -98,30 +147,10 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                 ],
               ),
               const SizedBox(height: 18),
-              if (_erro != null)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.error_outline),
-                    title: const Text('Não foi possível carregar os dados'),
-                    subtitle: Text(_erro!),
-                    trailing: IconButton(
-                      onPressed: _carregarDados,
-                      icon: const Icon(Icons.refresh),
-                    ),
-                  ),
-                )
-              else if (widget.authApi != null)
-                _CadastrosClientesApiCard(
-                  cadastros: _cadastros,
-                  authApi: _authApi,
-                  onDecisao: (cadastro, status) async {
-                    await _authApi.decidirCadastroAdmin(
-                      idCliente: cadastro.id,
-                      status: status,
-                    );
-                    await _carregarDados();
-                  },
-                ),
+              if (widget.authApi != null) ...[
+                _avisoDashboard(),
+                _cadastrosApi(),
+              ],
               if (widget.authApi == null)
                 _CadastrosClientesCard(repository: widget.repository),
               const SizedBox(height: 18),
