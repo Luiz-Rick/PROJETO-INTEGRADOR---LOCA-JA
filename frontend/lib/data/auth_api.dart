@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'auth_session_store.dart' as sessao;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -140,14 +141,25 @@ class AuthApiException implements Exception {
 }
 
 class AuthApi {
-  AuthApi({http.Client? client, String? baseUrl})
-    : _client = client ?? http.Client(),
-      _baseUrl = (baseUrl ?? ApiConfig.baseUrl).replaceFirst(
-        RegExp(r'/+$'),
-        '',
-      );
+  AuthApi({
+    http.Client? client,
+    String? baseUrl,
+    String? Function()? lerToken,
+    void Function(String)? salvarToken,
+    void Function()? removerToken,
+  }) : _client = client ?? http.Client(),
+       _lerToken = lerToken ?? sessao.lerTokenSessao,
+       _salvarToken = salvarToken ?? sessao.salvarTokenSessao,
+       _removerToken = removerToken ?? sessao.removerTokenSessao,
+       _baseUrl = (baseUrl ?? ApiConfig.baseUrl).replaceFirst(
+         RegExp(r'/+$'),
+         '',
+       );
 
   final http.Client _client;
+  final String? Function() _lerToken;
+  final void Function(String) _salvarToken;
+  final void Function() _removerToken;
   final String _baseUrl;
   String? _accessToken;
   String? _cadastroUploadToken;
@@ -183,6 +195,7 @@ class AuthApi {
   }
 
   void encerrarSessao() {
+    _removerToken();
     _accessToken = null;
     _cadastroUploadToken = null;
     _usuarioId = null;
@@ -235,6 +248,7 @@ class AuthApi {
     }
     _accessToken = token;
     _usuarioId = usuario['id'] as int;
+    _salvarToken(token);
 
     return UsuarioAutenticado(
       id: usuario['id'] as int,
@@ -247,6 +261,56 @@ class AuthApi {
         _ => null,
       },
     );
+  }
+
+  Future<UsuarioAutenticado?> restaurarSessao() async {
+    final token = _lerToken();
+    if (token == null || token.isEmpty) return null;
+    try {
+      final resposta = await _client
+          .get(
+            Uri.parse('$_baseUrl/auth/sessao'),
+            headers: {'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 15));
+      if (resposta.statusCode == 401 || resposta.statusCode == 403) {
+        _removerToken();
+        return null;
+      }
+      if (resposta.statusCode != 200) return null;
+      final dados = _validarResposta(resposta);
+      final usuario = dados['usuario'];
+      final tipo = dados['tipo_usuario'];
+      if (usuario is! Map<String, dynamic> ||
+          usuario['id'] is! int ||
+          usuario['nome'] is! String ||
+          usuario['email'] is! String ||
+          (tipo != 'cliente' && tipo != 'funcionario') ||
+          (tipo == 'funcionario' &&
+              usuario['perfil'] != 'FUNCIONARIO' &&
+              usuario['perfil'] != 'ADMINISTRADOR')) {
+        return null;
+      }
+      _accessToken = token;
+      _usuarioId = usuario['id'] as int;
+      return UsuarioAutenticado(
+        id: usuario['id'] as int,
+        nome: usuario['nome'] as String,
+        email: usuario['email'] as String,
+        tipo: tipo == 'cliente' ? TipoUsuario.cliente : TipoUsuario.funcionario,
+        perfilFuncionario: usuario['perfil'] == 'ADMINISTRADOR'
+            ? PerfilFuncionario.administrador
+            : usuario['perfil'] == 'FUNCIONARIO'
+            ? PerfilFuncionario.funcionario
+            : null,
+      );
+    } on TimeoutException {
+      return null;
+    } on http.ClientException {
+      return null;
+    } on AuthApiException {
+      return null;
+    }
   }
 
   Future<void> solicitarRecuperacaoSenha({required String email}) async {

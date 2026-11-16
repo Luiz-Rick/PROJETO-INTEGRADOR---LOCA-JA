@@ -8,6 +8,78 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('sessão é restaurada após recarregar e removida ao sair', () async {
+    String? salvo;
+    final client = MockClient((request) async {
+      if (request.url.path == '/auth/login') {
+        return http.Response(
+          jsonEncode({
+            'access_token': 'jwt-valido',
+            'tipo_usuario': 'cliente',
+            'usuario': {
+              'id': 4,
+              'nome': 'Cliente',
+              'email': 'cliente@example.test',
+            },
+          }),
+          200,
+        );
+      }
+      expect(request.headers['authorization'], 'Bearer jwt-valido');
+      if (request.url.path == '/auth/sessao') {
+        return http.Response(
+          jsonEncode({
+            'tipo_usuario': 'cliente',
+            'usuario': {
+              'id': 4,
+              'nome': 'Cliente',
+              'email': 'cliente@example.test',
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response('{"message":"ok"}', 200);
+    });
+    AuthApi criar() => AuthApi(
+      client: client,
+      lerToken: () => salvo,
+      salvarToken: (v) => salvo = v,
+      removerToken: () => salvo = null,
+    );
+    await criar().login(email: 'cliente@example.test', senha: 'senha');
+    final recarregado = criar();
+    final usuario = await recarregado.restaurarSessao();
+    expect(usuario?.id, 4);
+    expect(recarregado.autenticado, true);
+    await recarregado.sair();
+    expect(salvo, isNull);
+  });
+
+  test('sessão revogada é removida ao recarregar', () async {
+    String? salvo = 'revogado';
+    final api = AuthApi(
+      client: MockClient(
+        (_) async => http.Response('{"error":"revogado"}', 401),
+      ),
+      lerToken: () => salvo,
+      removerToken: () => salvo = null,
+    );
+    expect(await api.restaurarSessao(), isNull);
+    expect(salvo, isNull);
+    expect(api.autenticado, isFalse);
+  });
+
+  test('falha temporária do servidor não apaga token da aba', () async {
+    String? salvo = 'token-existente';
+    final api = AuthApi(
+      client: MockClient((_) async => http.Response('{"error":"indisponível"}', 503)),
+      lerToken: () => salvo,
+      removerToken: () => salvo = null,
+    );
+    expect(await api.restaurarSessao(), isNull);
+    expect(salvo, 'token-existente');
+  });
   test('login sends credentials and parses the Flask user response', () async {
     final client = MockClient((request) async {
       expect(request.method, 'POST');
