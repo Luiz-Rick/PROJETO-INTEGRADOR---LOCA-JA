@@ -319,9 +319,11 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                       behavior: HitTestBehavior.opaque,
                       onPanStart: (details) => setState(() => _tracos.add([details.localPosition])),
                       onPanUpdate: (details) => setState(() => _tracos.last.add(details.localPosition)),
-                      child: RepaintBoundary(
-                        key: _assinaturaKey,
-                        child: CustomPaint(painter: _AssinaturaPainter(_tracos), child: const SizedBox.expand()),
+                      child: ClipRect(
+                        child: RepaintBoundary(
+                          key: _assinaturaKey,
+                          child: CustomPaint(painter: _AssinaturaPainter(_tracos), child: const SizedBox.expand()),
+                        ),
                       ),
                     ),
                   ),
@@ -359,6 +361,7 @@ class _AssinaturaPainter extends CustomPainter {
   final List<List<Offset>> tracos;
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
     final paint = Paint()..color = Colors.black..strokeWidth = 2.5..strokeCap = StrokeCap.round;
     for (final traco in tracos) {
       for (var i = 1; i < traco.length; i++) {
