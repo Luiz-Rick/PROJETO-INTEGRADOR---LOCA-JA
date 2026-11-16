@@ -105,7 +105,12 @@ void main() {
         MaterialApp(home: AssinaturaContratoPage(locacaoId: 1, api: api)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Conteúdo individual obtido do banco'), findsOneWidget);
+      expect(
+        find.text(
+          'Contrato em PDF: role dentro do quadro para ler todas as páginas.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Enviar aceite para análise facial'), findsNothing);
       expect(
         find.text(

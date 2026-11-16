@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../data/auth_api.dart';
 import '../data/contratos_api.dart';
+import '../widgets/contrato_pdf_viewer.dart';
 
 class AssinaturaContratoPage extends StatefulWidget {
   const AssinaturaContratoPage({super.key, required this.locacaoId, this.api});
@@ -22,6 +23,7 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
   late final _api = widget.api ?? contratosApi;
   final _senha = TextEditingController();
   Map<String, dynamic>? _documento;
+  Future<Uint8List>? _pdf;
   Uint8List? _foto;
   Map<String, Object?>? _localizacao;
   String? _erro;
@@ -71,7 +73,16 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
 
   Future<void> _carregar() => _executar(() async {
     final value = await _api.documento(widget.locacaoId);
-    if (mounted) setState(() => _documento = value);
+    if (mounted) {
+      setState(() {
+        _documento = value;
+        final assinatura = value['assinatura'] as Map?;
+        _pdf = _api.baixarPdf(
+          value['id_documento'] as String,
+          assinado: assinatura?['status'] == 'ASSINADO',
+        );
+      });
+    }
   });
 
   Future<void> _capturarFoto() => _executar(() async {
@@ -134,16 +145,21 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
     if (!_aceito ||
         _foto == null ||
         _localizacao == null ||
-        _senha.text.isEmpty || _tracos.isEmpty) {
+        _senha.text.isEmpty ||
+        _tracos.isEmpty) {
       throw const AuthApiException(
         'Leia e aceite o contrato, assine, capture a foto e a localização e confirme sua senha.',
       );
     }
-    final boundary = _assinaturaKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final boundary =
+        _assinaturaKey.currentContext!.findRenderObject()
+            as RenderRepaintBoundary;
     final imagem = await boundary.toImage(pixelRatio: 2);
     final bytes = await imagem.toByteData(format: ui.ImageByteFormat.png);
     imagem.dispose();
-    if (bytes == null) throw const AuthApiException('Não foi possível registrar a assinatura.');
+    if (bytes == null) {
+      throw const AuthApiException('Não foi possível registrar a assinatura.');
+    }
     final assinatura = await _api.assinar(
       documentoId: _documento!['id_documento'] as String,
       hash: _documento!['sha256_documento'] as String,
@@ -265,7 +281,39 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                   'SHA-256 do documento apresentado: ${document['sha256_documento']}',
                 ),
                 const Divider(height: 32),
-                SelectableText(document['texto'] as String),
+                const Text(
+                  'Contrato em PDF: role dentro do quadro para ler todas as páginas.',
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 600,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey),
+                    ),
+                    child: FutureBuilder<Uint8List>(
+                      future: _pdf,
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return const Center(
+                            child: Text(
+                              'Não foi possível exibir o PDF. Tente atualizar ou baixar o contrato.',
+                            ),
+                          );
+                        }
+                        if (!snapshot.hasData) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+                        return ContratoPdfViewer(
+                          key: ObjectKey(snapshot.data),
+                          bytes: snapshot.data!,
+                        );
+                      },
+                    ),
+                  ),
+                ),
                 if (!concluido && !emAnalise) ...[
                   const Divider(height: 32),
                   CheckboxListTile(
@@ -314,20 +362,31 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                   const SizedBox(height: 8),
                   Container(
                     height: 150,
-                    decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey),
+                    ),
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onPanStart: (details) => setState(() => _tracos.add([details.localPosition])),
-                      onPanUpdate: (details) => setState(() => _tracos.last.add(details.localPosition)),
+                      onPanStart: (details) =>
+                          setState(() => _tracos.add([details.localPosition])),
+                      onPanUpdate: (details) => setState(
+                        () => _tracos.last.add(details.localPosition),
+                      ),
                       child: ClipRect(
                         child: RepaintBoundary(
                           key: _assinaturaKey,
-                          child: CustomPaint(painter: _AssinaturaPainter(_tracos), child: const SizedBox.expand()),
+                          child: CustomPaint(
+                            painter: _AssinaturaPainter(_tracos),
+                            child: const SizedBox.expand(),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  TextButton(onPressed: _ocupado ? null : () => setState(_tracos.clear), child: const Text('Limpar assinatura')),
+                  TextButton(
+                    onPressed: _ocupado ? null : () => setState(_tracos.clear),
+                    child: const Text('Limpar assinatura'),
+                  ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: _senha,
@@ -340,8 +399,13 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: _ocupado || !_aceito || _foto == null ||
-                            _localizacao == null || _senha.text.isEmpty || _tracos.isEmpty
+                    onPressed:
+                        _ocupado ||
+                            !_aceito ||
+                            _foto == null ||
+                            _localizacao == null ||
+                            _senha.text.isEmpty ||
+                            _tracos.isEmpty
                         ? null
                         : _enviar,
                     child: const Text('Enviar aceite para análise facial'),
@@ -362,13 +426,17 @@ class _AssinaturaPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
-    final paint = Paint()..color = Colors.black..strokeWidth = 2.5..strokeCap = StrokeCap.round;
+    final paint = Paint()
+      ..color = Colors.black
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
     for (final traco in tracos) {
       for (var i = 1; i < traco.length; i++) {
         canvas.drawLine(traco[i - 1], traco[i], paint);
       }
     }
   }
+
   @override
   bool shouldRepaint(covariant _AssinaturaPainter oldDelegate) => true;
 }
