@@ -456,7 +456,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         'Dados pessoais',
         'Confira as informações vinculadas à sua conta.',
         action: OutlinedButton.icon(
-          onPressed: authApi.autenticado
+          onPressed: authApi.autenticado && _perfilAutenticado != null
               ? () => _editarPerfil(perfil)
               : () => _indisponivel('Editar dados pessoais'),
           icon: const Icon(Icons.edit_outlined),
@@ -568,29 +568,94 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
   }
 
   Future<void> _editarPerfil(PerfilCliente perfil) async {
+    final enderecoAtual = _perfilAutenticado?.endereco ?? {};
     final nome = TextEditingController(text: perfil.nome);
     final email = TextEditingController(text: perfil.email);
     final telefone = TextEditingController(text: perfil.telefone);
+    final camposEndereco = {
+      for (final chave in [
+        'cep',
+        'logradouro',
+        'numero',
+        'complemento',
+        'cidade',
+        'uf',
+      ])
+        chave: TextEditingController(text: enderecoAtual[chave] ?? ''),
+    };
+    final formulario = GlobalKey<FormState>();
     final salvar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Editar dados pessoais'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nome,
-              decoration: const InputDecoration(labelText: 'Nome completo'),
+        content: SizedBox(
+          width: 480,
+          child: SingleChildScrollView(
+            child: Form(
+              key: formulario,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nome,
+                    decoration: const InputDecoration(
+                      labelText: 'Nome completo',
+                    ),
+                    validator: (v) =>
+                        (v ?? '').trim().isEmpty ? 'Informe o nome.' : null,
+                  ),
+                  TextFormField(
+                    controller: email,
+                    decoration: const InputDecoration(labelText: 'E-mail'),
+                    validator: (v) =>
+                        (v ?? '').trim().isEmpty ? 'Informe o e-mail.' : null,
+                  ),
+                  TextFormField(
+                    controller: telefone,
+                    decoration: const InputDecoration(labelText: 'Telefone'),
+                    keyboardType: TextInputType.phone,
+                    validator: (v) {
+                      final digitos = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                      return digitos.length < 10 || digitos.length > 11
+                          ? 'Informe o telefone com DDD.'
+                          : null;
+                    },
+                  ),
+                  for (final campo in const {
+                    'cep': 'CEP',
+                    'logradouro': 'Logradouro',
+                    'numero': 'Número',
+                    'complemento': 'Complemento (opcional)',
+                    'cidade': 'Cidade',
+                    'uf': 'UF',
+                  }.entries)
+                    TextFormField(
+                      controller: camposEndereco[campo.key],
+                      maxLength: campo.key == 'uf' ? 2 : null,
+                      textCapitalization: campo.key == 'uf'
+                          ? TextCapitalization.characters
+                          : TextCapitalization.words,
+                      decoration: InputDecoration(labelText: campo.value),
+                      validator: (valor) {
+                        final texto = (valor ?? '').trim();
+                        if (campo.key != 'complemento' && texto.isEmpty) {
+                          return 'Informe ${campo.value}.';
+                        }
+                        if (campo.key == 'uf' &&
+                            !RegExp(r'^[A-Za-z]{2}$').hasMatch(texto)) {
+                          return 'Informe a UF com duas letras.';
+                        }
+                        if (campo.key == 'cep' &&
+                            !RegExp(r'^\d{5}-?\d{3}$').hasMatch(texto)) {
+                          return 'Informe um CEP com 8 dígitos.';
+                        }
+                        return null;
+                      },
+                    ),
+                ],
+              ),
             ),
-            TextField(
-              controller: email,
-              decoration: const InputDecoration(labelText: 'E-mail'),
-            ),
-            TextField(
-              controller: telefone,
-              decoration: const InputDecoration(labelText: 'Telefone'),
-            ),
-          ],
+          ),
         ),
         actions: [
           TextButton(
@@ -598,7 +663,11 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () {
+              if (formulario.currentState?.validate() ?? false) {
+                Navigator.pop(context, true);
+              }
+            },
             child: const Text('Salvar'),
           ),
         ],
@@ -607,15 +676,23 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     final nomeValor = nome.text.trim();
     final emailValor = email.text.trim();
     final telefoneValor = telefone.text.trim();
+    final enderecoValor = {
+      for (final campo in camposEndereco.entries)
+        campo.key: campo.value.text.trim(),
+    };
     nome.dispose();
     email.dispose();
     telefone.dispose();
+    for (final campo in camposEndereco.values) {
+      campo.dispose();
+    }
     if (salvar != true || !mounted) return;
     try {
       await authApi.atualizarPerfil({
         'nome': nomeValor,
         'email': emailValor,
         'telefone': telefoneValor,
+        'endereco': enderecoValor,
       });
       await _carregarConta();
       if (mounted) {
@@ -635,24 +712,43 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
   Future<void> _alterarSenha() async {
     final atual = TextEditingController();
     final nova = TextEditingController();
+    final confirmacao = TextEditingController();
+    final formulario = GlobalKey<FormState>();
     final salvar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Alterar senha'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: atual,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Senha atual'),
-            ),
-            TextField(
-              controller: nova,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Nova senha'),
-            ),
-          ],
+        content: Form(
+          key: formulario,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: atual,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Senha atual'),
+                validator: (v) =>
+                    (v ?? '').isEmpty ? 'Informe a senha atual.' : null,
+              ),
+              TextFormField(
+                controller: nova,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Nova senha'),
+                validator: (v) => (v ?? '').length < 8
+                    ? 'Use pelo menos 8 caracteres.'
+                    : null,
+              ),
+              TextFormField(
+                controller: confirmacao,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Confirme a nova senha',
+                ),
+                validator: (v) =>
+                    v != nova.text ? 'As senhas não coincidem.' : null,
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -660,7 +756,11 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () {
+              if (formulario.currentState?.validate() ?? false) {
+                Navigator.pop(context, true);
+              }
+            },
             child: const Text('Salvar'),
           ),
         ],
@@ -670,6 +770,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     final novaSenha = nova.text;
     atual.dispose();
     nova.dispose();
+    confirmacao.dispose();
     if (salvar != true || !mounted) return;
     try {
       await authApi.alterarSenha(senhaAtual: senhaAtual, novaSenha: novaSenha);
