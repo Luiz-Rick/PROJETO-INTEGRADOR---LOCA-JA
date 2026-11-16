@@ -94,10 +94,15 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
       _locacoes = rentals
           .where(
             (c) =>
-                c.status == 'RESERVA_PENDENTE' ||
-                c.status == 'RESERVA_CONFIRMADA',
+                !c.documentoEmitido &&
+                (c.status == 'RESERVA_PENDENTE' ||
+                    c.status == 'RESERVA_CONFIRMADA'),
           )
           .toList();
+      if (!_locacoes.any((c) => c.id == _locacao)) {
+        _locacao = null;
+        _conferido = false;
+      }
     });
   }
 
@@ -306,6 +311,7 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
               title: const Text('Completar condições e emitir contrato'),
               children: [
                 DropdownButtonFormField<int>(
+                  key: ValueKey(_locacoes.map((c) => c.id).join(',')),
                   initialValue: _locacao,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Reserva'),
@@ -352,6 +358,7 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                           await ContratosApi(
                             auth: widget.auth,
                           ).documento(_locacao!);
+                          await _atualizar();
                           if (mounted) {
                             setState(
                               () => _mensagem =

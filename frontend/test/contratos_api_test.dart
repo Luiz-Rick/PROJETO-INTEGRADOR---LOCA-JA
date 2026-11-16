@@ -19,8 +19,10 @@ void main() {
       'valor_base_locacao': '159.80',
       'quantidade_diarias': 2,
       'status_locacao': 'RESERVA_CONFIRMADA',
+      'documento_emitido': 1,
     });
     expect(contrato.valorBase, 159.80);
+    expect(contrato.documentoEmitido, isTrue);
   });
   test('catalogo preserva os centavos do backend', () {
     final moto = motoFromJson({'id': 'a', 'nome': 'Moto', 'precoDia': '79.90'});
