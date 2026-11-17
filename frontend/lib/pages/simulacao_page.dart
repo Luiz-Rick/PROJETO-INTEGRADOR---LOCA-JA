@@ -14,12 +14,14 @@ class SimulacaoPage extends StatefulWidget {
     super.key,
     required this.motos,
     required this.onNavigate,
+    this.clienteAutenticado = false,
     this.motoIdInicial,
     this.reservaBusca,
   });
 
   final List<Moto> motos;
   final VoidCallback onNavigate;
+  final bool clienteAutenticado;
   final String? motoIdInicial;
   final ReservaBusca? reservaBusca;
 
@@ -50,7 +52,6 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
 
   var _step = 0;
   var _motoId = '';
-  var _dias = 3;
   final _selectedExtras = <String>{};
   var _confirmed = false;
   int? _perfilIdCarregado;
@@ -69,12 +70,10 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     if (oldWidget.reservaBusca != widget.reservaBusca) {
       _preencherBusca(widget.reservaBusca);
     }
-    if (authApi.usuarioId != _perfilIdCarregado) {
-      if (authApi.autenticado) {
-        _preencherPerfilAutenticado();
-      } else {
-        _perfilIdCarregado = null;
-      }
+    if (!widget.clienteAutenticado) {
+      _perfilIdCarregado = null;
+    } else if (authApi.autenticado && authApi.usuarioId != _perfilIdCarregado) {
+      _preencherPerfilAutenticado();
     }
   }
 
@@ -87,7 +86,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   }
 
   Future<void> _preencherPerfilAutenticado() async {
-    if (!authApi.autenticado) return;
+    if (!widget.clienteAutenticado || !authApi.autenticado) return;
     try {
       final perfil = await authApi.obterPerfil();
       if (!mounted) return;
@@ -122,21 +121,32 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     orElse: () => _motosParaAlugar.first,
   );
 
-  int get _subtotal => _moto.precoDia * _dias;
+  int? get _diasLocacao {
+    final retirada = documentos.dataBrasileira(_retiradaController.text);
+    final devolucao = documentos.dataBrasileira(_devolucaoController.text);
+    if (retirada == null || devolucao == null) return null;
+    final dias = devolucao.difference(retirada).inDays;
+    return dias >= 1 && dias <= 90 ? dias : null;
+  }
+
+  ComposicaoPlanoLocacao? get _plano {
+    final dias = _diasLocacao;
+    return dias == null ? null : ComposicaoPlanoLocacao.deDias(dias);
+  }
+
   int get _extrasTotal => _extras
       .where((extra) => _selectedExtras.contains(extra.id))
-      .fold(0, (sum, extra) => sum + extra.value * _dias);
-  double get _desconto => _dias >= 30
-      ? _subtotal * 0.25
-      : _dias >= 7
-      ? _subtotal * 0.10
-      : 0;
-  double get _total => _subtotal - _desconto + _extrasTotal;
+      .fold(0, (sum, extra) => sum + extra.value * (_diasLocacao ?? 0));
+  int get _total => (_plano?.calcularTotal(_moto) ?? 0) + _extrasTotal;
 
   String get _resumoConfirmado {
     final condutor = _nomeCondutorController.text.trim();
+    final dias = _diasLocacao;
+    final plano = _plano;
+    if (dias == null || plano == null) return '';
     final partes = [
-      'Simulação registrada: $_dias diária(s) da ${_moto.nome} pelo total '
+      'Simulação registrada: $dias dia(s), ${plano.descricao}, da ${_moto.nome} '
+          'pelo total '
           'estimado de ${formatarPreco(_total)}.',
       if (condutor.isNotEmpty) 'Condutor informado: $condutor.',
       'Faça login para transformar esta simulação em contrato.',
@@ -171,6 +181,12 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     }
     if (retirada != null && devolucao != null && !devolucao.isAfter(retirada)) {
       _aviso('A data de devolução precisa ser após a data de retirada.');
+      return false;
+    }
+    if (retirada != null &&
+        devolucao != null &&
+        devolucao.difference(retirada).inDays > 90) {
+      _aviso('A locação deve ter no máximo 90 dias.');
       return false;
     }
     return true;
@@ -211,6 +227,10 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     }
     if (!devolucao.isAfter(retirada)) {
       _aviso('A data de devolução precisa ser após a data de retirada.');
+      return false;
+    }
+    if (devolucao.difference(retirada).inDays > 90) {
+      _aviso('A locação deve ter no máximo 90 dias.');
       return false;
     }
     return true;
@@ -335,7 +355,6 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                     step: _step,
                     formKey: _formKey,
                     motoId: _motoId,
-                    dias: _dias,
                     extras: _extras,
                     motos: motosParaAlugar,
                     selectedExtras: _selectedExtras,
@@ -347,7 +366,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                     telefoneCondutorController: _telefoneCondutorController,
                     cidadeCondutorController: _cidadeCondutorController,
                     onMoto: (id) => setState(() => _motoId = id),
-                    onDias: (days) => setState(() => _dias = days),
+                    onDatesChanged: () => setState(() {}),
                     onExtra: _toggleExtra,
                     onBack: _step == 0 ? null : () => setState(() => _step--),
                     onNext: _step < 2
@@ -356,12 +375,11 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                   );
                   final summary = _SummaryCard(
                     moto: _moto,
-                    dias: _dias,
-                    subtotal: _subtotal,
+                    dias: _diasLocacao,
+                    plano: _plano,
                     extrasTotal: _extrasTotal,
-                    desconto: _desconto,
                     total: _total,
-                    confirmed: _confirmed,
+                    confirmed: _confirmed && _resumoConfirmado.isNotEmpty,
                     resumoConfirmado: _resumoConfirmado,
                     onLogin: widget.onNavigate,
                   );
@@ -396,7 +414,6 @@ class _FormCard extends StatelessWidget {
     required this.step,
     required this.formKey,
     required this.motoId,
-    required this.dias,
     required this.extras,
     required this.motos,
     required this.selectedExtras,
@@ -408,7 +425,7 @@ class _FormCard extends StatelessWidget {
     required this.telefoneCondutorController,
     required this.cidadeCondutorController,
     required this.onMoto,
-    required this.onDias,
+    required this.onDatesChanged,
     required this.onExtra,
     required this.onBack,
     required this.onNext,
@@ -417,7 +434,6 @@ class _FormCard extends StatelessWidget {
   final int step;
   final GlobalKey<FormState> formKey;
   final String motoId;
-  final int dias;
   final List<_Extra> extras;
   final List<Moto> motos;
   final Set<String> selectedExtras;
@@ -429,7 +445,7 @@ class _FormCard extends StatelessWidget {
   final TextEditingController telefoneCondutorController;
   final TextEditingController cidadeCondutorController;
   final ValueChanged<String> onMoto;
-  final ValueChanged<int> onDias;
+  final VoidCallback onDatesChanged;
   final ValueChanged<String> onExtra;
   final VoidCallback? onBack;
   final VoidCallback onNext;
@@ -455,12 +471,11 @@ class _FormCard extends StatelessWidget {
               child: step == 0
                   ? _MotoAndPeriod(
                       motoId: motoId,
-                      dias: dias,
                       motos: motos,
                       retiradaController: retiradaController,
                       devolucaoController: devolucaoController,
                       onMoto: onMoto,
-                      onDias: onDias,
+                      onDatesChanged: onDatesChanged,
                     )
                   : step == 1
                   ? _DriverFields(
@@ -502,24 +517,26 @@ class _FormCard extends StatelessWidget {
 class _MotoAndPeriod extends StatelessWidget {
   const _MotoAndPeriod({
     required this.motoId,
-    required this.dias,
     required this.motos,
     required this.retiradaController,
     required this.devolucaoController,
     required this.onMoto,
-    required this.onDias,
+    required this.onDatesChanged,
   });
 
   final String motoId;
-  final int dias;
   final List<Moto> motos;
   final TextEditingController retiradaController;
   final TextEditingController devolucaoController;
   final ValueChanged<String> onMoto;
-  final ValueChanged<int> onDias;
+  final VoidCallback onDatesChanged;
 
   @override
   Widget build(BuildContext context) {
+    final motoSelecionada = motos.firstWhere(
+      (moto) => moto.id == motoId,
+      orElse: () => motos.first,
+    );
     return Column(
       children: [
         GridView.count(
@@ -592,7 +609,7 @@ class _MotoAndPeriod extends StatelessWidget {
                 prefixIcon: Icon(Icons.event_outlined),
               ),
               validator: _SimulacaoPageState._validarRetirada,
-              onChanged: (_) => _atualizarDiarias(onDias),
+              onChanged: (_) => onDatesChanged(),
             );
             final devolucao = TextFormField(
               controller: devolucaoController,
@@ -604,35 +621,11 @@ class _MotoAndPeriod extends StatelessWidget {
                 prefixIcon: Icon(Icons.event_available_outlined),
               ),
               validator: _SimulacaoPageState._validarDevolucao,
-              onChanged: (_) => _atualizarDiarias(onDias),
-            );
-            final diarias = TextFormField(
-              key: ValueKey('diarias-$dias'),
-              initialValue: dias.toString(),
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              readOnly: true,
-              decoration: const InputDecoration(
-                labelText: 'Quantidade de diárias',
-                prefixIcon: Icon(Icons.numbers),
-              ),
-              validator: (value) {
-                final parsed = int.tryParse((value ?? '').trim());
-                if (parsed == null || parsed < 1 || parsed > 90) {
-                  return 'Entre 1 e 90 diárias.';
-                }
-                return null;
-              },
+              onChanged: (_) => onDatesChanged(),
             );
             if (constraints.maxWidth < 680) {
               return Column(
-                children: [
-                  retirada,
-                  const SizedBox(height: 12),
-                  devolucao,
-                  const SizedBox(height: 12),
-                  diarias,
-                ],
+                children: [retirada, const SizedBox(height: 12), devolucao],
               );
             }
             return Flex(
@@ -641,25 +634,83 @@ class _MotoAndPeriod extends StatelessWidget {
                 Expanded(child: retirada),
                 const SizedBox(width: 12),
                 Expanded(child: devolucao),
-                const SizedBox(width: 12),
-                Expanded(child: diarias),
               ],
             );
           },
         ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              _PlanoPreco(
+                titulo: 'Diária',
+                periodo: '1 dia',
+                valor: motoSelecionada.precoDia,
+              ),
+              _PlanoPreco(
+                titulo: 'Semanal',
+                periodo: '7 dias',
+                valor: motoSelecionada.valorSemanal,
+              ),
+              _PlanoPreco(
+                titulo: 'Mensal',
+                periodo: '30 dias',
+                valor: motoSelecionada.valorMensal,
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
+}
 
-  void _atualizarDiarias(ValueChanged<int> onDias) {
-    final retirada = documentos.dataBrasileira(retiradaController.text);
-    final devolucao = documentos.dataBrasileira(devolucaoController.text);
-    if (retirada == null || devolucao == null) return;
+class _PlanoPreco extends StatelessWidget {
+  const _PlanoPreco({
+    required this.titulo,
+    required this.periodo,
+    required this.valor,
+  });
 
-    final quantidade = devolucao.difference(retirada).inDays;
-    if (quantidade >= 1 && quantidade <= 90) {
-      onDias(quantidade);
-    }
+  final String titulo;
+  final String periodo;
+  final int valor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 140),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            titulo,
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            formatarPreco(valor),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          Text(
+            periodo,
+            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -785,9 +836,8 @@ class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
     required this.moto,
     required this.dias,
-    required this.subtotal,
+    required this.plano,
     required this.extrasTotal,
-    required this.desconto,
     required this.total,
     required this.confirmed,
     required this.resumoConfirmado,
@@ -795,17 +845,17 @@ class _SummaryCard extends StatelessWidget {
   });
 
   final Moto moto;
-  final int dias;
-  final int subtotal;
+  final int? dias;
+  final ComposicaoPlanoLocacao? plano;
   final int extrasTotal;
-  final double desconto;
-  final double total;
+  final int total;
   final bool confirmed;
   final String resumoConfirmado;
   final VoidCallback onLogin;
 
   @override
   Widget build(BuildContext context) {
+    final composicao = plano;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -829,17 +879,34 @@ class _SummaryCard extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w900),
             ),
             const Divider(height: 28),
+            _Line('Período', dias == null ? 'Informe as datas' : '$dias dias'),
             _Line(
-              '$dias diária(s) x ${formatarPreco(moto.precoDia)}',
-              formatarPreco(subtotal),
+              'Plano aplicado',
+              composicao?.descricao ?? 'Aguardando datas válidas',
+              highlight: true,
             ),
-            _Line('Extras', formatarPreco(extrasTotal)),
-            if (desconto > 0)
+            if (composicao != null && composicao.meses > 0)
               _Line(
-                'Desconto do plano',
-                '- ${formatarPreco(desconto)}',
-                highlight: true,
+                '${composicao.meses} '
+                '${composicao.meses == 1 ? 'plano mensal' : 'planos mensais'} '
+                'x ${formatarPreco(moto.valorMensal)}',
+                formatarPreco(composicao.meses * moto.valorMensal),
               ),
+            if (composicao != null && composicao.semanas > 0)
+              _Line(
+                '${composicao.semanas} '
+                '${composicao.semanas == 1 ? 'plano semanal' : 'planos semanais'} '
+                'x ${formatarPreco(moto.valorSemanal)}',
+                formatarPreco(composicao.semanas * moto.valorSemanal),
+              ),
+            if (composicao != null && composicao.diarias > 0)
+              _Line(
+                '${composicao.diarias} '
+                '${composicao.diarias == 1 ? 'diária' : 'diárias'} '
+                'x ${formatarPreco(moto.precoDia)}',
+                formatarPreco(composicao.diarias * moto.precoDia),
+              ),
+            _Line('Extras', formatarPreco(extrasTotal)),
             const Divider(height: 28),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

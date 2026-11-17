@@ -9,8 +9,12 @@ class Moto {
     required this.cambio,
     required this.consumo,
     required this.precoDia,
+    this.marca = '',
+    this.precoSemanal = 0,
+    this.precoMensal = 0,
     required this.imagem,
     this.anoFabricacao = 2025,
+    this.sincronizadaBanco = false,
     this.descricao = 'Motocicleta revisada, confortável e pronta para locação.',
     this.indicacao = 'Indicada para deslocamentos urbanos e uso diário.',
     this.destaque,
@@ -25,13 +29,69 @@ class Moto {
   final String cambio;
   final String consumo;
   final int precoDia;
+  final String marca;
+  final int precoSemanal;
+  final int precoMensal;
   final String imagem;
   final int anoFabricacao;
+  final bool sincronizadaBanco;
   final String descricao;
   final String indicacao;
   final String? destaque;
   final bool disponivelParaAluguel;
   final List<Uint8List> fotos;
+
+  int get valorSemanal =>
+      precoSemanal > 0 ? precoSemanal : (precoDia * 7 * 0.9).round();
+
+  int get valorMensal =>
+      precoMensal > 0 ? precoMensal : (precoDia * 30 * 0.75).round();
+}
+
+class ComposicaoPlanoLocacao {
+  const ComposicaoPlanoLocacao({
+    required this.meses,
+    required this.semanas,
+    required this.diarias,
+  });
+
+  factory ComposicaoPlanoLocacao.deDias(int dias) {
+    if (dias < 1) {
+      throw ArgumentError.value(
+        dias,
+        'dias',
+        'Deve haver ao menos uma diária.',
+      );
+    }
+
+    final meses = dias ~/ 30;
+    final diasRestantes = dias % 30;
+    final semanas = diasRestantes ~/ 7;
+    return ComposicaoPlanoLocacao(
+      meses: meses,
+      semanas: semanas,
+      diarias: diasRestantes % 7,
+    );
+  }
+
+  final int meses;
+  final int semanas;
+  final int diarias;
+
+  String get descricao {
+    final itens = [
+      if (meses > 0) meses == 1 ? '1 plano mensal' : '$meses planos mensais',
+      if (semanas > 0)
+        semanas == 1 ? '1 plano semanal' : '$semanas planos semanais',
+      if (diarias > 0) '$diarias diária${diarias == 1 ? '' : 's'}',
+    ];
+    return itens.join(' + ');
+  }
+
+  int calcularTotal(Moto moto) =>
+      meses * moto.valorMensal +
+      semanas * moto.valorSemanal +
+      diarias * moto.precoDia;
 }
 
 const motos = [
@@ -277,7 +337,8 @@ const motos = [
     anoFabricacao: 2025,
     descricao:
         'Naked compacta com visual moderno e pilotagem ágil no trânsito.',
-    indicacao: 'Ideal para quem quer desempenho a mais sem abrir mão da prática.',
+    indicacao:
+        'Ideal para quem quer desempenho a mais sem abrir mão da prática.',
   ),
   Moto(
     id: 'xsr-155',
@@ -304,8 +365,7 @@ const motos = [
     precoDia: 279,
     imagem: 'assets/images/moto-fazer250.jpg',
     anoFabricacao: 2024,
-    descricao:
-        'Naked bicilíndrica com torque generoso e pilotagem viciante.',
+    descricao: 'Naked bicilíndrica com torque generoso e pilotagem viciante.',
     indicacao:
         'Recomendada para pilotos experientes, cidade e rodovia com diversão.',
   ),
@@ -336,8 +396,7 @@ const motos = [
     anoFabricacao: 2025,
     descricao:
         'Naked esportiva com ergonomia confortável e resposta pronta do motor.',
-    indicacao:
-        'Ideal para o dia a dia com cara de esportiva e bom desempenho.',
+    indicacao: 'Ideal para o dia a dia com cara de esportiva e bom desempenho.',
   ),
   Moto(
     id: 'lead-125',
@@ -351,7 +410,8 @@ const motos = [
     anoFabricacao: 2024,
     descricao:
         'Scooter espaçosa, com baú amplo e excelente custo por quilômetro.',
-    indicacao: 'Perfeita para entregas, compras e deslocamentos urbanos práticos.',
+    indicacao:
+        'Perfeita para entregas, compras e deslocamentos urbanos práticos.',
   ),
   Moto(
     id: 'freego-125',
@@ -377,10 +437,8 @@ const motos = [
     precoDia: 119,
     imagem: 'assets/images/Yamaha-XMAX-300.jpg',
     anoFabricacao: 2024,
-    descricao:
-        'Scooter europeia com acabamento caprichado e pilotagem leve.',
-    indicacao:
-        'Recomendada para quem valoriza design e conforto na cidade.',
+    descricao: 'Scooter europeia com acabamento caprichado e pilotagem leve.',
+    indicacao: 'Recomendada para quem valoriza design e conforto na cidade.',
   ),
   Moto(
     id: 'enkyn-125',
@@ -394,8 +452,7 @@ const motos = [
     anoFabricacao: 2024,
     descricao:
         'Moto urbana simples e resistente, com manutenção barata e fácil.',
-    indicacao:
-        'Indicada para o dia a dia econômico e para primeiro condutor.',
+    indicacao: 'Indicada para o dia a dia econômico e para primeiro condutor.',
   ),
   Moto(
     id: 'bmw-c-400-gt',

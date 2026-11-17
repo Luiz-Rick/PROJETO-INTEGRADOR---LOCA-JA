@@ -159,8 +159,14 @@ class AuthApi {
     }
   }
 
-  Future<void> validarRecuperacaoSenha({required String token}) async {
-    final resposta = await _post('/auth/recuperacao/validar', {'token': token});
+  Future<void> validarRecuperacaoSenha({
+    required String email,
+    required String token,
+  }) async {
+    final resposta = await _post('/auth/recuperacao/validar', {
+      'email': email,
+      'token': token,
+    });
     if (resposta['message'] is! String) {
       throw const AuthApiException(
         'A API retornou uma resposta inesperada ao validar o token.',
@@ -169,10 +175,12 @@ class AuthApi {
   }
 
   Future<void> confirmarRecuperacaoSenha({
+    required String email,
     required String token,
     required String novaSenha,
   }) async {
     final resposta = await _post('/auth/recuperacao/confirmar', {
+      'email': email,
       'token': token,
       'nova_senha': novaSenha,
     });
@@ -309,6 +317,25 @@ class AuthApi {
             headers: _headers,
             body: jsonEncode(dados),
           )
+          .timeout(const Duration(seconds: 15));
+    } on http.ClientException {
+      throw AuthApiException(
+        'Não foi possível conectar a $_baseUrl$caminho. '
+        'Confirme se o backend está ativo e acessível.',
+      );
+    } on TimeoutException {
+      throw AuthApiException(
+        'Sem resposta de $_baseUrl$caminho após 15 segundos.',
+      );
+    }
+    return _validarResposta(resposta);
+  }
+
+  Future<Map<String, dynamic>> deleteAutenticado(String caminho) async {
+    late final http.Response resposta;
+    try {
+      resposta = await _client
+          .delete(Uri.parse('$_baseUrl$caminho'), headers: _headers)
           .timeout(const Duration(seconds: 15));
     } on http.ClientException {
       throw AuthApiException(

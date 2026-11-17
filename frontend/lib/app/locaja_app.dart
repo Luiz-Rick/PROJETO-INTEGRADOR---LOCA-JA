@@ -120,21 +120,23 @@ class _LocaJaAppState extends State<LocaJaApp> {
       title: 'LocaJá',
       theme: buildAppTheme(),
       initialRoute: '/',
-      onGenerateRoute: (settings) => MaterialPageRoute<void>(
+      onGenerateRoute: (settings) => PageRouteBuilder<void>(
         settings: settings,
-        builder: (_) => _LocaJAShell(
+        transitionDuration: const Duration(milliseconds: 140),
+        reverseTransitionDuration: const Duration(milliseconds: 140),
+        pageBuilder: (_, _, _) => _LocaJAShell(
           repository: widget.repository,
           nomeRotaInicial: settings.name,
         ),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
       ),
     );
   }
 }
 
-/// Shell com cabeçalho, rodapé e assistente estáveis. As páginas ficam
-/// montadas em [_SecaoPagina] dentro de [Offstage]: trocar de tela só altera
-/// a visibilidade, então o shell nunca é reconstruído e o estado de
-/// formulários e a posição de rolagem de cada página são preservados.
+/// Mantém o cabeçalho, rodapé e assistente estáveis; constrói apenas a página
+/// visível e substitui a rota atual para evitar empilhar shells completos.
 class _LocaJAShell extends StatefulWidget {
   const _LocaJAShell({required this.repository, this.nomeRotaInicial});
 
@@ -149,8 +151,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final List<String> _avisos = [];
   bool _avisoAgendado = false;
-  late final List<Widget> _secoes;
-  late final Widget _secaoConta;
   late final OnNavegarLocaJa _go;
   late AppPage _pagina;
   String? _idMotoDetalhe;
@@ -164,47 +164,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     _pagina = AppPage.fromPath(nome);
     _idMotoDetalhe = RotaMotoDetalhes.idDaUri(nome);
     _go = _navegar;
-    _secoes = [
-      _SecaoPagina(
-        repository: widget.repository,
-        fabrica: () => HomePage(
-          onNavigate: _go,
-          motos: widget.repository.motos,
-          onSearch: (busca) => setState(() => _reservaBusca = busca),
-        ),
-      ),
-      _SecaoPagina(
-        repository: widget.repository,
-        fabrica: () => MotosPage(
-          onNavigate: _go,
-          motos: widget.repository.motos,
-          reservaBusca: _reservaBusca,
-        ),
-      ),
-      _SecaoPagina(
-        repository: widget.repository,
-        fabrica: () => SimulacaoPage(
-          motos: widget.repository.motos,
-          onNavigate: () => _go(AppPage.entrar),
-          motoIdInicial: RotaSimulacao.motoIdDaUri(nome),
-          reservaBusca: _reservaBusca,
-        ),
-      ),
-      _SecaoPagina(
-        repository: widget.repository,
-        fabrica: () =>
-            EntrarPage(repository: widget.repository, onLogin: _aoEntrar),
-      ),
-    ];
-    _secaoConta = _SecaoPagina(
-      repository: widget.repository,
-      fabrica: () => switch (widget.repository.sessaoAtual) {
-        PerfilAcesso.administrador => PainelAdminPage(
-          repository: widget.repository,
-        ),
-        _ => PerfilClientePage(repository: widget.repository, onNavigate: _go),
-      },
-    );
   }
 
   void _navegar(AppPage page, [String? motoId]) {
@@ -213,20 +172,21 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     }
     if (page == AppPage.motos && motoId != null) {
       if (_pagina == AppPage.motos && _idMotoDetalhe == motoId) return;
-      Navigator.of(context).pushNamed(RotaMotoDetalhes(motoId).path);
+      Navigator.of(context).pushReplacementNamed(RotaMotoDetalhes(motoId).path);
       return;
     }
     if (page == AppPage.simulacao && motoId != null) {
-      Navigator.of(context).pushNamed(RotaSimulacao(motoId).path);
+      Navigator.of(context).pushReplacementNamed(RotaSimulacao(motoId).path);
       return;
     }
     if (page == _pagina && _idMotoDetalhe == null) return;
-    Navigator.of(context).pushNamed(page.path);
+    // Cada rota cria um shell completo; substituir evita acumular telas ocultas.
+    Navigator.of(context).pushReplacementNamed(page.path);
   }
 
   void _aoEntrar(PerfilAcesso perfil, String email) {
     widget.repository.iniciarSessao(perfil, email);
-    Navigator.of(context).pushNamed(
+    Navigator.of(context).pushReplacementNamed(
       perfil == PerfilAcesso.cliente
           ? AppPage.perfilCliente.path
           : AppPage.painelAdmin.path,
@@ -306,30 +266,38 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     });
   }
 
-  int _indexSeccao(AppPage pagina) => switch (pagina) {
-    AppPage.home => 0,
-    AppPage.motos => 1,
-    AppPage.simulacao => 2,
-    AppPage.entrar => 3,
-    _ => -1,
-  };
-
-  /// Mantém todas as seções montadas o tempo todo e esconde a que não está em
-  /// cena, preservando formulários, filtros e posição de rolagem. O conteúdo
-  /// de detalhes é inserido acima das seções sem desmontá-las.
   Widget _areaPrincipal() {
-    final indexVisivel = _idMotoDetalhe != null ? -1 : _indexSeccao(_pagina);
-    final contaVisivel =
-        _idMotoDetalhe == null &&
-        (_pagina == AppPage.perfilCliente || _pagina == AppPage.painelAdmin);
-    return Column(
-      children: [
-        if (_idMotoDetalhe != null) _conteudoDetalheMoto(),
-        for (var i = 0; i < _secoes.length; i++)
-          Offstage(offstage: i != indexVisivel, child: _secoes[i]),
-        Offstage(offstage: !contaVisivel, child: _secaoConta),
-      ],
-    );
+    if (_idMotoDetalhe != null) return _conteudoDetalheMoto();
+
+    return switch (_pagina) {
+      AppPage.home => HomePage(
+        onNavigate: _go,
+        motos: widget.repository.motos,
+        onSearch: (busca) => setState(() => _reservaBusca = busca),
+      ),
+      AppPage.motos => MotosPage(
+        onNavigate: _go,
+        motos: widget.repository.motos,
+        reservaBusca: _reservaBusca,
+      ),
+      AppPage.simulacao => SimulacaoPage(
+        motos: widget.repository.motos,
+        onNavigate: () => _go(AppPage.entrar),
+        clienteAutenticado:
+            widget.repository.sessaoAtual == PerfilAcesso.cliente,
+        motoIdInicial: RotaSimulacao.motoIdDaUri(widget.nomeRotaInicial ?? '/'),
+        reservaBusca: _reservaBusca,
+      ),
+      AppPage.entrar => EntrarPage(
+        repository: widget.repository,
+        onLogin: _aoEntrar,
+      ),
+      AppPage.perfilCliente => PerfilClientePage(
+        repository: widget.repository,
+        onNavigate: _go,
+      ),
+      AppPage.painelAdmin => PainelAdminPage(repository: widget.repository),
+    };
   }
 
   Widget _conteudoDetalheMoto() {
@@ -394,29 +362,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           ),
         );
       },
-    );
-  }
-}
-
-/// Monta uma página uma única vez e a reconstrói internamente sempre que o
-/// repositório notifica mudanças, mantendo o estado do StatefulWidget interno
-/// estável entre navegações.
-class _SecaoPagina extends StatefulWidget {
-  const _SecaoPagina({required this.repository, required this.fabrica});
-
-  final LocaJaRepository repository;
-  final Widget Function() fabrica;
-
-  @override
-  State<_SecaoPagina> createState() => _SecaoPaginaState();
-}
-
-class _SecaoPaginaState extends State<_SecaoPagina> {
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: widget.repository,
-      builder: (context, _) => widget.fabrica(),
     );
   }
 }

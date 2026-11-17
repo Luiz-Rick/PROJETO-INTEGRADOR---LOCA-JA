@@ -203,14 +203,25 @@ Map<String, Object?> motoToJson(moto_data.Moto moto) => <String, Object?>{
   'cambio': moto.cambio,
   'consumo': moto.consumo,
   'precoDia': moto.precoDia,
+  'marca': moto.marca,
+  'precoSemanal': moto.precoSemanal,
+  'precoMensal': moto.precoMensal,
   'imagem': moto.imagem,
   'anoFabricacao': moto.anoFabricacao,
+  'sincronizadaBanco': moto.sincronizadaBanco,
   'descricao': moto.descricao,
   'indicacao': moto.indicacao,
   'destaque': moto.destaque,
   'disponivelParaAluguel': moto.disponivelParaAluguel,
   'fotos': [for (final foto in moto.fotos) base64Encode(foto)],
 };
+
+Map<String, Object?> motoToAnuncioJson(moto_data.Moto moto) {
+  return motoToJson(moto)
+    ..remove('precoSemanal')
+    ..remove('precoMensal')
+    ..remove('sincronizadaBanco');
+}
 
 moto_data.Moto motoFromJson(Map<String, dynamic> json) => moto_data.Moto(
   id: json['id'] as String,
@@ -220,8 +231,12 @@ moto_data.Moto motoFromJson(Map<String, dynamic> json) => moto_data.Moto(
   cambio: json['cambio'] as String? ?? 'Manual',
   consumo: json['consumo'] as String? ?? '',
   precoDia: (json['precoDia'] as num?)?.toInt() ?? 0,
+  marca: json['marca'] as String? ?? '',
+  precoSemanal: (json['precoSemanal'] as num?)?.toInt() ?? 0,
+  precoMensal: (json['precoMensal'] as num?)?.toInt() ?? 0,
   imagem: json['imagem'] as String? ?? 'assets/images/cg160.jpg',
   anoFabricacao: (json['anoFabricacao'] as num?)?.toInt() ?? 2025,
+  sincronizadaBanco: json['sincronizadaBanco'] == true,
   descricao:
       json['descricao'] as String? ??
       'Motocicleta revisada, confortável e pronta para locação.',

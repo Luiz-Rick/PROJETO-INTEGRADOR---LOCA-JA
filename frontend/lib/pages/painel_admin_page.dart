@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/app_repository.dart';
+import '../data/auth_api.dart';
 import '../data/motos.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
@@ -132,7 +133,9 @@ class PainelAdminPage extends StatelessWidget {
                           subtitle: Text(
                             [
                               if (moto.disponivelParaAluguel)
-                                'Aluguel: ${formatarPreco(moto.precoDia)}/dia',
+                                'Aluguel: ${formatarPreco(moto.precoDia)}/dia'
+                                    ' • ${formatarPreco(moto.valorSemanal)}/semana'
+                                    ' • ${formatarPreco(moto.valorMensal)}/mês',
                               if (!moto.disponivelParaAluguel)
                                 'Aluguel indisponível',
                             ].join(' • '),
@@ -159,8 +162,10 @@ class PainelAdminPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Os anúncios e cadastros são salvos neste dispositivo; a '
-                'verificação oficial dos documentos depende do back-end.',
+                'Novas motos cadastradas aqui também são enviadas ao banco. '
+                'As motos já existentes no catálogo não são sincronizadas '
+                'automaticamente. A verificação oficial dos documentos depende '
+                'do back-end.',
                 style: TextStyle(color: AppColors.muted),
               ),
             ],
@@ -178,8 +183,10 @@ class PainelAdminPage extends StatelessWidget {
       builder: (_) => AlertDialog(
         title: Text('Remover ${moto.nome}'),
         content: Text(
-          'O anúncio sai do catálogo e da página inicial. Motos do catálogo '
-          'original voltam quando os dados locais do aplicativo são limpos.',
+          moto.sincronizadaBanco
+              ? 'O anúncio será desativado no banco e sairá do catálogo e da página inicial.'
+              : 'O anúncio sai do catálogo e da página inicial. Motos do catálogo '
+                    'original voltam quando os dados locais do aplicativo são limpos.',
         ),
         actions: [
           TextButton(
@@ -194,6 +201,20 @@ class PainelAdminPage extends StatelessWidget {
       ),
     );
     if (confirmado != true || !context.mounted) return;
+    if (moto.sincronizadaBanco) {
+      try {
+        await authApi.deleteAutenticado(
+          '/catalogo-motos/${Uri.encodeComponent(moto.id)}',
+        );
+      } on AuthApiException catch (erro) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(erro.message)));
+        }
+        return;
+      }
+    }
     repository.removerMoto(moto.id);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -207,7 +228,22 @@ class PainelAdminPage extends StatelessWidget {
       context: context,
       builder: (_) => _CadastroMotoDialog(moto: motoOriginal),
     );
-    if (moto == null) return;
+    if (moto == null || !context.mounted) return;
+    if (moto.sincronizadaBanco) {
+      try {
+        await authApi.postAutenticado(
+          '/catalogo-motos',
+          motoToAnuncioJson(moto),
+        );
+      } on AuthApiException catch (erro) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(erro.message)));
+        }
+        return;
+      }
+    }
     if (motoOriginal == null) {
       repository.adicionarMoto(moto);
     } else {
@@ -218,7 +254,7 @@ class PainelAdminPage extends StatelessWidget {
         SnackBar(
           content: Text(
             motoOriginal == null
-                ? 'Moto adicionada aos anúncios.'
+                ? 'Moto cadastrada no banco e adicionada aos anúncios.'
                 : 'Informações da moto atualizadas.',
           ),
         ),
@@ -560,6 +596,8 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
   late final TextEditingController _nome;
+  late final TextEditingController _marca;
+  late final TextEditingController _anoFabricacao;
   late final TextEditingController _cilindrada;
   late final TextEditingController _consumo;
   late final TextEditingController _precoDia;
@@ -574,6 +612,10 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
     super.initState();
     final moto = widget.moto;
     _nome = TextEditingController(text: moto?.nome ?? '');
+    _marca = TextEditingController(text: moto?.marca ?? '');
+    _anoFabricacao = TextEditingController(
+      text: '${moto?.anoFabricacao ?? DateTime.now().year}',
+    );
     _cilindrada = TextEditingController(text: moto?.cilindrada ?? '');
     _consumo = TextEditingController(text: moto?.consumo ?? '');
     _precoDia = TextEditingController(
@@ -591,6 +633,8 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
   @override
   void dispose() {
     _nome.dispose();
+    _marca.dispose();
+    _anoFabricacao.dispose();
     _cilindrada.dispose();
     _consumo.dispose();
     _precoDia.dispose();
@@ -600,6 +644,30 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
 
   String? _validarObrigatorio(String? value) =>
       value == null || value.trim().isEmpty ? 'Campo obrigatório' : null;
+
+  String? _validarNomeModelo(String? value) {
+    final nome = (value ?? '').trim();
+    if (nome.isEmpty) return 'Campo obrigatório';
+    if (nome.length > 100) return 'O nome/modelo deve ter até 100 caracteres';
+    return null;
+  }
+
+  String? _validarMarca(String? value) {
+    final marca = (value ?? '').trim();
+    if (marca.isEmpty && (widget.moto?.sincronizadaBanco ?? true)) {
+      return 'Informe a marca';
+    }
+    if (marca.length > 50) return 'A marca deve ter até 50 caracteres';
+    return null;
+  }
+
+  String? _validarAnoFabricacao(String? value) {
+    final ano = int.tryParse((value ?? '').trim());
+    if (ano == null || ano < 1900 || ano > 2200) {
+      return 'Informe um ano entre 1900 e 2200';
+    }
+    return null;
+  }
 
   Future<void> _adicionarFotos() async {
     final source = await showModalBottomSheet<ImageSource>(
@@ -655,12 +723,15 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
       Moto(
         id: motoOriginal?.id ?? 'moto-${DateTime.now().microsecondsSinceEpoch}',
         nome: _nome.text.trim(),
+        marca: _marca.text.trim(),
         categoria: _categoria,
         cilindrada: _cilindrada.text.trim(),
         cambio: _cambio,
         consumo: _consumo.text.trim(),
         precoDia: diaria ?? 0,
         imagem: motoOriginal?.imagem ?? 'assets/images/cg160.jpg',
+        anoFabricacao: int.parse(_anoFabricacao.text.trim()),
+        sincronizadaBanco: motoOriginal?.sincronizadaBanco ?? true,
         destaque: _destaque.text.trim().isEmpty ? null : _destaque.text.trim(),
         disponivelParaAluguel: _aluguel,
         fotos: List.unmodifiable(_fotos),
@@ -682,7 +753,23 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
               TextFormField(
                 controller: _nome,
                 decoration: const InputDecoration(labelText: 'Nome/modelo'),
-                validator: _validarObrigatorio,
+                validator: _validarNomeModelo,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _marca,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Marca'),
+                validator: _validarMarca,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _anoFabricacao,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Ano de fabricação',
+                ),
+                validator: _validarAnoFabricacao,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -740,14 +827,19 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
                 title: const Text('Anunciar para aluguel'),
                 onChanged: (value) => setState(() {
                   _aluguel = value ?? false;
-                  if (!_aluguel) _precoDia.clear();
+                  if (!_aluguel) {
+                    _precoDia.clear();
+                  }
                 }),
               ),
               TextFormField(
                 controller: _precoDia,
                 enabled: _aluguel,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Diária (R\$)'),
+                decoration: const InputDecoration(
+                  labelText: 'Diária (R\$)',
+                  prefixText: 'R\$ ',
+                ),
                 validator: (value) => _validarPreco(value, _aluguel),
               ),
               const SizedBox(height: 16),

@@ -217,14 +217,18 @@ void main() {
           );
         }
         if (request.url.path == '/auth/recuperacao/validar') {
-          expect(body, {'token': token});
+          expect(body, {'email': 'ana@example.com', 'token': token});
           return http.Response(
             jsonEncode({'message': 'Token validado com sucesso'}),
             200,
           );
         }
         expect(request.url.path, '/auth/recuperacao/confirmar');
-        expect(body, {'token': token, 'nova_senha': 'SenhaNova123'});
+        expect(body, {
+          'email': 'ana@example.com',
+          'token': token,
+          'nova_senha': 'SenhaNova123',
+        });
         return http.Response(
           jsonEncode({'message': 'Senha atualizada com sucesso'}),
           200,
