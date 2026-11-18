@@ -118,7 +118,11 @@ class MotoCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  OutlinedButton(
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                    ),
                     onPressed: () => onNavigate(AppPage.simulacao, moto.id),
                     child: const Text('Alugar'),
                   ),

@@ -149,6 +149,83 @@ void main() {
     },
   );
 
+  test(
+    'authenticated DELETE sends the access token to the catalog API',
+    () async {
+      final client = MockClient((request) async {
+        if (request.url.path == '/auth/login') {
+          return http.Response(
+            jsonEncode({
+              'tipo_usuario': 'funcionario',
+              'usuario': {
+                'id': 7,
+                'nome': 'Administradora',
+                'email': 'admin@example.com',
+                'perfil': 'ADMINISTRADOR',
+              },
+              'access_token': 'admin-token',
+            }),
+            200,
+          );
+        }
+
+        expect(request.method, 'DELETE');
+        expect(request.url.path, '/catalogo-motos/moto-123');
+        expect(request.headers['authorization'], 'Bearer admin-token');
+        return http.Response(jsonEncode({'message': 'Anúncio removido'}), 200);
+      });
+      final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
+      await api.login(email: 'admin@example.com', senha: 'senha-segura');
+
+      final resposta = await api.deleteAutenticado('/catalogo-motos/moto-123');
+
+      expect(resposta['message'], 'Anúncio removido');
+    },
+  );
+
+  test(
+    'authenticated catalog POST sends brand and manufacturing year',
+    () async {
+      final client = MockClient((request) async {
+        if (request.url.path == '/auth/login') {
+          return http.Response(
+            jsonEncode({
+              'tipo_usuario': 'funcionario',
+              'usuario': {
+                'id': 7,
+                'nome': 'Administradora',
+                'email': 'admin@example.com',
+                'perfil': 'ADMINISTRADOR',
+              },
+              'access_token': 'admin-token',
+            }),
+            200,
+          );
+        }
+
+        expect(request.method, 'POST');
+        expect(request.url.path, '/catalogo-motos');
+        expect(request.headers['authorization'], 'Bearer admin-token');
+        expect(jsonDecode(request.body), {
+          'id': 'moto-123',
+          'marca': 'Honda',
+          'anoFabricacao': 2025,
+        });
+        return http.Response(jsonEncode({'message': 'Anúncio salvo'}), 201);
+      });
+      final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
+      await api.login(email: 'admin@example.com', senha: 'senha-segura');
+
+      final resposta = await api.postAutenticado('/catalogo-motos', {
+        'id': 'moto-123',
+        'marca': 'Honda',
+        'anoFabricacao': 2025,
+      });
+
+      expect(resposta['message'], 'Anúncio salvo');
+    },
+  );
+
   test('login rejects a staff response without a recognized profile', () async {
     final api = AuthApi(
       client: MockClient(
@@ -207,8 +284,8 @@ void main() {
         expect(request.url.path, '/auth/recuperacao/validar');
         expect(request.headers['content-type'], 'application/json');
         expect(jsonDecode(request.body), {
-          'token': '012345',
           'email': 'ana@example.com',
+          'token': '012345',
         });
         return http.Response(
           jsonEncode({'message': 'Token validado com sucesso'}),
@@ -218,7 +295,7 @@ void main() {
       final api = AuthApi(client: client, baseUrl: ApiConfig.baseUrl);
 
       await expectLater(
-        api.validarRecuperacaoSenha(token: '012345', email: 'ana@example.com'),
+        api.validarRecuperacaoSenha(email: 'ana@example.com', token: '012345'),
         completes,
       );
     },
@@ -232,8 +309,8 @@ void main() {
         expect(request.url.path, '/auth/recuperacao/confirmar');
         expect(request.headers['content-type'], 'application/json');
         expect(jsonDecode(request.body), {
-          'token': '654321',
           'email': 'ana@example.com',
+          'token': '654321',
           'nova_senha': 'nova-senha-segura',
         });
         return http.Response(
@@ -245,8 +322,8 @@ void main() {
 
       await expectLater(
         api.confirmarRecuperacaoSenha(
-          token: '654321',
           email: 'ana@example.com',
+          token: '654321',
           novaSenha: 'nova-senha-segura',
         ),
         completes,

@@ -206,14 +206,25 @@ Map<String, Object?> motoToJson(moto_data.Moto moto) => <String, Object?>{
   'cambio': moto.cambio,
   'consumo': moto.consumo,
   'precoDia': moto.precoDia,
+  'marca': moto.marca,
+  'precoSemanal': moto.precoSemanal,
+  'precoMensal': moto.precoMensal,
   'imagem': moto.imagem,
   'anoFabricacao': moto.anoFabricacao,
+  'sincronizadaBanco': moto.sincronizadaBanco,
   'descricao': moto.descricao,
   'indicacao': moto.indicacao,
   'destaque': moto.destaque,
   'disponivelParaAluguel': moto.disponivelParaAluguel,
   'fotos': [for (final foto in moto.fotos) base64Encode(foto)],
 };
+
+Map<String, Object?> motoToAnuncioJson(moto_data.Moto moto) {
+  return motoToJson(moto)
+    ..remove('precoSemanal')
+    ..remove('precoMensal')
+    ..remove('sincronizadaBanco');
+}
 
 moto_data.Moto motoFromJson(Map<String, dynamic> json) => moto_data.Moto(
   id: json['id'] as String,
@@ -223,8 +234,12 @@ moto_data.Moto motoFromJson(Map<String, dynamic> json) => moto_data.Moto(
   cambio: json['cambio'] as String? ?? 'Manual',
   consumo: json['consumo'] as String? ?? '',
   precoDia: num.tryParse('${json['precoDia']}') ?? 0,
+  marca: json['marca'] as String? ?? '',
+  precoSemanal: (json['precoSemanal'] as num?)?.toInt() ?? 0,
+  precoMensal: (json['precoMensal'] as num?)?.toInt() ?? 0,
   imagem: json['imagem'] as String? ?? 'assets/images/cg160.jpg',
   anoFabricacao: (json['anoFabricacao'] as num?)?.toInt() ?? 2025,
+  sincronizadaBanco: json['sincronizadaBanco'] == true,
   descricao:
       json['descricao'] as String? ??
       'Motocicleta revisada, confortável e pronta para locação.',
@@ -267,6 +282,7 @@ abstract class LocaJaRepository extends ChangeNotifier {
   void encerrarSessao();
 }
 
+const _chaveSessao = 'sessao';
 const _chaveCadastros = 'cadastros_clientes';
 const _chaveMotosPersonalizadas = 'motos_personalizadas';
 const _chaveMotosCatalogoEditadas = 'motos_catalogo_editadas';
@@ -296,15 +312,35 @@ class LocalDemoRepository extends LocaJaRepository {
     final store = _store;
     if (store != null) {
       final bruto = await Future.wait([
+        store.get(_chaveSessao),
         store.get(_chaveCadastros),
         store.get(_chaveMotosPersonalizadas),
         store.get(_chaveMotosCatalogoEditadas),
         store.get(_chaveMotosCatalogoRemovidas),
       ]);
-      final cadastrosBruto = bruto[0];
-      final personalizadasBruto = bruto[1];
-      final editadasBruto = bruto[2];
-      final removidasBruto = bruto[3];
+      final sessao = bruto[0];
+      final cadastrosBruto = bruto[1];
+      final personalizadasBruto = bruto[2];
+      final editadasBruto = bruto[3];
+      final removidasBruto = bruto[4];
+
+      if (sessao != null) {
+        final lista = jsonDecode(sessao);
+        if (lista is List &&
+            lista.length == 2 &&
+            (lista[0] == 'cliente' || lista[0] == 'administrador')) {
+          _sessaoAtual = lista[0] == 'cliente'
+              ? PerfilAcesso.cliente
+              : PerfilAcesso.administrador;
+          if (lista[1] is String && (lista[1] as String).isNotEmpty) {
+            if (_sessaoAtual == PerfilAcesso.cliente) {
+              _emailCliente = lista[1] as String;
+            } else {
+              _emailVendedor = lista[1] as String;
+            }
+          }
+        }
+      }
 
       _lerLista<CadastroCliente>(
         cadastrosBruto,
@@ -539,13 +575,29 @@ class LocalDemoRepository extends LocaJaRepository {
     } else {
       _emailVendedor = email;
     }
+    _persistirSessao();
     notifyListeners();
   }
 
   @override
   void encerrarSessao() {
     _sessaoAtual = null;
+    _persistirSessao();
     notifyListeners();
+  }
+
+  Future<void> _persistirSessao() async {
+    final store = _store;
+    if (store == null) return;
+    final perfil = _sessaoAtual;
+    if (perfil == null) {
+      await store.remove(_chaveSessao);
+      return;
+    }
+    final email = perfil == PerfilAcesso.cliente
+        ? _emailCliente
+        : _emailVendedor;
+    await store.set(_chaveSessao, jsonEncode([perfil.name, email]));
   }
 
   Future<void> _persistirCadastros() async {
