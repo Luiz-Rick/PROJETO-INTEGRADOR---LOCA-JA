@@ -108,6 +108,7 @@ class AdminCadastro {
     required this.cidade,
     required this.uf,
     required this.status,
+    this.motivoRejeicao,
     required this.documentos,
   });
 
@@ -130,6 +131,7 @@ class AdminCadastro {
   final String cidade;
   final String uf;
   final String status;
+  final String? motivoRejeicao;
   final Map<String, String> documentos;
 
   factory AdminCadastro.fromJson(Map<String, dynamic> json) => AdminCadastro(
@@ -152,6 +154,7 @@ class AdminCadastro {
     cidade: '${json['cidade'] ?? ''}',
     uf: '${json['uf'] ?? ''}',
     status: json['status'] as String,
+    motivoRejeicao: json['motivo_rejeicao'] as String?,
     documentos: (json['documentos'] as Map<String, dynamic>? ?? {}).map(
       (chave, valor) => MapEntry(chave, valor as String),
     ),
@@ -448,10 +451,11 @@ class AuthApi {
   Future<void> decidirCadastroAdmin({
     required int idCliente,
     required String status,
+    String? motivoRejeicao,
   }) async {
-    await putAutenticado('/admin/cadastros/$idCliente/status', {
-      'status': status,
-    });
+    final dados = <String, Object?>{'status': status};
+    if (motivoRejeicao != null) dados['motivo_rejeicao'] = motivoRejeicao;
+    await putAutenticado('/admin/cadastros/$idCliente/status', dados);
   }
 
   Future<int> cadastrarCliente(Map<String, Object?> dados) async {

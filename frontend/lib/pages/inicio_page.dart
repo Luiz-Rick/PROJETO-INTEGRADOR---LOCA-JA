@@ -1110,6 +1110,18 @@ class _Testimonials extends StatelessWidget {
         'Carlos A.',
         'Preço justo e sem burocracia. Já é a terceira vez que alugo.',
       ),
+      _Testimonial(
+        'Mariana S.',
+        'Precisava de uma moto para a faculdade e encontrei um plano que coube na minha rotina.',
+      ),
+      _Testimonial(
+        'Diego R.',
+        'A reserva foi simples e a equipe explicou cada etapa antes da retirada.',
+      ),
+      _Testimonial(
+        'Bianca L.',
+        'Usei no fim de semana para conhecer o litoral e tive uma experiência ótima.',
+      ),
     ];
 
     return _Section(
@@ -1146,14 +1158,15 @@ class _Testimonials extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              Flex(
-                direction: Axis.horizontal,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Wrap(
+                spacing: 16,
+                runSpacing: 16,
                 children: [
-                  for (final item in items) ...[
-                    Expanded(child: _TestimonialCard(item: item)),
-                    if (item != items.last) const SizedBox(width: 16),
-                  ],
+                  for (final item in items)
+                    SizedBox(
+                      width: (constraints.maxWidth - 32) / 3,
+                      child: _TestimonialCard(item: item),
+                    ),
                 ],
               ),
             ],
@@ -1187,28 +1200,8 @@ class _LocaJaEmNumeros extends StatelessWidget {
                   ? CrossAxisAlignment.center
                   : CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'CENÁRIO ACADÊMICO FICTÍCIO',
-                    style: TextStyle(
-                      color: AppColors.accent,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
                 Text(
-                  'A LocaJá foi pensada para manter você em movimento.',
+                  'A LocaJá conecta João Pessoa a novos caminhos.',
                   textAlign: compacto ? TextAlign.center : TextAlign.start,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: Colors.white,
@@ -1218,20 +1211,42 @@ class _LocaJaEmNumeros extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Uma proposta de locação de motos simples, digital e responsável — criada para demonstrar a experiência de uma plataforma completa.',
+                  'Com sede em João Pessoa/PB, oferecemos uma experiência de locação de motos simples, digital e responsável para quem precisa se mover pela cidade e pelo litoral.',
                   textAlign: compacto ? TextAlign.center : TextAlign.start,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.78),
                     height: 1.45,
                   ),
                 ),
+                const SizedBox(height: 18),
+                Wrap(
+                  alignment: compacto
+                      ? WrapAlignment.center
+                      : WrapAlignment.start,
+                  spacing: 14,
+                  runSpacing: 10,
+                  children: const [
+                    _InfoLocaJa(
+                      icon: Icons.location_on_outlined,
+                      texto: 'Sede em João Pessoa/PB',
+                    ),
+                    _InfoLocaJa(
+                      icon: Icons.two_wheeler_outlined,
+                      texto: 'Frota para trabalho e lazer',
+                    ),
+                    _InfoLocaJa(
+                      icon: Icons.route_outlined,
+                      texto: 'Cidade e litoral ao seu alcance',
+                    ),
+                  ],
+                ),
               ],
             );
 
             const indicadores = [
-              _IndicadorLocaJa('18', 'motos na frota modelo'),
-              _IndicadorLocaJa('4,9', 'avaliação ilustrativa'),
-              _IndicadorLocaJa('24h', 'suporte simulado'),
+              _IndicadorLocaJa('18', 'motos na frota'),
+              _IndicadorLocaJa('4,9', 'avaliação dos clientes'),
+              _IndicadorLocaJa('24h', 'suporte todos os dias'),
             ];
 
             final numeros = Wrap(
@@ -1269,6 +1284,32 @@ class _IndicadorLocaJa {
 
   final String valor;
   final String descricao;
+}
+
+class _InfoLocaJa extends StatelessWidget {
+  const _InfoLocaJa({required this.icon, required this.texto});
+
+  final IconData icon;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: AppColors.accent, size: 17),
+        const SizedBox(width: 6),
+        Text(
+          texto,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.82),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _IndicadorLocaJaCard extends StatelessWidget {

@@ -90,10 +90,11 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
     return _CadastrosClientesApiCard(
       cadastros: _cadastros,
       authApi: _authApi,
-      onDecisao: (cadastro, status) async {
+      onDecisao: (cadastro, status, [motivoRejeicao]) async {
         await _authApi.decidirCadastroAdmin(
           idCliente: cadastro.id,
           status: status,
+          motivoRejeicao: motivoRejeicao,
         );
         await _carregarDados();
       },
@@ -334,7 +335,9 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
       } on AuthApiException catch (erro) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Não foi possível remover: ${erro.message}')),
+            SnackBar(
+              content: Text('Não foi possível remover: ${erro.message}'),
+            ),
           );
         }
         return;
@@ -406,7 +409,12 @@ class _CadastrosClientesApiCard extends StatelessWidget {
 
   final List<AdminCadastro> cadastros;
   final AuthApi authApi;
-  final Future<void> Function(AdminCadastro cadastro, String status) onDecisao;
+  final Future<void> Function(
+    AdminCadastro cadastro,
+    String status, [
+    String? motivoRejeicao,
+  ])
+  onDecisao;
 
   @override
   Widget build(BuildContext context) {
@@ -621,8 +629,13 @@ class _CadastrosClientesApiCard extends StatelessWidget {
               onPressed: processando
                   ? null
                   : () async {
+                      final motivo = await _pedirMotivoRecusa(
+                        dialogContext,
+                        cadastro,
+                      );
+                      if (motivo == null) return;
                       setState(() => processando = true);
-                      await onDecisao(cadastro, 'rejeitado');
+                      await onDecisao(cadastro, 'rejeitado', motivo);
                       if (dialogContext.mounted) Navigator.pop(dialogContext);
                     },
               child: const Text('Rejeitar'),
@@ -642,6 +655,139 @@ class _CadastrosClientesApiCard extends StatelessWidget {
       ),
     );
   }
+
+  Future<String?> _pedirMotivoRecusa(
+    BuildContext context,
+    AdminCadastro cadastro,
+  ) => showDialog<String>(
+    context: context,
+    builder: (_) => _DialogoMotivoRecusa(nomeCliente: cadastro.nome),
+  );
+}
+
+class _DialogoMotivoRecusa extends StatefulWidget {
+  const _DialogoMotivoRecusa({required this.nomeCliente});
+
+  final String nomeCliente;
+
+  @override
+  State<_DialogoMotivoRecusa> createState() => _DialogoMotivoRecusaState();
+}
+
+class _DialogoMotivoRecusaState extends State<_DialogoMotivoRecusa> {
+  final _formKey = GlobalKey<FormState>();
+  final _motivoController = TextEditingController();
+  final _contextoIaController = TextEditingController();
+
+  @override
+  void dispose() {
+    _motivoController.dispose();
+    _contextoIaController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Motivo da recusa'),
+    content: SizedBox(
+      width: 540,
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Explique para ${widget.nomeCliente} por que o cadastro não foi aprovado.',
+                style: const TextStyle(color: AppColors.muted),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _motivoController,
+                autofocus: true,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 500,
+                decoration: const InputDecoration(
+                  labelText: 'Motivo da recusa',
+                  hintText: 'Ex.: a imagem da CNH está ilegível.',
+                  alignLabelWithHint: true,
+                ),
+                validator: (valor) {
+                  if (valor == null || valor.trim().length < 10) {
+                    return 'Informe um motivo com ao menos 10 caracteres.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.auto_awesome_outlined,
+                          color: AppColors.primary,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Assistente de IA — integração inicial',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Este campo prepara a integração futura para sugerir a redação do motivo. A decisão continua humana e nenhum documento, CPF, CNH ou imagem é enviado pela tela.',
+                      style: TextStyle(color: AppColors.muted, height: 1.35),
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: _contextoIaController,
+                      minLines: 2,
+                      maxLines: 3,
+                      maxLength: 300,
+                      decoration: const InputDecoration(
+                        labelText: 'Contexto para a IA (opcional)',
+                        hintText:
+                            'Ex.: tornar a mensagem mais clara e cordial.',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Voltar'),
+      ),
+      FilledButton.icon(
+        onPressed: () {
+          if (_formKey.currentState!.validate()) {
+            Navigator.pop(context, _motivoController.text.trim());
+          }
+        },
+        icon: const Icon(Icons.cancel_outlined),
+        label: const Text('Confirmar recusa'),
+      ),
+    ],
+  );
 }
 
 // Kept for local repository compatibility with existing widget tests.
@@ -977,10 +1123,7 @@ class _SellerInfo extends StatelessWidget {
 }
 
 class _CadastroMotoDialog extends StatefulWidget {
-  const _CadastroMotoDialog({
-    this.moto,
-    required this.sincronizarBanco,
-  });
+  const _CadastroMotoDialog({this.moto, required this.sincronizarBanco});
 
   final Moto? moto;
   final bool sincronizarBanco;
