@@ -332,68 +332,87 @@ const _paginaAjuda = <AjudaSecao, _PaginaAjuda>{
   ),
   AjudaSecao.documentos: _PaginaAjuda(
     titulo: 'Documentos necessários',
-    resumo: 'Deixe tudo preparado para avançar com segurança e agilidade.',
+    resumo:
+        'Lista ilustrativa para o fluxo acadêmico de cadastro e locação da LocaJá.',
     sobrelinha: 'PREPARE-SE PARA LOCAR',
     chamada: 'Confira o que é necessário em cada momento.',
     icon: Icons.assignment_outlined,
     itens: [
       _ItemAjuda(
         'Para criar a conta',
-        'Dados pessoais, endereço, telefone, e-mail, documento de identidade, número, categoria e validade da CNH, contato de emergência e fotos da frente e verso da CNH e do rosto.',
+        'No cenário fictício, solicitamos nome, CPF, endereço, telefone, e-mail, contato de emergência e fotos da CNH e do rosto para análise do cadastro.',
       ),
       _ItemAjuda(
         'Para solicitar a locação',
-        'Conta aprovada e CNH válida e compatível com a condução de motocicletas. Confira os dados do condutor, a disponibilidade e o contrato.',
+        'A demonstração exige conta aprovada, CNH categoria A válida e compatível com a motocicleta escolhida. A disponibilidade exibida é apenas simulada.',
       ),
       _ItemAjuda(
         'Para retirar o veículo',
-        'Apresente os documentos originais para conferência e cumpra as condições confirmadas na reserva e no contrato. O pagamento deve estar confirmado.',
+        'Na jornada simulada, o condutor apresentaria a CNH original, documento de identificação e o código da reserva. Nenhuma locação real é realizada por este projeto.',
       ),
     ],
   ),
   AjudaSecao.cancelamento: _PaginaAjuda(
     titulo: 'Política de cancelamento',
-    resumo: 'Leia as informações disponíveis antes de confirmar sua reserva.',
+    resumo:
+        'Regras fictícias elaboradas exclusivamente para a demonstração acadêmica da LocaJá.',
     sobrelinha: 'INFORMAÇÕES IMPORTANTES',
     chamada: 'Condições que merecem sua atenção.',
     icon: Icons.event_busy_outlined,
     itens: [
       _ItemAjuda(
-        'Minuta em revisão jurídica',
-        'As regras comerciais de cancelamento, reembolso e eventuais encargos estão pendentes de confirmação pela locadora. Consulte o contrato aplicável antes de confirmar a reserva.',
+        'Aviso sobre este protótipo',
+        'A LocaJá apresentada neste site é uma empresa fictícia criada para um projeto de faculdade. Estes textos não são oferta comercial, contrato ou aconselhamento jurídico.',
       ),
       _ItemAjuda(
-        'Contratação pela internet',
-        'Quando cabível, o direito de arrependimento segue o artigo 49 do Código de Defesa do Consumidor. A aplicação em cada etapa da locação deve ser avaliada juridicamente.',
+        'Cancelamento antes da retirada',
+        'Para a simulação, o cliente pode cancelar pelo painel até 24 horas antes do horário de retirada e recebe estorno integral do valor demonstrativo em até 7 dias úteis.',
       ),
       _ItemAjuda(
-        'Solicitação',
-        'O canal de atendimento e o procedimento completo ainda dependem de confirmação. Não há prazo de estorno ou multa automática definido nesta página.',
+        'Cancelamento após a retirada',
+        'No exemplo acadêmico, a devolução antecipada encerra a reserva na data de entrega. Eventual crédito do período não utilizado é analisado no atendimento simulado.',
+      ),
+      _ItemAjuda(
+        'Direito de arrependimento',
+        'Em contratações fora do estabelecimento, o CDC prevê 7 dias para arrependimento quando aplicável. No projeto, essa regra é exibida como referência educacional e não substitui análise do caso concreto.',
+      ),
+      _ItemAjuda(
+        'Como solicitar',
+        'No ambiente demonstrativo, a solicitação é registrada em “Minhas reservas” ou pelo canal fictício atendimento@locaja.demo. O pedido gera apenas uma confirmação de tela.',
       ),
     ],
   ),
   AjudaSecao.termos: _PaginaAjuda(
     titulo: 'Termos de uso',
-    resumo: 'Conheça os pontos essenciais para uma locação transparente.',
+    resumo:
+        'Condições fictícias para apresentar como funcionaria uma locadora digital.',
     sobrelinha: 'USE COM RESPONSABILIDADE',
     chamada: 'Regras claras para uma boa jornada.',
     icon: Icons.gavel_outlined,
     itens: [
       _ItemAjuda(
-        'Minuta em revisão jurídica',
-        'A identificação da locadora, os canais de atendimento e as regras comerciais finais estão pendentes de confirmação. Este resumo não substitui o contrato de locação.',
+        'Natureza acadêmica',
+        'A LocaJá Mobilidade é uma marca fictícia usada neste projeto de faculdade. Não há frota, cobrança, atendimento comercial ou contrato real associado a esta aplicação.',
       ),
       _ItemAjuda(
         'Conta e documentos',
-        'O usuário deve fornecer dados corretos e documentos próprios. A equipe analisa o cadastro antes de liberar operações que dependem de aprovação.',
+        'No fluxo demonstrativo, o usuário informa dados corretos e documentos próprios. Uma aprovação fictícia é necessária antes de avançar para a simulação de reserva.',
       ),
       _ItemAjuda(
         'Reserva e uso',
-        'A simulação não garante disponibilidade. O uso da moto depende das condições acordadas no contrato, da assinatura exigida e do pagamento confirmado.',
+        'A simulação não cria reserva, cobrança ou garantia de disponibilidade. Em uma locação real, a condução dependeria de CNH válida, pagamento confirmado e aceite contratual.',
       ),
       _ItemAjuda(
         'Dados pessoais',
-        'Documentos e imagens são usados para análise cadastral e execução da locação, com acesso restrito. As informações completas de privacidade dependem de aprovação e publicação.',
+        'No cenário didático, os dados seriam usados somente para cadastro, análise e execução da locação. A referência é a LGPD: finalidade clara, uso do mínimo necessário e acesso do titular às informações.',
+      ),
+      _ItemAjuda(
+        'Conduta e segurança',
+        'O exemplo prevê uso responsável da motocicleta, respeito às leis de trânsito, devolução nas condições acordadas e comunicação imediata de qualquer ocorrência.',
+      ),
+      _ItemAjuda(
+        'Atendimento fictício',
+        'Para fins de navegação, o projeto utiliza o canal demonstrativo atendimento@locaja.demo, de segunda a sexta, das 9h às 18h. Esse endereço não recebe solicitações reais.',
       ),
     ],
   ),

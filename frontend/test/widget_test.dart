@@ -67,10 +67,10 @@ void main() {
       ('/ajuda/documentos', 'Para criar a conta', AjudaSecao.documentos),
       (
         '/ajuda/cancelamento',
-        'Minuta em revisão jurídica',
+        'Aviso sobre este protótipo',
         AjudaSecao.cancelamento,
       ),
-      ('/ajuda/termos', 'Minuta em revisão jurídica', AjudaSecao.termos),
+      ('/ajuda/termos', 'Natureza acadêmica', AjudaSecao.termos),
     ]) {
       expect(AppPage.fromPath(path).path, path);
       await tester.pumpWidget(

@@ -32,6 +32,7 @@ class HomePage extends StatelessWidget {
         const _Advantages(),
         _Plans(onNavigate: onNavigate),
         const _Testimonials(),
+        const _LocaJaEmNumeros(),
         _Cta(onNavigate: onNavigate),
       ],
     );
@@ -1158,6 +1159,154 @@ class _Testimonials extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _LocaJaEmNumeros extends StatelessWidget {
+  const _LocaJaEmNumeros();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Section(
+      vertical: 20,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(30),
+        decoration: BoxDecoration(
+          color: AppColors.primaryDark,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compacto = constraints.maxWidth < 760;
+            final apresentacao = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: compacto
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'CENÁRIO ACADÊMICO FICTÍCIO',
+                    style: TextStyle(
+                      color: AppColors.accent,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'A LocaJá foi pensada para manter você em movimento.',
+                  textAlign: compacto ? TextAlign.center : TextAlign.start,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    height: 1.15,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Uma proposta de locação de motos simples, digital e responsável — criada para demonstrar a experiência de uma plataforma completa.',
+                  textAlign: compacto ? TextAlign.center : TextAlign.start,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            );
+
+            const indicadores = [
+              _IndicadorLocaJa('18', 'motos na frota modelo'),
+              _IndicadorLocaJa('4,9', 'avaliação ilustrativa'),
+              _IndicadorLocaJa('24h', 'suporte simulado'),
+            ];
+
+            final numeros = Wrap(
+              alignment: compacto ? WrapAlignment.center : WrapAlignment.start,
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final item in indicadores)
+                  _IndicadorLocaJaCard(item: item),
+              ],
+            );
+
+            if (compacto) {
+              return Column(
+                children: [apresentacao, const SizedBox(height: 24), numeros],
+              );
+            }
+
+            return Row(
+              children: [
+                Expanded(flex: 5, child: apresentacao),
+                const SizedBox(width: 28),
+                Expanded(flex: 4, child: numeros),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _IndicadorLocaJa {
+  const _IndicadorLocaJa(this.valor, this.descricao);
+
+  final String valor;
+  final String descricao;
+}
+
+class _IndicadorLocaJaCard extends StatelessWidget {
+  const _IndicadorLocaJaCard({required this.item});
+
+  final _IndicadorLocaJa item;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 112,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.valor,
+            style: const TextStyle(
+              color: AppColors.accent,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            item.descricao,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.76),
+              fontSize: 11,
+              height: 1.25,
+            ),
+          ),
+        ],
       ),
     );
   }
