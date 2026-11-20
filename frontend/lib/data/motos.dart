@@ -9,8 +9,12 @@ class Moto {
     required this.cambio,
     required this.consumo,
     required this.precoDia,
+    this.marca = '',
+    this.precoSemanal = 0,
+    this.precoMensal = 0,
     required this.imagem,
     this.anoFabricacao = 2025,
+    this.sincronizadaBanco = false,
     this.descricao = 'Motocicleta revisada, confortável e pronta para locação.',
     this.indicacao = 'Indicada para deslocamentos urbanos e uso diário.',
     this.destaque,
@@ -25,13 +29,69 @@ class Moto {
   final String cambio;
   final String consumo;
   final num precoDia;
+  final String marca;
+  final int precoSemanal;
+  final int precoMensal;
   final String imagem;
   final int anoFabricacao;
+  final bool sincronizadaBanco;
   final String descricao;
   final String indicacao;
   final String? destaque;
   final bool disponivelParaAluguel;
   final List<Uint8List> fotos;
+
+  int get valorSemanal =>
+      precoSemanal > 0 ? precoSemanal : (precoDia * 7 * 0.9).round();
+
+  int get valorMensal =>
+      precoMensal > 0 ? precoMensal : (precoDia * 30 * 0.75).round();
+}
+
+class ComposicaoPlanoLocacao {
+  const ComposicaoPlanoLocacao({
+    required this.meses,
+    required this.semanas,
+    required this.diarias,
+  });
+
+  factory ComposicaoPlanoLocacao.deDias(int dias) {
+    if (dias < 1) {
+      throw ArgumentError.value(
+        dias,
+        'dias',
+        'Deve haver ao menos uma diária.',
+      );
+    }
+
+    final meses = dias ~/ 30;
+    final diasRestantes = dias % 30;
+    final semanas = diasRestantes ~/ 7;
+    return ComposicaoPlanoLocacao(
+      meses: meses,
+      semanas: semanas,
+      diarias: diasRestantes % 7,
+    );
+  }
+
+  final int meses;
+  final int semanas;
+  final int diarias;
+
+  String get descricao {
+    final itens = [
+      if (meses > 0) meses == 1 ? '1 plano mensal' : '$meses planos mensais',
+      if (semanas > 0)
+        semanas == 1 ? '1 plano semanal' : '$semanas planos semanais',
+      if (diarias > 0) '$diarias diária${diarias == 1 ? '' : 's'}',
+    ];
+    return itens.join(' + ');
+  }
+
+  num calcularTotal(Moto moto) =>
+      meses * moto.valorMensal +
+      semanas * moto.valorSemanal +
+      diarias * moto.precoDia;
 }
 
 const motos = [

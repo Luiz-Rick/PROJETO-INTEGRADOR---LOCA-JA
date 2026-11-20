@@ -365,13 +365,13 @@ class AuthApi {
   }
 
   Future<void> confirmarRecuperacaoSenha({
-    required String token,
     required String email,
+    required String token,
     required String novaSenha,
   }) async {
     final resposta = await _post('/auth/recuperacao/confirmar', {
-      'token': token,
       'email': email,
+      'token': token,
       'nova_senha': novaSenha,
     });
     if (resposta['message'] is! String) {
@@ -665,26 +665,49 @@ class AuthApi {
     return _validarResposta(resposta);
   }
 
+  Future<Map<String, dynamic>> deleteAutenticado(String caminho) async {
+    late final http.Response resposta;
+    try {
+      resposta = await _client
+          .delete(Uri.parse('$_baseUrl$caminho'), headers: _headers)
+          .timeout(const Duration(seconds: 15));
+    } on http.ClientException {
+      throw AuthApiException(
+        'Não foi possível conectar a $_baseUrl$caminho. '
+        'Confirme se o backend está ativo e acessível.',
+      );
+    } on TimeoutException {
+      throw AuthApiException(
+        'Sem resposta de $_baseUrl$caminho após 15 segundos.',
+      );
+    }
+    return _validarResposta(resposta);
+  }
+
   Future<Map<String, dynamic>> patchAutenticado(
     String caminho,
     Map<String, Object?> dados,
   ) async {
+    late final http.Response resposta;
     try {
-      final resposta = await _client
+      resposta = await _client
           .patch(
             Uri.parse('$_baseUrl$caminho'),
             headers: _headers,
             body: jsonEncode(dados),
           )
           .timeout(const Duration(seconds: 15));
-      return _validarResposta(resposta);
     } on http.ClientException {
-      throw AuthApiException('Não foi possível conectar a $_baseUrl$caminho.');
+      throw AuthApiException(
+        'Não foi possível conectar a $_baseUrl$caminho. '
+        'Confirme se o backend está ativo e acessível.',
+      );
     } on TimeoutException {
       throw AuthApiException(
         'Sem resposta de $_baseUrl$caminho após 15 segundos.',
       );
     }
+    return _validarResposta(resposta);
   }
 
   Map<String, String> get _headers => {

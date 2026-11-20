@@ -9,5 +9,6 @@ RUN flutter build web --release
 FROM python:3.11-slim
 WORKDIR /app
 COPY --from=build /app/build/web .
-CMD ["sh", "-c", "python3 -m http.server ${PORT:-8080}"]
+COPY serve_web.py /usr/local/bin/serve_web.py
+CMD ["python3", "/usr/local/bin/serve_web.py"]
 

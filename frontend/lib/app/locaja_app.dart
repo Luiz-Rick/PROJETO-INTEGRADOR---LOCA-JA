@@ -78,6 +78,24 @@ class RotaSimulacao {
   }
 }
 
+class _SecaoPagina extends StatefulWidget {
+  const _SecaoPagina({required this.repository, required this.fabrica});
+
+  final LocaJaRepository repository;
+  final Widget Function() fabrica;
+
+  @override
+  State<_SecaoPagina> createState() => _SecaoPaginaState();
+}
+
+class _SecaoPaginaState extends State<_SecaoPagina> {
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: widget.repository,
+    builder: (context, _) => widget.fabrica(),
+  );
+}
+
 /// Deep link da página de detalhes, registrado em `/motos/detalhes?id=<id>`.
 class RotaMotoDetalhes {
   const RotaMotoDetalhes(this.id);
@@ -143,21 +161,23 @@ class _LocaJaAppState extends State<LocaJaApp> {
       title: 'LocaJá',
       theme: buildAppTheme(),
       initialRoute: widget.initialRoute,
-      onGenerateRoute: (settings) => MaterialPageRoute<void>(
+      onGenerateRoute: (settings) => PageRouteBuilder<void>(
         settings: settings,
-        builder: (_) => _LocaJAShell(
+        transitionDuration: const Duration(milliseconds: 140),
+        reverseTransitionDuration: const Duration(milliseconds: 140),
+        pageBuilder: (_, _, _) => _LocaJAShell(
           repository: widget.repository,
           nomeRotaInicial: settings.name,
         ),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
       ),
     );
   }
 }
 
-/// Shell com cabeçalho, rodapé e assistente estáveis. As páginas ficam
-/// montadas em [_SecaoPagina] dentro de [Offstage]: trocar de tela só altera
-/// a visibilidade, então o shell nunca é reconstruído e o estado de
-/// formulários e a posição de rolagem de cada página são preservados.
+/// Mantém o cabeçalho, rodapé e assistente estáveis; constrói apenas a página
+/// visível e substitui a rota atual para evitar empilhar shells completos.
 class _LocaJAShell extends StatefulWidget {
   const _LocaJAShell({required this.repository, this.nomeRotaInicial});
 
@@ -209,6 +229,9 @@ class _LocaJAShellState extends State<_LocaJAShell> {
         fabrica: () => SimulacaoPage(
           motos: widget.repository.motos,
           onNavigate: () => _go(AppPage.entrar),
+          clienteAutenticado:
+              authApi.autenticado &&
+              widget.repository.sessaoAtual == PerfilAcesso.cliente,
           motoIdInicial: RotaSimulacao.motoIdDaUri(nome),
           reservaBusca: _reservaBusca,
         ),
@@ -354,9 +377,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     _ => -1,
   };
 
-  /// Mantém todas as seções montadas o tempo todo e esconde a que não está em
-  /// cena, preservando formulários, filtros e posição de rolagem. O conteúdo
-  /// de detalhes é inserido acima das seções sem desmontá-las.
   Widget _areaPrincipal() {
     final indexVisivel = _idMotoDetalhe != null ? -1 : _indexSeccao(_pagina);
     final contaVisivel =
@@ -451,29 +471,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           ),
         );
       },
-    );
-  }
-}
-
-/// Monta uma página uma única vez e a reconstrói internamente sempre que o
-/// repositório notifica mudanças, mantendo o estado do StatefulWidget interno
-/// estável entre navegações.
-class _SecaoPagina extends StatefulWidget {
-  const _SecaoPagina({required this.repository, required this.fabrica});
-
-  final LocaJaRepository repository;
-  final Widget Function() fabrica;
-
-  @override
-  State<_SecaoPagina> createState() => _SecaoPaginaState();
-}
-
-class _SecaoPaginaState extends State<_SecaoPagina> {
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: widget.repository,
-      builder: (context, _) => widget.fabrica(),
     );
   }
 }
