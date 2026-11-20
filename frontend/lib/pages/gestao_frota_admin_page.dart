@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../data/auth_api.dart';
+import '../data/api_autenticacao.dart';
 
 class GestaoFrotaAdminPage extends StatefulWidget {
   const GestaoFrotaAdminPage({super.key, required this.auth});
@@ -23,7 +23,17 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
   Future<void> _atualizar() async {
     try {
       final anuncios = await widget.auth.listarAnunciosMotos();
-      final resposta = await widget.auth.get('/admin/frota');
+      final motos = <Map<String, dynamic>>[];
+      while (true) {
+        final resposta = await widget.auth.get(
+          '/admin/frota?limite=100&deslocamento=${motos.length}',
+        );
+        final pagina = (resposta['motos'] as List)
+            .map((v) => Map<String, dynamic>.from(v as Map))
+            .toList();
+        motos.addAll(pagina);
+        if (pagina.length < 100) break;
+      }
       if (!mounted) return;
       setState(() {
         _anuncios = anuncios
@@ -31,9 +41,7 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
               (a) => a['ativo'] == true && a['disponivelParaAluguel'] == true,
             )
             .toList();
-        _motos = (resposta['motos'] as List)
-            .map((v) => Map<String, dynamic>.from(v as Map))
-            .toList();
+        _motos = motos;
         _erro = null;
       });
     } on AuthApiException catch (e) {
@@ -41,8 +49,12 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
     }
   }
 
-  Future<void> _formulario({required bool administrador}) async {
-    final labels = administrador
+  Future<void> _formulario({
+    required bool administrador,
+    bool vendedor = false,
+  }) async {
+    final funcionario = administrador || vendedor;
+    final labels = funcionario
         ? <String, String>{
             'nome': 'Nome completo',
             'cpf': 'CPF',
@@ -54,11 +66,7 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
         : <String, String>{
             'marca': 'Marca',
             'modelo': 'Modelo (igual ao vínculo do anúncio)',
-            'placa': 'Placa',
-            'renavam': 'Renavam',
-            'chassi': 'Chassi (opcional)',
             'ano_fabricacao': 'Ano de fabricação',
-            'cor': 'Cor (opcional)',
             'valor_franquia_padrao': 'Franquia em reais',
           };
     final campos = {
@@ -68,6 +76,14 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
         ),
     };
     final form = GlobalKey<FormState>();
+    final quantidade = TextEditingController(text: '1');
+    final unidades = <Map<String, TextEditingController>>[];
+    final unidadesRemovidas = <Map<String, TextEditingController>>[];
+    Map<String, TextEditingController> novaUnidade() => {
+      for (final campo in ['placa', 'renavam', 'chassi', 'cor'])
+        campo: TextEditingController(),
+    };
+    if (!funcionario) unidades.add(novaUnidade());
     String? anuncio = _anuncios.isEmpty
         ? null
         : _anuncios.first['id'] as String;
@@ -77,7 +93,11 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialog) => AlertDialog(
           title: Text(
-            administrador ? 'Criar administrador' : 'Adicionar unidade à frota',
+            administrador
+                ? 'Criar administrador'
+                : vendedor
+                ? 'Cadastrar vendedor'
+                : 'Adicionar unidades à frota',
           ),
           content: SizedBox(
             width: 500,
@@ -87,7 +107,7 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (!administrador)
+                    if (!funcionario)
                       DropdownButtonFormField<String>(
                         initialValue: anuncio,
                         decoration: const InputDecoration(
@@ -104,6 +124,32 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
                         validator: (value) => value == null
                             ? 'Cadastre primeiro um anúncio ativo para aluguel.'
                             : null,
+                      ),
+                    if (!funcionario)
+                      TextFormField(
+                        controller: quantidade,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Quantidade de motos (até 20 por envio)',
+                        ),
+                        onChanged: (value) {
+                          final total = int.tryParse(value);
+                          if (total == null || total < 1 || total > 20) return;
+                          setDialog(() {
+                            while (unidades.length < total) {
+                              unidades.add(novaUnidade());
+                            }
+                            while (unidades.length > total) {
+                              unidadesRemovidas.add(unidades.removeLast());
+                            }
+                          });
+                        },
+                        validator: (value) {
+                          final total = int.tryParse(value ?? '');
+                          return total == null || total < 1 || total > 20
+                              ? 'Informe de 1 a 20 unidades por envio.'
+                              : null;
+                        },
                       ),
                     for (final entry in labels.entries)
                       TextFormField(
@@ -144,6 +190,61 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
                           return null;
                         },
                       ),
+                    if (!funcionario)
+                      for (
+                        var indice = 0;
+                        indice < unidades.length;
+                        indice++
+                      ) ...[
+                        const Divider(),
+                        Text(
+                          'Unidade ${indice + 1}',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        for (final campo in unidades[indice].entries)
+                          TextFormField(
+                            controller: campo.value,
+                            decoration: InputDecoration(
+                              labelText: switch (campo.key) {
+                                'placa' => 'Placa',
+                                'renavam' => 'Renavam',
+                                'chassi' => 'Chassi (opcional)',
+                                _ => 'Cor (opcional)',
+                              },
+                            ),
+                            validator: (value) {
+                              if (['placa', 'renavam'].contains(campo.key) &&
+                                  (value ?? '').trim().isEmpty) {
+                                return 'Preencha este campo.';
+                              }
+                              if (campo.key == 'placa' &&
+                                  unidades
+                                          .where(
+                                            (item) =>
+                                                item['placa']!.text
+                                                    .trim()
+                                                    .toUpperCase() ==
+                                                value!.trim().toUpperCase(),
+                                          )
+                                          .length >
+                                      1) {
+                                return 'Placa repetida neste cadastro.';
+                              }
+                              if (campo.key == 'renavam' &&
+                                  unidades
+                                          .where(
+                                            (item) =>
+                                                item['renavam']!.text.trim() ==
+                                                value!.trim(),
+                                          )
+                                          .length >
+                                      1) {
+                                return 'Renavam repetido neste cadastro.';
+                              }
+                              return null;
+                            },
+                          ),
+                      ],
                     if (administrador)
                       DropdownButtonFormField<String>(
                         initialValue: nivel,
@@ -189,38 +290,83 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
       for (final e in campos.entries)
         e.key: e.key == 'senha' ? e.value.text : e.value.text.trim(),
     };
+    final dadosUnidades = [
+      for (final unidade in unidades)
+        {
+          for (final campo in unidade.entries)
+            campo.key: campo.value.text.trim(),
+        },
+    ];
     for (final c in campos.values) {
       c.dispose();
+    }
+    quantidade.dispose();
+    for (final unidade in [...unidades, ...unidadesRemovidas]) {
+      for (final controller in unidade.values) {
+        controller.dispose();
+      }
     }
     if (confirmar != true || !mounted) return;
     setState(() => _ocupado = true);
     try {
-      if (administrador) {
+      if (funcionario) {
         await widget.auth.postAutenticado('/funcionarios', {
           'nome': dados['nome'],
           'cpf': dados['cpf'],
           'email': dados['email'],
           'telefone': dados['telefone'],
           'senha': dados['senha'],
-          'perfil': 'ADMINISTRADOR',
-          'nivel_acesso_admin': nivel,
+          'perfil': administrador ? 'ADMINISTRADOR' : 'FUNCIONARIO',
+          'nivel_acesso_admin': administrador ? nivel : 'NENHUM',
+          if (vendedor) 'cargo': 'Vendedor',
         });
       } else {
-        await widget.auth.postAutenticado('/admin/frota', {
-          'id_anuncio': anuncio,
-          'marca': dados['marca'],
-          'modelo': dados['modelo'],
-          'placa': dados['placa'],
-          'renavam': dados['renavam'],
-          'chassi': dados['chassi'],
-          'cor': dados['cor'],
-          'ano_fabricacao': int.parse(dados['ano_fabricacao']!),
-          'valor_franquia_padrao': dados['valor_franquia_padrao']!.replaceAll(
-            ',',
-            '.',
-          ),
-        });
+        final cadastradas = <String>[];
+        final falhas = <String>[];
+        for (final unidade in dadosUnidades) {
+          try {
+            await widget.auth.postAutenticado('/admin/frota', {
+              'id_anuncio': anuncio,
+              'marca': dados['marca'],
+              'modelo': dados['modelo'],
+              ...unidade,
+              'ano_fabricacao': int.parse(dados['ano_fabricacao']!),
+              'valor_franquia_padrao': dados['valor_franquia_padrao']!
+                  .replaceAll(',', '.'),
+            });
+            cadastradas.add(unidade['placa']!);
+          } on AuthApiException catch (e) {
+            falhas.add('${unidade['placa']}: ${e.message}');
+          }
+        }
         await _atualizar();
+        if (falhas.isNotEmpty) {
+          if (mounted) {
+            await showDialog<void>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Resultado do cadastro'),
+                content: SizedBox(
+                  width: 480,
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      'Cadastradas (${cadastradas.length}): '
+                      '${cadastradas.isEmpty ? 'nenhuma' : cadastradas.join(', ')}\n\n'
+                      'Falhas (${falhas.length}):\n${falhas.join('\n')}',
+                    ),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Fechar'),
+                  ),
+                ],
+              ),
+            );
+          }
+          return;
+        }
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -228,7 +374,9 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
             content: Text(
               administrador
                   ? 'Administrador cadastrado.'
-                  : 'Unidade cadastrada e vinculada.',
+                  : vendedor
+                  ? 'Vendedor cadastrado.'
+                  : '${dadosUnidades.length} unidade(s) cadastrada(s).',
             ),
           ),
         );
@@ -244,10 +392,122 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
     }
   }
 
+  Future<void> _editarMoto(Map<String, dynamic> moto) async {
+    final campos = {
+      for (final nome in [
+        'placa',
+        'renavam',
+        'chassi',
+        'cor',
+        'ano_fabricacao',
+        'valor_franquia_padrao',
+      ])
+        nome: TextEditingController(text: '${moto[nome] ?? ''}'),
+    };
+    final form = GlobalKey<FormState>();
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Editar ${moto['marca']} ${moto['modelo']}'),
+        content: SizedBox(
+          width: 500,
+          child: SingleChildScrollView(
+            child: Form(
+              key: form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final entry in campos.entries)
+                    TextFormField(
+                      controller: entry.value,
+                      decoration: InputDecoration(
+                        labelText: entry.key.replaceAll('_', ' '),
+                      ),
+                      validator: (value) {
+                        final texto = (value ?? '').trim();
+                        if ([
+                              'placa',
+                              'renavam',
+                              'ano_fabricacao',
+                              'valor_franquia_padrao',
+                            ].contains(entry.key) &&
+                            texto.isEmpty) {
+                          return 'Preencha este campo.';
+                        }
+                        if (entry.key == 'ano_fabricacao') {
+                          final ano = int.tryParse(texto);
+                          if (ano == null || ano < 1900 || ano > 2200) {
+                            return 'Informe um ano válido.';
+                          }
+                        }
+                        if (entry.key == 'valor_franquia_padrao') {
+                          final valor = double.tryParse(
+                            texto.replaceAll(',', '.'),
+                          );
+                          if (valor == null || valor < 0) {
+                            return 'Informe um valor válido.';
+                          }
+                        }
+                        return null;
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState?.validate() ?? false) {
+                Navigator.pop(context, true);
+              }
+            },
+            child: const Text('Salvar'),
+          ),
+        ],
+      ),
+    );
+    final dados = {
+      for (final item in campos.entries) item.key: item.value.text.trim(),
+    };
+    for (final controller in campos.values) {
+      controller.dispose();
+    }
+    if (confirmar != true || !mounted) return;
+    try {
+      await widget.auth
+          .patchAutenticado('/admin/frota/${moto['id_motocicleta']}', {
+            ...dados,
+            'ano_fabricacao': int.parse(dados['ano_fabricacao']!),
+            'valor_franquia_padrao': dados['valor_franquia_padrao']!.replaceAll(
+              ',',
+              '.',
+            ),
+          });
+      await _atualizar();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Unidade atualizada.')));
+      }
+    } on AuthApiException catch (erro) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(erro.message)));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Frota e administradores'),
+      title: const Text('Frota e equipe'),
       actions: [
         IconButton(
           onPressed: _atualizar,
@@ -284,6 +544,13 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
                   icon: const Icon(Icons.person_add),
                   label: const Text('Criar administrador'),
                 ),
+                OutlinedButton.icon(
+                  onPressed: _ocupado
+                      ? null
+                      : () => _formulario(administrador: false, vendedor: true),
+                  icon: const Icon(Icons.person_add_alt),
+                  label: const Text('Cadastrar vendedor'),
+                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -295,7 +562,13 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
                 leading: const Icon(Icons.two_wheeler),
                 title: Text('${moto['marca']} ${moto['modelo']}'),
                 subtitle: Text(
-                  'Placa: ${moto['placa']} • ${moto['status_motocicleta']}',
+                  'Placa: ${moto['placa']} • Renavam: ${moto['renavam'] ?? 'não informado'}\n'
+                  'Ano: ${moto['ano_fabricacao']} • Cor: ${moto['cor'] ?? 'não informada'} • ${moto['status_motocicleta']}',
+                ),
+                trailing: IconButton(
+                  tooltip: 'Editar unidade',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: _ocupado ? null : () => _editarMoto(moto),
                 ),
               ),
           ],

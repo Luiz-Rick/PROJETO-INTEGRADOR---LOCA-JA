@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/locaja_app.dart';
-import '../../data/app_repository.dart';
+import '../../data/repositorio_aplicacao.dart';
 import '../../theme/app_theme.dart';
 
 class SiteHeader extends StatelessWidget {
@@ -86,6 +86,8 @@ class SiteHeader extends StatelessWidget {
                                   ? AppPage.perfilCliente
                                   : currentRole == PerfilAcesso.administrador
                                   ? AppPage.painelAdmin
+                                  : currentRole == PerfilAcesso.vendedor
+                                  ? AppPage.painelVendedor
                                   : AppPage.entrar,
                             ),
                             icon: Icon(
@@ -101,6 +103,8 @@ class SiteHeader extends StatelessWidget {
                                   ? 'Meu perfil'
                                   : currentRole == PerfilAcesso.administrador
                                   ? 'Painel'
+                                  : currentRole == PerfilAcesso.vendedor
+                                  ? 'Vendedor'
                                   : 'Entrar',
                             ),
                           ),
@@ -190,13 +194,18 @@ class MobileMenu extends StatelessWidget {
                     : Icons.admin_panel_settings_outlined,
                 label: currentRole == PerfilAcesso.cliente
                     ? 'Meu perfil'
+                    : currentRole == PerfilAcesso.vendedor
+                    ? 'Painel do vendedor'
                     : 'Painel administrativo',
                 selected:
                     currentPage == AppPage.perfilCliente ||
-                    currentPage == AppPage.painelAdmin,
+                    currentPage == AppPage.painelAdmin ||
+                    currentPage == AppPage.painelVendedor,
                 onTap: () => onNavigate(
                   currentRole == PerfilAcesso.cliente
                       ? AppPage.perfilCliente
+                      : currentRole == PerfilAcesso.vendedor
+                      ? AppPage.painelVendedor
                       : AppPage.painelAdmin,
                 ),
               ),

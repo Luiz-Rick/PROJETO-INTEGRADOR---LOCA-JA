@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'auth_api.dart';
+import 'api_autenticacao.dart';
 
 class Contrato {
   const Contrato({

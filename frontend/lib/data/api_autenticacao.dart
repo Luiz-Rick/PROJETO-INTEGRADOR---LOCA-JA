@@ -98,6 +98,15 @@ class AdminCadastro {
     required this.telefone,
     required this.cnhNumero,
     required this.cnhValidade,
+    required this.cnhCategoria,
+    required this.nomeContatoEmergencia,
+    required this.telefoneContatoEmergencia,
+    required this.cep,
+    required this.logradouro,
+    required this.numeroEndereco,
+    required this.complemento,
+    required this.cidade,
+    required this.uf,
     required this.status,
     required this.documentos,
   });
@@ -111,6 +120,15 @@ class AdminCadastro {
   final String telefone;
   final String cnhNumero;
   final String cnhValidade;
+  final String cnhCategoria;
+  final String nomeContatoEmergencia;
+  final String telefoneContatoEmergencia;
+  final String cep;
+  final String logradouro;
+  final String numeroEndereco;
+  final String complemento;
+  final String cidade;
+  final String uf;
   final String status;
   final Map<String, String> documentos;
 
@@ -124,6 +142,15 @@ class AdminCadastro {
     telefone: json['telefone'] as String,
     cnhNumero: json['cnh_numero'] as String? ?? '',
     cnhValidade: '${json['cnh_validade'] ?? ''}',
+    cnhCategoria: '${json['cnh_categoria'] ?? ''}',
+    nomeContatoEmergencia: '${json['nome_contato_emergencia'] ?? ''}',
+    telefoneContatoEmergencia: '${json['telefone_contato_emergencia'] ?? ''}',
+    cep: '${json['cep'] ?? ''}',
+    logradouro: '${json['logradouro'] ?? ''}',
+    numeroEndereco: '${json['numero_endereco'] ?? ''}',
+    complemento: '${json['complemento'] ?? ''}',
+    cidade: '${json['cidade'] ?? ''}',
+    uf: '${json['uf'] ?? ''}',
     status: json['status'] as String,
     documentos: (json['documentos'] as Map<String, dynamic>? ?? {}).map(
       (chave, valor) => MapEntry(chave, valor as String),
@@ -643,6 +670,32 @@ class AuthApi {
     try {
       resposta = await _client
           .delete(Uri.parse('$_baseUrl$caminho'), headers: _headers)
+          .timeout(const Duration(seconds: 15));
+    } on http.ClientException {
+      throw AuthApiException(
+        'Não foi possível conectar a $_baseUrl$caminho. '
+        'Confirme se o backend está ativo e acessível.',
+      );
+    } on TimeoutException {
+      throw AuthApiException(
+        'Sem resposta de $_baseUrl$caminho após 15 segundos.',
+      );
+    }
+    return _validarResposta(resposta);
+  }
+
+  Future<Map<String, dynamic>> patchAutenticado(
+    String caminho,
+    Map<String, Object?> dados,
+  ) async {
+    late final http.Response resposta;
+    try {
+      resposta = await _client
+          .patch(
+            Uri.parse('$_baseUrl$caminho'),
+            headers: _headers,
+            body: jsonEncode(dados),
+          )
           .timeout(const Duration(seconds: 15));
     } on http.ClientException {
       throw AuthApiException(

@@ -53,7 +53,7 @@ class Footer extends StatelessWidget {
                               ),
                               const SizedBox(height: 14),
                               const Text(
-                                'Locação de motos por diária, semana ou mês. Retirada rápida, seguro incluso e assistência 24 horas.',
+                                'Consulte as motos disponíveis, simule um período de uso e confira as condições antes de reservar.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: AppColors.muted,
@@ -80,21 +80,33 @@ class Footer extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const _FooterColumn(
+                        _FooterColumn(
                           title: 'Ajuda',
                           items: [
-                            _FooterLabel('Perguntas frequentes'),
-                            _FooterLabel('Documentos necessários'),
-                            _FooterLabel('Política de cancelamento'),
-                            _FooterLabel('Termos de uso'),
+                            _FooterAction(
+                              'Perguntas frequentes',
+                              () => onNavigate(AppPage.ajudaPerguntas),
+                            ),
+                            _FooterAction(
+                              'Documentos necessários',
+                              () => onNavigate(AppPage.ajudaDocumentos),
+                            ),
+                            _FooterAction(
+                              'Política de cancelamento',
+                              () => onNavigate(AppPage.ajudaCancelamento),
+                            ),
+                            _FooterAction(
+                              'Termos de uso',
+                              () => onNavigate(AppPage.ajudaTermos),
+                            ),
                           ],
                         ),
                         const _FooterColumn(
                           title: 'Contato',
                           items: [
-                            _FooterLabel('0800 000 0000'),
-                            _FooterLabel('contato@locaja.com.br'),
-                            _FooterLabel('Localizado no Brasil'),
+                            _FooterLabel(
+                              'Canais oficiais: consulte seu contrato',
+                            ),
                           ],
                         ),
                       ],

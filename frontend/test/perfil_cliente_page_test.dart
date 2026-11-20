@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aplicacao_loca_ja/data/app_repository.dart';
+import 'package:aplicacao_loca_ja/data/repositorio_aplicacao.dart';
 import 'package:aplicacao_loca_ja/pages/perfil_cliente_page.dart';
 
 void main() {

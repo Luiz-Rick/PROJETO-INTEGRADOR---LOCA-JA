@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../app/locaja_app.dart';
-import '../data/app_repository.dart';
-import '../data/auth_api.dart';
+import '../data/repositorio_aplicacao.dart';
+import '../data/api_autenticacao.dart';
 import '../data/contratos_api.dart';
 import '../theme/app_theme.dart';
 import 'assinatura_contrato_page.dart';

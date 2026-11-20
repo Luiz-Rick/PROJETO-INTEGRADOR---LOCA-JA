@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:aplicacao_loca_ja/config/api_config.dart';
-import 'package:aplicacao_loca_ja/data/auth_api.dart';
+import 'package:aplicacao_loca_ja/data/api_autenticacao.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:aplicacao_loca_ja/data/auth_api.dart';
+import 'package:aplicacao_loca_ja/data/api_autenticacao.dart';
 import 'package:aplicacao_loca_ja/data/contratos_api.dart';
 import 'package:aplicacao_loca_ja/pages/assinatura_contrato_page.dart';
 import 'package:flutter/material.dart';

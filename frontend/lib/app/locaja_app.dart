@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_repository.dart';
-import '../data/auth_api.dart';
+import '../data/repositorio_aplicacao.dart';
+import '../data/api_autenticacao.dart';
 import '../data/reserva_busca.dart';
 import '../pages/detalhes_moto_page.dart';
 import '../pages/entrar_page.dart';
 import '../pages/inicio_page.dart';
 import '../pages/motos_page.dart';
 import '../pages/painel_admin_page.dart';
+import '../pages/painel_vendedor_page.dart';
+import '../pages/ajuda_page.dart';
 import '../pages/perfil_cliente_page.dart';
 import '../pages/simulacao_page.dart';
 import '../theme/app_theme.dart';
@@ -25,7 +27,12 @@ enum AppPage {
   simulacao,
   entrar,
   perfilCliente,
-  painelAdmin;
+  painelAdmin,
+  painelVendedor,
+  ajudaPerguntas,
+  ajudaDocumentos,
+  ajudaCancelamento,
+  ajudaTermos;
 
   String get path => switch (this) {
     AppPage.home => '/',
@@ -34,6 +41,11 @@ enum AppPage {
     AppPage.entrar => '/entrar',
     AppPage.perfilCliente => '/cliente/perfil',
     AppPage.painelAdmin => '/administrador/painel',
+    AppPage.painelVendedor => '/vendedor/painel',
+    AppPage.ajudaPerguntas => '/ajuda/perguntas',
+    AppPage.ajudaDocumentos => '/ajuda/documentos',
+    AppPage.ajudaCancelamento => '/ajuda/cancelamento',
+    AppPage.ajudaTermos => '/ajuda/termos',
   };
 
   static AppPage fromPath(String path) => switch (path) {
@@ -42,6 +54,11 @@ enum AppPage {
     '/entrar' => AppPage.entrar,
     '/cliente/perfil' => AppPage.perfilCliente,
     '/administrador/painel' => AppPage.painelAdmin,
+    '/vendedor/painel' => AppPage.painelVendedor,
+    '/ajuda/perguntas' => AppPage.ajudaPerguntas,
+    '/ajuda/documentos' => AppPage.ajudaDocumentos,
+    '/ajuda/cancelamento' => AppPage.ajudaCancelamento,
+    '/ajuda/termos' => AppPage.ajudaTermos,
     _ => AppPage.home,
   };
 }
@@ -103,11 +120,12 @@ String? paginaNaoAutorizada(
   final PerfilAcesso? necessario = switch (pagina) {
     AppPage.perfilCliente => PerfilAcesso.cliente,
     AppPage.painelAdmin => PerfilAcesso.administrador,
+    AppPage.painelVendedor => PerfilAcesso.vendedor,
     _ => null,
   };
   if (necessario == null) return null;
   if (sessaoAtual == null) {
-    return 'Faça login para acessar o área da conta.';
+    return 'Faça login para acessar a área da conta.';
   }
   if (sessaoAtual != necessario) {
     return 'Esta conta não tem acesso a essa área.';
@@ -231,6 +249,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           repository: widget.repository,
           authApi: authApi,
         ),
+        PerfilAcesso.vendedor => PainelVendedorPage(authApi: authApi),
         _ => PerfilClientePage(repository: widget.repository, onNavigate: _go),
       },
     );
@@ -258,7 +277,9 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     Navigator.of(context).pushNamed(
       perfil == PerfilAcesso.cliente
           ? AppPage.perfilCliente.path
-          : AppPage.painelAdmin.path,
+          : perfil == PerfilAcesso.administrador
+          ? AppPage.painelAdmin.path
+          : AppPage.painelVendedor.path,
     );
   }
 
@@ -294,7 +315,9 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     }
 
     final precisaAutenticacao =
-        pagina == AppPage.perfilCliente || pagina == AppPage.painelAdmin;
+        pagina == AppPage.perfilCliente ||
+        pagina == AppPage.painelAdmin ||
+        pagina == AppPage.painelVendedor;
     final problema = precisaAutenticacao && !authApi.autenticado
         ? 'Faça login para acessar a área da conta.'
         : paginaNaoAutorizada(
@@ -308,6 +331,8 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           ? AppPage.entrar
           : sessao == PerfilAcesso.administrador
           ? AppPage.painelAdmin
+          : sessao == PerfilAcesso.vendedor
+          ? AppPage.painelVendedor
           : AppPage.perfilCliente;
       detalhe = null;
     }
@@ -356,7 +381,9 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     final indexVisivel = _idMotoDetalhe != null ? -1 : _indexSeccao(_pagina);
     final contaVisivel =
         _idMotoDetalhe == null &&
-        (_pagina == AppPage.perfilCliente || _pagina == AppPage.painelAdmin) &&
+        (_pagina == AppPage.perfilCliente ||
+            _pagina == AppPage.painelAdmin ||
+            _pagina == AppPage.painelVendedor) &&
         widget.repository.estadoCarregado &&
         authApi.autenticado &&
         paginaNaoAutorizada(
@@ -366,6 +393,14 @@ class _LocaJAShellState extends State<_LocaJAShell> {
             null;
     return Column(
       children: [
+        if (_pagina == AppPage.ajudaPerguntas)
+          const AjudaPage(secao: AjudaSecao.perguntas),
+        if (_pagina == AppPage.ajudaDocumentos)
+          const AjudaPage(secao: AjudaSecao.documentos),
+        if (_pagina == AppPage.ajudaCancelamento)
+          const AjudaPage(secao: AjudaSecao.cancelamento),
+        if (_pagina == AppPage.ajudaTermos)
+          const AjudaPage(secao: AjudaSecao.termos),
         if (_idMotoDetalhe != null) _conteudoDetalheMoto(),
         for (var i = 0; i < _secoes.length; i++)
           Offstage(offstage: i != indexVisivel, child: _secoes[i]),

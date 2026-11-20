@@ -1,4 +1,4 @@
-import 'package:aplicacao_loca_ja/data/app_repository.dart';
+import 'package:aplicacao_loca_ja/data/repositorio_aplicacao.dart';
 import 'package:aplicacao_loca_ja/data/motos.dart';
 import 'package:flutter_test/flutter_test.dart';
 
