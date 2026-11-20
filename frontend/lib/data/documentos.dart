@@ -2,7 +2,31 @@
 /// formato brasileiro (dd/mm/aaaa).
 library;
 
+import 'package:flutter/services.dart';
+
 String _somenteDigitos(String valor) => valor.replaceAll(RegExp(r'[^0-9]'), '');
+
+class CpfInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = _somenteDigitos(newValue.text);
+    final value = digits.length > 11 ? digits.substring(0, 11) : digits;
+    final formatted = value.length <= 3
+        ? value
+        : value.length <= 6
+        ? '${value.substring(0, 3)}.${value.substring(3)}'
+        : value.length <= 9
+        ? '${value.substring(0, 3)}.${value.substring(3, 6)}.${value.substring(6)}'
+        : '${value.substring(0, 3)}.${value.substring(3, 6)}.${value.substring(6, 9)}-${value.substring(9)}';
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
 
 /// Valida um CPF: 11 dígitos, não pode ter todos iguais e os dois dígitos
 /// verificadores precisam conferir com o algoritmo oficial.
@@ -68,8 +92,10 @@ String? validarCnh(String? valor) {
   if (cnh[9] != dv1.toString()) {
     return 'CNH inválida. Verifique os dígitos.';
   }
-  final segundoOk = cnh[10] == dv2.toString() ||
-      (dv2SemDescontoModulado >= 0 && cnh[10] == dv2SemDescontoModulado.toString());
+  final segundoOk =
+      cnh[10] == dv2.toString() ||
+      (dv2SemDescontoModulado >= 0 &&
+          cnh[10] == dv2SemDescontoModulado.toString());
   if (!segundoOk) return 'CNH inválida. Verifique os dígitos.';
   return null;
 }

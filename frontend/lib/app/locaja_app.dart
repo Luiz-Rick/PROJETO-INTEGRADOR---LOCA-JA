@@ -456,11 +456,14 @@ class _LocaJAShellState extends State<_LocaJAShell> {
                   ),
                   Expanded(
                     child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          _areaPrincipal(),
-                          Footer(onNavigate: (page) => _go(page)),
-                        ],
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 84),
+                        child: Column(
+                          children: [
+                            _areaPrincipal(),
+                            Footer(onNavigate: (page) => _go(page)),
+                          ],
+                        ),
                       ),
                     ),
                   ),

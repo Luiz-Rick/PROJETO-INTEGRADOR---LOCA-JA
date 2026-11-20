@@ -28,7 +28,7 @@ class SiteHeader extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Container(
-          height: compact ? 116 : 100,
+          height: compact ? 80 : 100,
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(

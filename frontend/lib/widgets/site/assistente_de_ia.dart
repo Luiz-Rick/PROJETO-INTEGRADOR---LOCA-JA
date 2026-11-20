@@ -77,33 +77,41 @@ class _AssistantPanelState extends State<AssistantPanel> {
     return Positioned(
       right: compact ? 12 : 22,
       bottom: compact ? 12 : 22,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: _open
-                ? _ChatWindow(
-                    key: const ValueKey('chat'),
-                    messages: _messages,
-                    typing: _typing,
-                    controller: _controller,
-                    onClose: () => setState(() => _open = false),
-                    onSend: _send,
-                  )
-                : const SizedBox.shrink(key: ValueKey('empty')),
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton.icon(
-            onPressed: () => setState(() => _open = !_open),
-            icon: Icon(_open ? Icons.close : Icons.chat_bubble_outline),
-            label: Text(_open ? 'Fechar' : 'Fale com a IA'),
-            style: ElevatedButton.styleFrom(
-              shadowColor: Colors.black26,
-              elevation: 8,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: _open
+                  ? _ChatWindow(
+                      key: const ValueKey('chat'),
+                      messages: _messages,
+                      typing: _typing,
+                      controller: _controller,
+                      onClose: () => setState(() => _open = false),
+                      onSend: _send,
+                    )
+                  : const SizedBox.shrink(key: ValueKey('empty')),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              onPressed: () => setState(() => _open = !_open),
+              icon: Icon(_open ? Icons.close : Icons.chat_bubble_outline),
+              label: Text(
+                _open
+                    ? 'Fechar'
+                    : compact
+                    ? 'IA'
+                    : 'Fale com a IA',
+              ),
+              style: ElevatedButton.styleFrom(
+                shadowColor: Colors.black26,
+                elevation: 8,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -129,6 +137,7 @@ class _ChatWindow extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final panelWidth = width < 420 ? width - 24 : 360.0;
+    final panelHeight = width < 420 ? 400.0 : 480.0;
     const suggestions = [
       'Qual moto é mais econômica?',
       'Como funciona o seguro?',
@@ -142,7 +151,7 @@ class _ChatWindow extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         width: panelWidth,
-        height: 480,
+        height: panelHeight,
         child: Column(
           children: [
             Container(

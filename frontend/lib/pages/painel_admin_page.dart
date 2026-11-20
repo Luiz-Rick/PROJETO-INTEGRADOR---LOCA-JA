@@ -103,6 +103,7 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 600;
     final dashboard = _dashboard;
     final vendedores = dashboard?['vendedores'] as List? ?? const [];
     final vendas = dashboard?['vendas_mes'] as num? ?? 0;
@@ -111,7 +112,12 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1080),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 40, 20, 56),
+          padding: EdgeInsets.fromLTRB(
+            compact ? 16 : 20,
+            compact ? 24 : 40,
+            compact ? 16 : 20,
+            56,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -175,7 +181,7 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 24),
               if (widget.authApi != null) ...[
                 _avisoDashboard(),
                 _cadastrosApi(),
@@ -185,13 +191,18 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
               const SizedBox(height: 18),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(22),
+                  padding: EdgeInsets.all(compact ? 16 : 22),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Informações do vendedor',
                         style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Consulte e gerencie os vendedores cadastrados.',
+                        style: TextStyle(color: AppColors.muted),
                       ),
                       const SizedBox(height: 16),
                       Wrap(
@@ -218,17 +229,18 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
               const SizedBox(height: 18),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(22),
+                  padding: EdgeInsets.all(compact ? 16 : 22),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(
-                            child: Text(
-                              'Anúncios de motos',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
+                          Text(
+                            'Anúncios de motos',
+                            style: Theme.of(context).textTheme.titleLarge,
                           ),
                           ElevatedButton.icon(
                             onPressed: () => _abrirCadastro(context),
@@ -237,62 +249,22 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       const Text(
                         'Os anúncios cadastrados aqui ficam disponíveis no catálogo e na página inicial.',
                         style: TextStyle(color: AppColors.muted),
                       ),
                       const SizedBox(height: 12),
                       for (final moto in widget.repository.motos)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: SizedBox(
-                              width: 64,
-                              height: 52,
-                              child: MotoFoto(moto: moto),
-                            ),
-                          ),
-                          title: Text(moto.nome),
-                          subtitle: Text(
-                            [
-                              if (moto.disponivelParaAluguel)
-                                'Aluguel: ${formatarPreco(moto.precoDia)}/dia'
-                                    ' • ${formatarPreco(moto.valorSemanal)}/semana'
-                                    ' • ${formatarPreco(moto.valorMensal)}/mês',
-                              if (!moto.disponivelParaAluguel)
-                                'Aluguel indisponível',
-                            ].join(' • '),
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: 'Editar ${moto.nome}',
-                                onPressed: () => _abrirEditor(context, moto),
-                                icon: const Icon(Icons.edit_outlined),
-                              ),
-                              IconButton(
-                                tooltip: 'Remover ${moto.nome}',
-                                onPressed: () => _removerMoto(context, moto),
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                            ],
-                          ),
+                        _MotoAdminItem(
+                          moto: moto,
+                          compact: compact,
+                          onEdit: () => _abrirEditor(context, moto),
+                          onRemove: () => _removerMoto(context, moto),
                         ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'As métricas, vendedores e decisões de cadastro são carregados '
-                'do banco de dados pelo backend protegido. Novas motos '
-                'cadastradas aqui também são enviadas ao banco; motos já '
-                'existentes no catálogo não são sincronizadas automaticamente. '
-                'A verificação oficial dos documentos depende do back-end.',
-                style: TextStyle(color: AppColors.muted),
               ),
             ],
           ),
@@ -1063,6 +1035,84 @@ class _DocumentoPreview extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _MotoAdminItem extends StatelessWidget {
+  const _MotoAdminItem({
+    required this.moto,
+    required this.compact,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final Moto moto;
+  final bool compact;
+  final VoidCallback onEdit;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final detalhes = moto.disponivelParaAluguel
+        ? '${formatarPreco(moto.precoDia)}/dia • '
+              '${formatarPreco(moto.valorSemanal)}/semana • '
+              '${formatarPreco(moto.valorMensal)}/mês'
+        : 'Aluguel indisponível';
+    final imagem = ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(width: 64, height: 52, child: MotoFoto(moto: moto)),
+    );
+    final acoes = Wrap(
+      spacing: 4,
+      children: [
+        IconButton(
+          tooltip: 'Editar ${moto.nome}',
+          onPressed: onEdit,
+          icon: const Icon(Icons.edit_outlined),
+        ),
+        IconButton(
+          tooltip: 'Remover ${moto.nome}',
+          onPressed: onRemove,
+          icon: const Icon(Icons.delete_outline),
+        ),
+      ],
+    );
+    if (!compact) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: imagem,
+        title: Text(moto.nome),
+        subtitle: Text(detalhes),
+        trailing: acoes,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              imagem,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  moto.nome,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(detalhes, style: const TextStyle(color: AppColors.muted)),
+          Align(alignment: Alignment.centerRight, child: acoes),
+          const Divider(height: 1),
+        ],
+      ),
+    );
+  }
 }
 
 class _MetricCard extends StatelessWidget {

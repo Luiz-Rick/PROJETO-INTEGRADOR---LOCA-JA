@@ -1147,9 +1147,7 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         label: 'CPF',
                         icon: Icons.person_pin_outlined,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
+                        inputFormatters: [documentos.CpfInputFormatter()],
                         validator: documentos.validarCpf,
                       ),
                       const SizedBox(height: 12),
@@ -1302,6 +1300,10 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         label: 'Número de registro da CNH',
                         icon: Icons.credit_card_outlined,
                         keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(11),
+                        ],
                         validator: documentos.validarCnh,
                       ),
                       const SizedBox(height: 12),
