@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../data/auth_api.dart';
-import '../data/app_repository.dart';
+import '../data/api_autenticacao.dart';
+import '../data/repositorio_aplicacao.dart';
 import '../data/documentos.dart' as documentos;
 import '../theme/app_theme.dart';
 import '../widgets/date_input_formatter.dart';
@@ -67,6 +67,11 @@ class _EntrarPageState extends State<EntrarPage> {
                           icon: Icon(Icons.admin_panel_settings_outlined),
                           label: Text('Administrador'),
                         ),
+                        ButtonSegment(
+                          value: PerfilAcesso.vendedor,
+                          icon: Icon(Icons.storefront_outlined),
+                          label: Text('Vendedor'),
+                        ),
                       ],
                       selected: {_perfilSelecionado},
                       onSelectionChanged: (selection) =>
@@ -95,7 +100,7 @@ class _EntrarPageState extends State<EntrarPage> {
                           else
                             const Center(
                               child: Text(
-                                'Contas de administrador são provisionadas pela equipe. O cadastro público é exclusivo para clientes.',
+                                'Contas da equipe são cadastradas por administradores. O cadastro público é exclusivo para clientes.',
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -161,27 +166,17 @@ class _LoginFormState extends State<_LoginForm> {
         senha: _senha.text,
       );
       if (!mounted) return;
-      if (usuario.tipo == TipoUsuario.funcionario &&
-          usuario.perfilFuncionario != PerfilFuncionario.administrador) {
-        widget.authApi.encerrarSessao();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Esta conta é de funcionário e não possui uma área de acesso neste aplicativo.',
-            ),
-          ),
-        );
-        return;
-      }
       final perfil = usuario.tipo == TipoUsuario.cliente
           ? PerfilAcesso.cliente
-          : PerfilAcesso.administrador;
+          : usuario.perfilFuncionario == PerfilFuncionario.administrador
+          ? PerfilAcesso.administrador
+          : PerfilAcesso.vendedor;
       if (perfil != widget.perfil) {
         widget.authApi.encerrarSessao();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Esta conta pertence ao perfil ${perfil == PerfilAcesso.cliente ? 'cliente' : 'administrador'}. Selecione esse perfil para entrar.',
+              'Esta conta pertence ao perfil ${perfil.name}. Selecione esse perfil para entrar.',
             ),
           ),
         );
@@ -207,9 +202,11 @@ class _LoginFormState extends State<_LoginForm> {
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
-            labelText: widget.perfil == PerfilAcesso.cliente
-                ? 'E-mail do cliente'
-                : 'E-mail do administrador',
+            labelText: switch (widget.perfil) {
+              PerfilAcesso.cliente => 'E-mail do cliente',
+              PerfilAcesso.administrador => 'E-mail do administrador',
+              PerfilAcesso.vendedor => 'E-mail do vendedor',
+            },
             prefixIcon: Icon(Icons.mail_outline),
             hintText: 'email@exemplo.com',
           ),
@@ -252,11 +249,11 @@ class _LoginFormState extends State<_LoginForm> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.login),
-          label: Text(
-            widget.perfil == PerfilAcesso.cliente
-                ? 'Entrar como cliente'
-                : 'Entrar como administrador',
-          ),
+          label: Text(switch (widget.perfil) {
+            PerfilAcesso.cliente => 'Entrar como cliente',
+            PerfilAcesso.administrador => 'Entrar como administrador',
+            PerfilAcesso.vendedor => 'Entrar como vendedor',
+          }),
         ),
       ],
     );

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/auth_api.dart';
+import '../data/api_autenticacao.dart';
 import '../data/contratos_api.dart';
 import '../data/documentos.dart' as documentos;
 import '../data/motos.dart';
@@ -200,6 +200,10 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
         break;
       }
     }
+    if (primeiroErro.isNotEmpty) {
+      _aviso(primeiroErro);
+      return false;
+    }
     final retirada = documentos.dataBrasileira(_retiradaController.text);
     final devolucao = documentos.dataBrasileira(_devolucaoController.text);
     if (retirada == null || devolucao == null) {
@@ -312,6 +316,11 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     if (nome.length < 5 || !nome.contains(RegExp(r'\s'))) {
       return 'Informe o nome completo.';
     }
+    if (!RegExp(
+      r"^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ '\u2019-][A-Za-zÀ-ÖØ-öø-ÿ]+)+$",
+    ).hasMatch(nome)) {
+      return 'Use apenas letras no nome.';
+    }
     return null;
   }
 
@@ -324,7 +333,13 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   }
 
   static String? _validarCidade(String? value) {
-    if ((value ?? '').trim().length < 2) return 'Informe a cidade.';
+    final cidade = (value ?? '').trim();
+    if (cidade.length < 2) return 'Informe a cidade.';
+    if (!RegExp(
+      r"^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ '\u2019-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$",
+    ).hasMatch(cidade)) {
+      return 'Use apenas letras no nome da cidade.';
+    }
     return null;
   }
 
@@ -742,6 +757,11 @@ class _DriverFields extends StatelessWidget {
     final campos = [
       TextFormField(
         controller: nomeController,
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(
+            RegExp(r"[A-Za-zÀ-ÖØ-öø-ÿ '\u2019-]"),
+          ),
+        ],
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
           labelText: 'Nome completo',
@@ -784,6 +804,11 @@ class _DriverFields extends StatelessWidget {
       ),
       TextFormField(
         controller: cidadeController,
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(
+            RegExp(r"[A-Za-zÀ-ÖØ-öø-ÿ '\u2019-]"),
+          ),
+        ],
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
           labelText: 'Cidade de retirada',

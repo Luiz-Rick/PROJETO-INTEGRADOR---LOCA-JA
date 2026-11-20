@@ -7,11 +7,14 @@ import 'package:http/testing.dart';
 
 import 'package:aplicacao_loca_ja/app/locaja_app.dart';
 import 'package:aplicacao_loca_ja/config/api_config.dart';
-import 'package:aplicacao_loca_ja/data/app_repository.dart';
-import 'package:aplicacao_loca_ja/data/auth_api.dart';
+import 'package:aplicacao_loca_ja/data/repositorio_aplicacao.dart';
+import 'package:aplicacao_loca_ja/data/api_autenticacao.dart';
 import 'package:aplicacao_loca_ja/pages/entrar_page.dart';
 import 'package:aplicacao_loca_ja/pages/perfil_cliente_page.dart';
 import 'package:aplicacao_loca_ja/pages/painel_admin_page.dart';
+import 'package:aplicacao_loca_ja/pages/ajuda_page.dart';
+import 'package:aplicacao_loca_ja/pages/simulacao_page.dart';
+import 'package:aplicacao_loca_ja/data/reserva_busca.dart';
 
 void main() {
   testWidgets('Locaja landing page loads core actions', (
@@ -56,6 +59,81 @@ void main() {
     expect(find.text('Acesse sua conta'), findsOneWidget);
     expect(find.text('Painel do administrador'), findsNothing);
     expect(find.text('Visão geral'), findsNothing);
+  });
+
+  testWidgets('help routes show their own content', (tester) async {
+    for (final (path, title, secao) in [
+      ('/ajuda/perguntas', 'Como criar uma conta?', AjudaSecao.perguntas),
+      ('/ajuda/documentos', 'Para criar a conta', AjudaSecao.documentos),
+      (
+        '/ajuda/cancelamento',
+        'Minuta em revisão jurídica',
+        AjudaSecao.cancelamento,
+      ),
+      ('/ajuda/termos', 'Minuta em revisão jurídica', AjudaSecao.termos),
+    ]) {
+      expect(AppPage.fromPath(path).path, path);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: AjudaPage(secao: secao)),
+        ),
+      );
+      expect(find.text(title), findsOneWidget);
+    }
+  });
+
+  testWidgets('simulation validates name and city beyond keyboard filtering', (
+    tester,
+  ) async {
+    String data(DateTime value) =>
+        '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+    final repositorio = LocalDemoRepository();
+    final busca = ReservaBusca(
+      cidade: 'São Paulo',
+      retirada: data(DateTime.now().add(const Duration(days: 2))),
+      devolucao: data(DateTime.now().add(const Duration(days: 4))),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SimulacaoPage(
+              motos: repositorio.motos,
+              onNavigate: () {},
+              reservaBusca: busca,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.text('Continuar'));
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    final nome = tester
+        .widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Nome completo'),
+        )
+        .controller!;
+    final cidade = tester
+        .widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Cidade de retirada'),
+        )
+        .controller!;
+    nome.text = 'Ana 123';
+    cidade.text = 'São Paulo 2';
+    await tester.pump();
+    tester.state<FormState>(find.byType(Form)).validate();
+    await tester.pump();
+    expect(find.text('Use apenas letras no nome.'), findsOneWidget);
+    expect(find.text('Use apenas letras no nome da cidade.'), findsOneWidget);
+
+    nome.text = "Ana d'Ávila";
+    cidade.text = 'Belo-Horizonte';
+    await tester.pump();
+    tester.state<FormState>(find.byType(Form)).validate();
+    await tester.pump();
+    expect(find.text('Use apenas letras no nome.'), findsNothing);
+    expect(find.text('Use apenas letras no nome da cidade.'), findsNothing);
   });
 
   testWidgets('registration tab shows the complete client form', (
@@ -117,69 +195,81 @@ void main() {
     expect(find.text('Informe um e-mail válido.'), findsOneWidget);
   });
 
-  testWidgets('employee login cannot enter the administrator area', (
-    WidgetTester tester,
-  ) async {
-    final headersAposLogin = <String, String>{};
-    final api = AuthApi(
-      client: MockClient((request) async {
-        if (request.url.path == '/auth/login') {
-          return http.Response(
-            jsonEncode({
-              'tipo_usuario': 'funcionario',
-              'usuario': {
-                'id': 7,
-                'nome': 'Funcionario',
-                'email': 'funcionario@example.com',
-                'perfil': 'FUNCIONARIO',
-              },
-              'access_token': 'test-token',
-            }),
-            200,
-          );
-        }
-        headersAposLogin.addAll(request.headers);
-        return http.Response('{}', 200);
-      }),
-      baseUrl: ApiConfig.baseUrl,
-    );
-    var entrouComoAdmin = false;
+  testWidgets(
+    'seller cannot enter the administrator area and can enter seller area',
+    (WidgetTester tester) async {
+      final headersAposLogin = <String, String>{};
+      final api = AuthApi(
+        client: MockClient((request) async {
+          if (request.url.path == '/auth/login') {
+            return http.Response(
+              jsonEncode({
+                'tipo_usuario': 'funcionario',
+                'usuario': {
+                  'id': 7,
+                  'nome': 'Funcionario',
+                  'email': 'funcionario@example.com',
+                  'perfil': 'FUNCIONARIO',
+                },
+                'access_token': 'test-token',
+              }),
+              200,
+            );
+          }
+          headersAposLogin.addAll(request.headers);
+          return http.Response('{}', 200);
+        }),
+        baseUrl: ApiConfig.baseUrl,
+      );
+      PerfilAcesso? perfilAutenticado;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: EntrarPage(
-              repository: LocalDemoRepository(),
-              authApi: api,
-              onLogin: (_, _) => entrouComoAdmin = true,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: EntrarPage(
+                repository: LocalDemoRepository(),
+                authApi: api,
+                onLogin: (perfil, _) => perfilAutenticado = perfil,
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('Administrador'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byType(TextField).at(0),
-      'funcionario@example.com',
-    );
-    await tester.enterText(find.byType(TextField).at(1), 'senha-segura');
-    await tester.tap(find.text('Entrar como administrador'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Administrador'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).at(0),
+        'funcionario@example.com',
+      );
+      await tester.enterText(find.byType(TextField).at(1), 'senha-segura');
+      await tester.tap(find.text('Entrar como administrador'));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        'Esta conta é de funcionário e não possui uma área de acesso neste aplicativo.',
-      ),
-      findsOneWidget,
-    );
-    expect(entrouComoAdmin, isFalse);
+      expect(
+        find.textContaining('Selecione esse perfil para entrar.'),
+        findsOneWidget,
+      );
+      expect(perfilAutenticado, isNull);
 
-    await api.get('/auth/me');
-    expect(headersAposLogin, isNot(contains('Authorization')));
-  });
+      await api.get('/auth/me');
+      expect(headersAposLogin, isNot(contains('Authorization')));
+
+      await tester.tap(find.text('Vendedor'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).at(0),
+        'funcionario@example.com',
+      );
+      await tester.enterText(find.byType(TextField).at(1), 'senha-segura');
+      await tester.ensureVisible(find.text('Entrar como vendedor'));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.tap(find.text('Entrar como vendedor'));
+      await tester.pumpAndSettle();
+      expect(perfilAutenticado, PerfilAcesso.vendedor);
+    },
+  );
 
   testWidgets('administrator login enters the administrator area', (
     WidgetTester tester,
@@ -469,6 +559,83 @@ void main() {
     expect(
       repository.cadastrosClientes.single.status,
       StatusCadastroCliente.aprovado,
+    );
+  });
+
+  testWidgets('admin analysis shows persisted registration and CNH fields', (
+    tester,
+  ) async {
+    final api = AuthApi(
+      client: MockClient((request) async {
+        if (request.url.path == '/admin/dashboard') {
+          return http.Response(
+            jsonEncode({
+              'vendas_mes': 0,
+              'receita_mes': 0,
+              'motos_cadastradas': 0,
+              'vendedores': [],
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/admin/cadastros') {
+          return http.Response(
+            jsonEncode({
+              'cadastros': [
+                {
+                  'id': 1,
+                  'nome': 'Ana Exemplo',
+                  'email': 'ana@example.com',
+                  'cpf': '12345678900',
+                  'rg': 'RG 123',
+                  'data_nascimento': '1990-01-01',
+                  'telefone': '11999999999',
+                  'cnh_numero': '12345678901',
+                  'cnh_categoria': 'AB',
+                  'cnh_validade': '2030-01-01',
+                  'nome_contato_emergencia': 'João',
+                  'telefone_contato_emergencia': '11888888888',
+                  'cep': '01001000',
+                  'logradouro': 'Rua Exemplo',
+                  'numero_endereco': '42',
+                  'complemento': 'Casa',
+                  'cidade': 'São Paulo',
+                  'uf': 'SP',
+                  'status': 'PENDENTE',
+                  'documentos': {},
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      }),
+      baseUrl: ApiConfig.baseUrl,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PainelAdminPage(
+              repository: LocalDemoRepository(),
+              authApi: api,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Analisar'));
+    await tester.tap(find.text('Analisar'));
+    await tester.pumpAndSettle();
+    expect(find.text('AB'), findsOneWidget);
+    expect(find.text('2030-01-01'), findsOneWidget);
+    expect(find.text('Rua Exemplo'), findsOneWidget);
+    expect(find.text('João'), findsOneWidget);
+    expect(
+      find.textContaining('data de emissão não é coletada'),
+      findsOneWidget,
     );
   });
 }

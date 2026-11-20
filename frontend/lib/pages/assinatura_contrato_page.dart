@@ -6,7 +6,7 @@ import 'package:file_saver/file_saver.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../data/auth_api.dart';
+import '../data/api_autenticacao.dart';
 import '../data/contratos_api.dart';
 import '../widgets/contrato_pdf_viewer.dart';
 

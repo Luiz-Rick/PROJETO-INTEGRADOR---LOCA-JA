@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import '../data/auth_api.dart';
+import '../data/api_autenticacao.dart';
 import '../data/contratos_api.dart';
 
 const _empresaCampos = {

@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../config/api_config.dart';
-import '../data/auth_api.dart';
-import '../data/app_repository.dart';
+import '../data/api_autenticacao.dart';
+import '../data/repositorio_aplicacao.dart';
 import '../data/motos.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
@@ -462,11 +462,16 @@ class _CadastrosClientesApiCard extends StatelessWidget {
         builder: (context, setState) => AlertDialog(
           title: Text('Análise de ${cadastro.nome}'),
           content: SizedBox(
-            width: 560,
+            width: 850,
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    'Dados pessoais',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  _CadastroInfo(label: 'Nome', value: cadastro.nome),
                   _CadastroInfo(label: 'E-mail', value: cadastro.email),
                   _CadastroInfo(label: 'CPF', value: cadastro.cpf),
                   _CadastroInfo(label: 'RG', value: cadastro.rg),
@@ -475,23 +480,117 @@ class _CadastrosClientesApiCard extends StatelessWidget {
                     value: cadastro.dataNascimento,
                   ),
                   _CadastroInfo(label: 'Telefone', value: cadastro.telefone),
+                  const Divider(),
+                  Text(
+                    'Endereço',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  _CadastroInfo(label: 'CEP', value: cadastro.cep),
+                  _CadastroInfo(
+                    label: 'Logradouro',
+                    value: cadastro.logradouro,
+                  ),
+                  _CadastroInfo(
+                    label: 'Número',
+                    value: cadastro.numeroEndereco,
+                  ),
+                  _CadastroInfo(
+                    label: 'Complemento',
+                    value: cadastro.complemento,
+                  ),
+                  _CadastroInfo(label: 'Cidade', value: cadastro.cidade),
+                  _CadastroInfo(label: 'UF', value: cadastro.uf),
+                  const Divider(),
+                  Text(
+                    'Contato de emergência',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  _CadastroInfo(
+                    label: 'Nome',
+                    value: cadastro.nomeContatoEmergencia,
+                  ),
+                  _CadastroInfo(
+                    label: 'Telefone',
+                    value: cadastro.telefoneContatoEmergencia,
+                  ),
+                  const Divider(),
+                  Text('CNH', style: Theme.of(context).textTheme.titleLarge),
                   _CadastroInfo(label: 'CNH', value: cadastro.cnhNumero),
+                  _CadastroInfo(
+                    label: 'Categoria',
+                    value: cadastro.cnhCategoria,
+                  ),
                   _CadastroInfo(
                     label: 'Validade CNH',
                     value: cadastro.cnhValidade,
+                  ),
+                  const Text(
+                    'A data de emissão não é coletada neste cadastro. Confira a validade no documento original.',
                   ),
                   const SizedBox(height: 12),
                   for (final documento in cadastro.documentos.entries)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Image.network(
-                        '${ApiConfig.baseUrl}${documento.value}',
-                        headers: authApi.headersAutenticacao,
-                        height: 150,
-                        width: double.infinity,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) =>
-                            Text('Não foi possível carregar ${documento.key}.'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            documento.key,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(Icons.zoom_in),
+                            label: const Text('Ampliar imagem'),
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (viewerContext) => Dialog(
+                                child: SizedBox(
+                                  width: 1000,
+                                  height:
+                                      MediaQuery.sizeOf(viewerContext).height *
+                                      0.85,
+                                  child: Column(
+                                    children: [
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: IconButton(
+                                          tooltip: 'Fechar imagem',
+                                          icon: const Icon(Icons.close),
+                                          onPressed: () =>
+                                              Navigator.pop(viewerContext),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: InteractiveViewer(
+                                          minScale: 1,
+                                          maxScale: 5,
+                                          child: Center(
+                                            child: Image.network(
+                                              '${ApiConfig.baseUrl}${documento.value}',
+                                              headers:
+                                                  authApi.headersAutenticacao,
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Image.network(
+                            '${ApiConfig.baseUrl}${documento.value}',
+                            headers: authApi.headersAutenticacao,
+                            height: 280,
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => Text(
+                              'Não foi possível carregar ${documento.key}.',
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                 ],
@@ -745,21 +844,31 @@ class _CadastroInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 150,
-          child: Text(label, style: const TextStyle(color: AppColors.muted)),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
+    padding: const EdgeInsets.only(bottom: 12),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final rotulo = Text(
+          label,
+          style: const TextStyle(color: AppColors.muted, fontSize: 16),
+        );
+        final conteudo = Text(
+          value.isEmpty ? 'Não informado' : value,
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
+        );
+        if (constraints.maxWidth < 480) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [rotulo, const SizedBox(height: 3), conteudo],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 180, child: rotulo),
+            Expanded(child: conteudo),
+          ],
+        );
+      },
     ),
   );
 }

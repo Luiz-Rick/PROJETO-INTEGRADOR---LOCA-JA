@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'motos.dart' as moto_data;
-import 'auth_api.dart';
+import 'api_autenticacao.dart';
 import 'storage_local.dart';
 
-enum PerfilAcesso { cliente, administrador }
+enum PerfilAcesso { cliente, administrador, vendedor }
 
 class PerfilCliente {
   const PerfilCliente({

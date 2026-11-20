@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
 import 'app/locaja_app.dart';
-import 'data/app_repository.dart';
-import 'data/auth_api.dart';
+import 'data/repositorio_aplicacao.dart';
+import 'data/api_autenticacao.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final usuario = await authApi.restaurarSessao();
-  if (usuario != null &&
-      (usuario.tipo == TipoUsuario.cliente ||
-          usuario.perfilFuncionario == PerfilFuncionario.administrador)) {
+  if (usuario != null) {
     appRepository.iniciarSessao(
       usuario.tipo == TipoUsuario.cliente
           ? PerfilAcesso.cliente
-          : PerfilAcesso.administrador,
+          : usuario.perfilFuncionario == PerfilFuncionario.administrador
+          ? PerfilAcesso.administrador
+          : PerfilAcesso.vendedor,
       usuario.email,
     );
   }
