@@ -182,6 +182,9 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                 ],
               ),
               const SizedBox(height: 24),
+              if (widget.authApi != null)
+                _HistoricoFinanceiroAdmin(dashboard: dashboard),
+              if (widget.authApi != null) const SizedBox(height: 18),
               if (widget.authApi != null) ...[
                 _avisoDashboard(),
                 _cadastrosApi(),
@@ -369,6 +372,125 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
         ),
       );
     }
+  }
+}
+
+class _HistoricoFinanceiroAdmin extends StatelessWidget {
+  const _HistoricoFinanceiroAdmin({required this.dashboard});
+
+  final Map<String, dynamic>? dashboard;
+
+  String _dinheiro(dynamic valor) {
+    final numero = valor is num ? valor : num.tryParse('${valor ?? 0}') ?? 0;
+    return 'R\$ ${numero.toStringAsFixed(2)}';
+  }
+
+  String _data(dynamic valor) {
+    final texto = '$valor';
+    if (texto == 'null' || texto.isEmpty) return '-';
+    return texto.replaceFirst('T', ' ').split('.').first;
+  }
+
+  String _status(Map<String, dynamic> venda) {
+    final status = '${venda['status'] ?? ''}'.toUpperCase();
+    if (status == 'CONFIRMADO') return 'Aprovado';
+    if (status == 'ESTORNADO') return 'Estornado';
+    if (status == 'CANCELADO') return 'Cancelado';
+    return status == 'PENDENTE' ? 'Pendente' : status;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vendas =
+        (dashboard?['vendas'] as List?)?.whereType<Map>().toList() ??
+        const <Map>[];
+    final devolucoes = dashboard?['devolucoes_mes'] as num? ?? 0;
+    final devolvido = dashboard?['devolvido_mes'] as num? ?? 0;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Vendas e recebimentos do mês',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${dashboard?['vendas_mes'] ?? 0} vendas confirmadas ou estornadas • '
+              '$devolucoes devoluções • ${_dinheiro(devolvido)} devolvido',
+              style: const TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 12),
+            if (vendas.isEmpty)
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.receipt_long_outlined),
+                title: Text('Nenhuma venda registrada neste mês'),
+              )
+            else
+              for (final venda in vendas)
+                Builder(
+                  builder: (context) {
+                    final registro = Map<String, dynamic>.from(venda);
+                    final motivo =
+                        '${registro['motivo_estorno'] ?? registro['descricao'] ?? ''}'
+                            .trim();
+                    final status = _status(registro);
+                    final cor = status == 'Aprovado'
+                        ? Colors.green
+                        : status == 'Estornado'
+                        ? Colors.orange
+                        : status == 'Pendente'
+                        ? Colors.amber
+                        : Colors.red;
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                      leading: CircleAvatar(
+                        backgroundColor: cor.withOpacity(0.12),
+                        foregroundColor: cor,
+                        child: Icon(
+                          status == 'Estornado'
+                              ? Icons.assignment_return_outlined
+                              : status == 'Aprovado'
+                              ? Icons.check_circle_outline
+                              : Icons.receipt_outlined,
+                        ),
+                      ),
+                      title: Text(
+                        '${registro['cliente'] ?? 'Cliente'} • ${registro['motocicleta'] ?? 'Motocicleta'}',
+                      ),
+                      subtitle: Text(
+                        '${registro['codigo_contrato'] ?? 'Locação ${registro['id_locacao']}'} • '
+                        '${registro['forma_pagamento'] ?? '-'} • '
+                        '${_data(registro['data_venda'])}'
+                        '${motivo.isEmpty ? '' : '\nMotivo: $motivo'}',
+                      ),
+                      trailing: SizedBox(
+                        width: 150,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              _dinheiro(registro['valor']),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(status, style: TextStyle(color: cor)),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
