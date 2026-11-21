@@ -12,6 +12,7 @@ import '../pages/painel_vendedor_page.dart';
 import '../pages/ajuda_page.dart';
 import '../pages/perfil_cliente_page.dart';
 import '../pages/simulacao_page.dart';
+import '../pages/pagamento_resultado_page.dart';
 import '../theme/app_theme.dart';
 import '../widgets/site/assistente_de_ia.dart';
 import '../widgets/site/rodape.dart';
@@ -32,7 +33,10 @@ enum AppPage {
   ajudaPerguntas,
   ajudaDocumentos,
   ajudaCancelamento,
-  ajudaTermos;
+  ajudaTermos,
+  pagamentoSucesso,
+  pagamentoPendente,
+  pagamentoFalha;
 
   String get path => switch (this) {
     AppPage.home => '/',
@@ -46,6 +50,9 @@ enum AppPage {
     AppPage.ajudaDocumentos => '/ajuda/documentos',
     AppPage.ajudaCancelamento => '/ajuda/cancelamento',
     AppPage.ajudaTermos => '/ajuda/termos',
+    AppPage.pagamentoSucesso => '/pagamento/sucesso',
+    AppPage.pagamentoPendente => '/pagamento/pendente',
+    AppPage.pagamentoFalha => '/pagamento/falha',
   };
 
   static AppPage fromPath(String path) => switch (path) {
@@ -59,6 +66,12 @@ enum AppPage {
     '/ajuda/documentos' => AppPage.ajudaDocumentos,
     '/ajuda/cancelamento' => AppPage.ajudaCancelamento,
     '/ajuda/termos' => AppPage.ajudaTermos,
+    _ when path.startsWith('/pagamento/sucesso') =>
+      AppPage.pagamentoSucesso,
+    _ when path.startsWith('/pagamento/pendente') =>
+      AppPage.pagamentoPendente,
+    _ when path.startsWith('/pagamento/falha') =>
+      AppPage.pagamentoFalha,
     _ => AppPage.home,
   };
 }
@@ -107,6 +120,20 @@ class RotaMotoDetalhes {
   static String? idDaUri(String name) {
     final match = RegExp(r'^/motos/detalhes\?id=([^&\s]+)$').firstMatch(name);
     return match?.group(1);
+  }
+}
+
+class RotaPagamentoResultado {
+  static int? idDaUri(String name) {
+    final uri = Uri.tryParse(name);
+    final valor = uri?.queryParameters['id'];
+    return valor == null ? null : int.tryParse(valor);
+  }
+
+  static String resultadoDaUri(String name) {
+    if (name.startsWith('/pagamento/pendente')) return 'pending';
+    if (name.startsWith('/pagamento/falha')) return 'failure';
+    return 'success';
   }
 }
 
@@ -197,6 +224,8 @@ class _LocaJAShellState extends State<_LocaJAShell> {
   late final OnNavegarLocaJa _go;
   late AppPage _pagina;
   String? _idMotoDetalhe;
+  int? _idPagamentoResultado;
+  String _resultadoPagamento = 'success';
   bool _ajustePendente = false;
   ReservaBusca? _reservaBusca;
 
@@ -206,6 +235,10 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     final nome = widget.nomeRotaInicial ?? '/';
     _pagina = AppPage.fromPath(nome);
     _idMotoDetalhe = RotaMotoDetalhes.idDaUri(nome);
+    _idPagamentoResultado =
+        RotaPagamentoResultado.idDaUri(nome);
+    _resultadoPagamento =
+        RotaPagamentoResultado.resultadoDaUri(nome);
     _go = _navegar;
     _secoes = [
       _SecaoPagina(
@@ -304,6 +337,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     final avisos = <String>[];
     var pagina = _pagina;
     String? detalhe = _idMotoDetalhe;
+    var pagamento = _idPagamentoResultado;
     if (detalhe != null) {
       final motoId = detalhe;
       if (widget.repository.motos.any((moto) => moto.id == motoId)) {
@@ -317,7 +351,10 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     final precisaAutenticacao =
         pagina == AppPage.perfilCliente ||
         pagina == AppPage.painelAdmin ||
-        pagina == AppPage.painelVendedor;
+        pagina == AppPage.painelVendedor ||
+        pagina == AppPage.pagamentoSucesso ||
+        pagina == AppPage.pagamentoPendente ||
+        pagina == AppPage.pagamentoFalha;
     final problema = precisaAutenticacao && !authApi.autenticado
         ? 'Faça login para acessar a área da conta.'
         : paginaNaoAutorizada(
@@ -335,6 +372,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           ? AppPage.painelVendedor
           : AppPage.perfilCliente;
       detalhe = null;
+      pagamento = null;
     }
 
     if (avisos.isEmpty && pagina == _pagina && detalhe == _idMotoDetalhe) {
@@ -348,6 +386,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
       setState(() {
         _pagina = pagina;
         _idMotoDetalhe = detalhe;
+        _idPagamentoResultado = pagamento;
       });
       if (avisos.isNotEmpty) _agendarAvisos(avisos);
     });
@@ -378,7 +417,15 @@ class _LocaJAShellState extends State<_LocaJAShell> {
   };
 
   Widget _areaPrincipal() {
-    final indexVisivel = _idMotoDetalhe != null ? -1 : _indexSeccao(_pagina);
+    final resultadoPagamentoVisivel =
+        _idPagamentoResultado != null &&
+        (_pagina == AppPage.pagamentoSucesso ||
+            _pagina == AppPage.pagamentoPendente ||
+            _pagina == AppPage.pagamentoFalha);
+    final indexVisivel =
+        _idMotoDetalhe != null || resultadoPagamentoVisivel
+            ? -1
+            : _indexSeccao(_pagina);
     final contaVisivel =
         _idMotoDetalhe == null &&
         (_pagina == AppPage.perfilCliente ||
@@ -401,6 +448,11 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           const AjudaPage(secao: AjudaSecao.cancelamento),
         if (_pagina == AppPage.ajudaTermos)
           const AjudaPage(secao: AjudaSecao.termos),
+        if (resultadoPagamentoVisivel)
+          PagamentoResultadoPage(
+            idPagamento: _idPagamentoResultado!,
+            resultado: _resultadoPagamento,
+          ),
         if (_idMotoDetalhe != null) _conteudoDetalheMoto(),
         for (var i = 0; i < _secoes.length; i++)
           Offstage(offstage: i != indexVisivel, child: _secoes[i]),

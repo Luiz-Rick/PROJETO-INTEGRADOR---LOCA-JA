@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app/locaja_app.dart';
 import '../data/repositorio_aplicacao.dart';
 import '../data/api_autenticacao.dart';
 import '../data/contratos_api.dart';
+import '../data/pagamentos_api.dart';
 import '../theme/app_theme.dart';
 import 'assinatura_contrato_page.dart';
 
@@ -65,6 +67,33 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         _contratos = contratosApi.listar();
       }
     });
+  }
+
+  Future<void> _pagarContrato(Contrato contrato) async {
+    try {
+      final checkout = await pagamentosApi.criarCheckout(
+        locacaoId: contrato.id,
+      );
+      final uri = Uri.parse(checkout.initPoint);
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nao foi possivel abrir o checkout.')),
+        );
+      }
+    } on AuthApiException catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(erro.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nao foi possivel iniciar o pagamento.'),
+        ),
+      );
+    }
   }
 
   PerfilCliente _perfilAtual() {
@@ -398,8 +427,21 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                     subtitle: Text(
                       '${contrato.status} • ${contrato.quantidadeDiarias} diária(s)',
                     ),
-                    trailing: Text(
-                      'R\$ ${contrato.valorBase.toStringAsFixed(2)}',
+                    trailing: Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'R\$ ${contrato.valorBase.toStringAsFixed(2)}',
+                        ),
+                        if (contrato.status != 'FINALIZADA' &&
+                            contrato.status != 'CANCELADA')
+                          FilledButton.icon(
+                            onPressed: () => _pagarContrato(contrato),
+                            icon: const Icon(Icons.payments_outlined, size: 18),
+                            label: const Text('Pagar'),
+                          ),
+                      ],
                     ),
                   ),
               ],
