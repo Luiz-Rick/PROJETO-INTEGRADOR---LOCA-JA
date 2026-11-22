@@ -1457,11 +1457,6 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                     'Li e aceito os termos de uso e a política de privacidade demonstrativos.',
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'A conta, o endereço, a CNH, os contatos de emergência e as fotos dos documentos serão enviados ao servidor.',
-                  style: TextStyle(color: AppColors.muted, height: 1.4),
-                ),
                 const SizedBox(height: 22),
                 SizedBox(
                   width: double.infinity,
