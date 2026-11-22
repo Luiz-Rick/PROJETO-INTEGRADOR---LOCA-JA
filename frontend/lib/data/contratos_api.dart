@@ -16,6 +16,7 @@ class Contrato {
     required this.status,
     this.statusPagamento = 'SEM_PAGAMENTO',
     this.documentoEmitido = false,
+    this.contratoAssinado = false,
   });
 
   final int id;
@@ -29,6 +30,7 @@ class Contrato {
   final String status;
   final String statusPagamento;
   final bool documentoEmitido;
+  final bool contratoAssinado;
 
   factory Contrato.fromJson(Map<String, dynamic> json) => Contrato(
     id: json['id_locacao'] as int,
@@ -43,6 +45,8 @@ class Contrato {
     statusPagamento: json['status_pagamento'] as String? ?? 'SEM_PAGAMENTO',
     documentoEmitido:
         json['documento_emitido'] == true || json['documento_emitido'] == 1,
+    contratoAssinado:
+        json['contrato_assinado'] == true || json['contrato_assinado'] == 1,
   );
 }
 

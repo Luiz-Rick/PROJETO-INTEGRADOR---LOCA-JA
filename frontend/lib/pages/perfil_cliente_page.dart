@@ -412,14 +412,14 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       ListTile(
                         title: Text('Locação #${pagamento['id_locacao']}'),
                         subtitle: const Text('Pagamento pendente'),
-                        trailing: FilledButton(
-                          onPressed: contratos[pagamento['id_locacao']] == null
-                              ? null
-                              : () => _pagarContrato(
+                        trailing: contratos[pagamento['id_locacao']]?.contratoAssinado == true
+                            ? FilledButton(
+                                onPressed: () => _pagarContrato(
                                   contratos[pagamento['id_locacao']]!,
                                 ),
-                          child: const Text('Pagar'),
-                        ),
+                                child: const Text('Pagar'),
+                              )
+                            : const Text('Assine o contrato primeiro'),
                       ),
                   ],
                 ),
@@ -546,11 +546,13 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                         if (contrato.statusPagamento != 'CONFIRMADO' &&
                             contrato.status != 'FINALIZADA' &&
                             contrato.status != 'CANCELADA')
-                          FilledButton.icon(
-                            onPressed: () => _pagarContrato(contrato),
-                            icon: const Icon(Icons.payments_outlined, size: 18),
-                            label: const Text('Pagar'),
-                          ),
+                          contrato.contratoAssinado
+                              ? FilledButton.icon(
+                                  onPressed: () => _pagarContrato(contrato),
+                                  icon: const Icon(Icons.payments_outlined, size: 18),
+                                  label: const Text('Pagar'),
+                                )
+                              : const Text('Assine o contrato antes de pagar'),
                       ],
                     ),
                   ),
