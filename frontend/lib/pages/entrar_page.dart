@@ -9,6 +9,17 @@ import '../data/documentos.dart' as documentos;
 import '../theme/app_theme.dart';
 import '../widgets/date_input_formatter.dart';
 
+const _cidadesPorUf = <String, List<String>>{
+  'AC': ['Rio Branco'], 'AL': ['Maceió'], 'AP': ['Macapá'], 'AM': ['Manaus'],
+  'BA': ['Salvador'], 'CE': ['Fortaleza'], 'DF': ['Brasília'], 'ES': ['Vitória'],
+  'GO': ['Goiânia'], 'MA': ['São Luís'], 'MT': ['Cuiabá'], 'MS': ['Campo Grande'],
+  'MG': ['Belo Horizonte'], 'PA': ['Belém'], 'PB': ['João Pessoa'], 'PR': ['Curitiba'],
+  'PE': ['Recife'], 'PI': ['Teresina'], 'RJ': ['Rio de Janeiro'], 'RN': ['Natal'],
+  'RS': ['Porto Alegre'], 'RO': ['Porto Velho'], 'RR': ['Boa Vista'], 'SC': ['Florianópolis'],
+  'SP': ['São Paulo'], 'SE': ['Aracaju'], 'TO': ['Palmas'],
+};
+const _ufs = <String>['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+
 class EntrarPage extends StatefulWidget {
   const EntrarPage({
     super.key,
@@ -739,6 +750,8 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
   var _acceptedTerms = false;
   var _enviando = false;
   var _selecionandoFoto = false;
+  String? _ufSelecionada;
+  String? _cidadeSelecionada;
 
   @override
   void initState() {
@@ -1266,21 +1279,43 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                       Row(
                         children: [
                           Expanded(
-                            child: _requiredField(
-                              controller: _city,
-                              label: 'Cidade',
-                              icon: Icons.location_city_outlined,
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _cidadeSelecionada,
+                              decoration: const InputDecoration(
+                                labelText: 'Cidade',
+                                prefixIcon: Icon(Icons.location_city_outlined),
+                              ),
+                              items: (_cidadesPorUf[_ufSelecionada] ?? const <String>[])
+                                  .map((cidade) => DropdownMenuItem(value: cidade, child: Text(cidade)))
+                                  .toList(),
+                              onChanged: _ufSelecionada == null
+                                  ? null
+                                  : (value) => setState(() {
+                                      _cidadeSelecionada = value;
+                                      _city.text = value ?? '';
+                                    }),
+                              validator: (value) => value == null ? 'Selecione a cidade.' : null,
                             ),
                           ),
                           const SizedBox(width: 12),
                           SizedBox(
                             width: 92,
-                            child: _requiredField(
-                              controller: _state,
-                              label: 'UF',
-                              icon: Icons.map_outlined,
-                              maxLength: 2,
-                              capitalization: TextCapitalization.characters,
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _ufSelecionada,
+                              decoration: const InputDecoration(
+                                labelText: 'UF',
+                                prefixIcon: Icon(Icons.map_outlined),
+                              ),
+                              items: _ufs
+                                  .map((uf) => DropdownMenuItem(value: uf, child: Text(uf)))
+                                  .toList(),
+                              onChanged: (value) => setState(() {
+                                _ufSelecionada = value;
+                                _state.text = value ?? '';
+                                _cidadeSelecionada = null;
+                                _city.clear();
+                              }),
+                              validator: (value) => value == null ? 'Selecione a UF.' : null,
                             ),
                           ),
                         ],
