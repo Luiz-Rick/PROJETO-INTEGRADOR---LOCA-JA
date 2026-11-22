@@ -582,24 +582,99 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
             const SizedBox(height: 16),
             if (_erro != null)
               Text(_erro!, style: const TextStyle(color: Colors.red)),
-            if (_motos.isEmpty) const Text('Nenhuma unidade cadastrada.'),
-            for (final moto in _motos)
-              ListTile(
-                leading: const Icon(Icons.two_wheeler),
-                title: Text('${moto['marca']} ${moto['modelo']}'),
-                subtitle: Text(
-                  'Placa: ${moto['placa']} • Renavam: ${moto['renavam'] ?? 'não informado'}\n'
-                  'Ano: ${moto['ano_fabricacao']} • Cor: ${moto['cor'] ?? 'não informada'} • ${moto['status_motocicleta']}',
-                ),
-                trailing: IconButton(
-                  tooltip: 'Editar unidade',
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: _ocupado ? null : () => _editarMoto(moto),
-                ),
-              ),
+            const Text(
+              'Unidades físicas por anúncio',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Clique em um anúncio para visualizar suas unidades ordenadas pelo Renavam.',
+              style: TextStyle(color: Colors.black54),
+            ),
+            const SizedBox(height: 10),
+            ..._gruposAnuncios(),
           ],
         ),
       ),
+    ),
+  );
+
+  List<Widget> _gruposAnuncios() {
+    final porModelo = <int, List<Map<String, dynamic>>>{};
+    for (final moto in _motos) {
+      final idModelo = moto['id_modelo'];
+      if (idModelo is int) {
+        porModelo.putIfAbsent(idModelo, () => []).add(moto);
+      }
+    }
+    for (final motos in porModelo.values) {
+      motos.sort(
+        (a, b) => '${a['renavam'] ?? ''}'.compareTo('${b['renavam'] ?? ''}'),
+      );
+    }
+
+    final grupos = <Widget>[];
+    final modelosConhecidos = <int>{};
+    for (final anuncio in _anuncios) {
+      final idModelo = anuncio['id_modelo'];
+      if (idModelo is! int) continue;
+      modelosConhecidos.add(idModelo);
+      final motos = porModelo[idModelo] ?? const <Map<String, dynamic>>[];
+      grupos.add(
+        Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ExpansionTile(
+            initiallyExpanded: motos.isNotEmpty,
+            leading: const Icon(Icons.two_wheeler_outlined),
+            title: Text('${anuncio['nome'] ?? 'Anúncio'}'),
+            subtitle: Text(
+              motos.isEmpty
+                  ? 'Nenhuma unidade física cadastrada'
+                  : '${motos.length} unidade(s) • ordenadas por Renavam',
+            ),
+            children: [for (final moto in motos) _unidadeTile(moto)],
+          ),
+        ),
+      );
+    }
+
+    final semAnuncio = [
+      for (final entry in porModelo.entries)
+        if (!modelosConhecidos.contains(entry.key)) ...entry.value,
+    ];
+    if (semAnuncio.isNotEmpty) {
+      semAnuncio.sort(
+        (a, b) => '${a['renavam'] ?? ''}'.compareTo('${b['renavam'] ?? ''}'),
+      );
+      grupos.add(
+        Card(
+          child: ExpansionTile(
+            initiallyExpanded: true,
+            leading: const Icon(Icons.warning_amber_outlined),
+            title: const Text('Unidades sem anúncio correspondente'),
+            subtitle: Text('${semAnuncio.length} unidade(s)'),
+            children: [for (final moto in semAnuncio) _unidadeTile(moto)],
+          ),
+        ),
+      );
+    }
+    if (grupos.isEmpty) {
+      return [const Text('Nenhuma unidade cadastrada.')];
+    }
+    return grupos;
+  }
+
+  Widget _unidadeTile(Map<String, dynamic> moto) => ListTile(
+    leading: const Icon(Icons.two_wheeler),
+    title: Text('${moto['marca']} ${moto['modelo']}'),
+    subtitle: Text(
+      'Placa: ${moto['placa']} • Renavam: ${moto['renavam'] ?? 'não informado'}\n'
+      'Ano: ${moto['ano_fabricacao']} • Cor: ${moto['cor'] ?? 'não informada'} • ${moto['status_motocicleta']}',
+    ),
+    trailing: IconButton(
+      tooltip: 'Editar unidade',
+      icon: const Icon(Icons.edit_outlined),
+      onPressed: _ocupado ? null : () => _editarMoto(moto),
     ),
   );
 }
