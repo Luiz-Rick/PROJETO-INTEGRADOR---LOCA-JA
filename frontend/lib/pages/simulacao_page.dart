@@ -943,6 +943,14 @@ class _ExtrasList extends StatelessWidget {
                   ? (_) => onExtra(extra.id)
                   : null,
               title: Text(extra.nome),
+              secondary: extra.fotos.isEmpty
+                  ? const Icon(Icons.inventory_2_outlined)
+                  : Image.memory(
+                      extra.fotos.first,
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.cover,
+                    ),
               subtitle: Text(
                 '+ ${formatarPreco(extra.valorDiaria)}/dia • '
                 '${extra.quantidadeDisponivel} disponível(is)',

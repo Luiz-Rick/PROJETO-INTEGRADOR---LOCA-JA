@@ -153,7 +153,10 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                   child: OutlinedButton.icon(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => GestaoFrotaAdminPage(auth: _authApi),
+                        builder: (_) => GestaoFrotaAdminPage(
+                          auth: _authApi,
+                          repository: widget.repository,
+                        ),
                       ),
                     ),
                     icon: const Icon(Icons.two_wheeler),

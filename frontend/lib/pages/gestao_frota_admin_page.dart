@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import '../data/api_autenticacao.dart';
+import '../data/repositorio_aplicacao.dart';
 
 class GestaoFrotaAdminPage extends StatefulWidget {
-  const GestaoFrotaAdminPage({super.key, required this.auth});
+  const GestaoFrotaAdminPage({super.key, required this.auth, required this.repository});
   final AuthApi auth;
+  final LocaJaRepository repository;
   @override
   State<GestaoFrotaAdminPage> createState() => _GestaoFrotaAdminPageState();
 }
 
 class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
   List<Map<String, dynamic>> _anuncios = [];
+  final Map<String, Map<String, Object?>> _dadosAnuncios = {};
   List<Map<String, dynamic>> _motos = [];
   String? _erro;
   bool _ocupado = false;
@@ -34,11 +37,30 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
         motos.addAll(pagina);
         if (pagina.length < 100) break;
       }
+      final locais = <String, Map<String, Object?>>{
+        for (final moto in widget.repository.motos)
+          moto.id: motoToAnuncioJson(moto),
+      };
+      final combinados = <String, Map<String, dynamic>>{
+        for (final anuncio in anuncios)
+          if (anuncio['id'] is String)
+            anuncio['id'] as String: Map<String, dynamic>.from(anuncio),
+      };
+      for (final entry in locais.entries) {
+        combinados.putIfAbsent(entry.key, () => Map<String, dynamic>.from(entry.value));
+      }
+      _dadosAnuncios
+        ..clear()
+        ..addAll({
+          for (final entry in combinados.entries)
+            entry.key: Map<String, Object?>.from(entry.value),
+        });
       if (!mounted) return;
       setState(() {
-        _anuncios = anuncios
+        _anuncios = combinados.values
             .where(
-              (a) => a['ativo'] == true && a['disponivelParaAluguel'] == true,
+              (a) => (a['ativo'] ?? true) == true &&
+                  (a['disponivelParaAluguel'] ?? true) == true,
             )
             .toList();
         _motos = motos;
@@ -325,6 +347,10 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
         final falhas = <String>[];
         for (final unidade in dadosUnidades) {
           try {
+            final anuncioSelecionado = _dadosAnuncios[anuncio];
+            if (anuncioSelecionado != null) {
+              await widget.auth.salvarAnuncioMoto(anuncioSelecionado);
+            }
             await widget.auth.postAutenticado('/admin/frota', {
               'id_anuncio': anuncio,
               'marca': dados['marca'],

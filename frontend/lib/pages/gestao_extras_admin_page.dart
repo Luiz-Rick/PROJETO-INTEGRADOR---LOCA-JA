@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/api_autenticacao.dart';
 import '../data/extras_api.dart';
@@ -36,6 +39,7 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
         descricao: form.descricao,
         valorDiaria: form.valor,
         quantidadeTotal: form.quantidade,
+        fotos: form.fotos,
       );
       if (!mounted) return;
       setState(_atualizar);
@@ -82,6 +86,23 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
       if (!mounted) return;
       setState(_atualizar);
       _aviso('Quantidade atualizada.');
+    } on AuthApiException catch (erro) {
+      if (mounted) _aviso(erro.message);
+    }
+  }
+
+  Future<void> _editarFotos(EquipamentoExtra extra) async {
+    final picker = ImagePicker();
+    final escolhidas = await picker.pickMultiImage(imageQuality: 82, maxWidth: 1600);
+    if (escolhidas.isEmpty) return;
+    final novas = await Future.wait(escolhidas.map((foto) => foto.readAsBytes()));
+    final fotos = [...extra.fotos, ...novas].take(10).toList();
+    try {
+      await extrasApi.editar(extra.id, fotos: fotos);
+      if (mounted) {
+        setState(_atualizar);
+        _aviso('Fotos atualizadas.');
+      }
     } on AuthApiException catch (erro) {
       if (mounted) _aviso(erro.message);
     }
@@ -149,16 +170,27 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
                   for (final extra in extras)
                     Card(
                       child: ListTile(
-                        leading: const Icon(Icons.inventory_2_outlined),
+                        leading: extra.fotos.isEmpty
+                            ? const Icon(Icons.inventory_2_outlined)
+                            : Image.memory(extra.fotos.first, width: 52, height: 52, fit: BoxFit.cover),
                         title: Text(extra.nome),
                         subtitle: Text(
                           '${extra.codigo} • R\$ ${extra.valorDiaria.toStringAsFixed(2)}/dia • '
                           '${extra.quantidadeDisponivel} disponível(is)',
                         ),
-                        trailing: IconButton(
-                          tooltip: 'Editar quantidade',
-                          onPressed: () => _editarQuantidade(extra),
-                          icon: const Icon(Icons.edit_outlined),
+                        trailing: Wrap(
+                          children: [
+                            IconButton(
+                              tooltip: 'Adicionar ou substituir fotos',
+                              onPressed: () => _editarFotos(extra),
+                              icon: const Icon(Icons.photo_camera_outlined),
+                            ),
+                            IconButton(
+                              tooltip: 'Editar quantidade',
+                              onPressed: () => _editarQuantidade(extra),
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -184,6 +216,7 @@ class _NovoExtra {
     required this.descricao,
     required this.valor,
     required this.quantidade,
+    required this.fotos,
   });
 
   final String codigo;
@@ -191,6 +224,7 @@ class _NovoExtra {
   final String descricao;
   final num valor;
   final int quantidade;
+  final List<Uint8List> fotos;
 }
 
 class _NovoExtraDialog extends StatefulWidget {
@@ -206,6 +240,8 @@ class _NovoExtraDialogState extends State<_NovoExtraDialog> {
   final _descricao = TextEditingController();
   final _valor = TextEditingController(text: '0');
   final _quantidade = TextEditingController(text: '1');
+  final _picker = ImagePicker();
+  final _fotos = <Uint8List>[];
 
   @override
   void dispose() {
@@ -227,6 +263,23 @@ class _NovoExtraDialogState extends State<_NovoExtraDialog> {
           TextField(
             controller: _codigo,
             decoration: const InputDecoration(labelText: 'Código'),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final escolhidas = await _picker.pickMultiImage(
+                  imageQuality: 82,
+                  maxWidth: 1600,
+                );
+                final bytes = await Future.wait(
+                  escolhidas.map((foto) => foto.readAsBytes()),
+                );
+                if (mounted) setState(() => _fotos.addAll(bytes));
+              },
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: Text('Fotos (${_fotos.length})'),
+            ),
           ),
           TextField(
             controller: _nome,
@@ -275,6 +328,7 @@ class _NovoExtraDialogState extends State<_NovoExtraDialog> {
               descricao: _descricao.text.trim(),
               valor: valor,
               quantidade: quantidade,
+              fotos: List.unmodifiable(_fotos),
             ),
           );
         },
