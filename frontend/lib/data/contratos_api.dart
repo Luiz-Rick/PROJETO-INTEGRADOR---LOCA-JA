@@ -14,6 +14,7 @@ class Contrato {
     required this.valorBase,
     required this.quantidadeDiarias,
     required this.status,
+    this.statusPagamento = 'SEM_PAGAMENTO',
     this.documentoEmitido = false,
   });
 
@@ -26,6 +27,7 @@ class Contrato {
   final double valorBase;
   final int quantidadeDiarias;
   final String status;
+  final String statusPagamento;
   final bool documentoEmitido;
 
   factory Contrato.fromJson(Map<String, dynamic> json) => Contrato(
@@ -38,6 +40,7 @@ class Contrato {
     valorBase: double.parse('${json['valor_base_locacao']}'),
     quantidadeDiarias: json['quantidade_diarias'] as int,
     status: json['status_locacao'] as String,
+    statusPagamento: json['status_pagamento'] as String? ?? 'SEM_PAGAMENTO',
     documentoEmitido:
         json['documento_emitido'] == true || json['documento_emitido'] == 1,
   );

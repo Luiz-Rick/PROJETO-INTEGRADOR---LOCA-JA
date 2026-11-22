@@ -29,6 +29,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
   _SecaoCliente _secao = _SecaoCliente.overview;
   var _mostrarHistorico = false;
   late Future<List<Contrato>> _contratos;
+  late Future<List<Map<String, dynamic>>> _pagamentos;
   PerfilAutenticado? _perfilAutenticado;
   List<SessaoAtiva> _sessoes = const [];
   String? _erroConta;
@@ -39,6 +40,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     _contratos = authApi.autenticado
         ? contratosApi.listar()
         : Future.value(const <Contrato>[]);
+    _pagamentos = authApi.autenticado
+        ? pagamentosApi.listar()
+        : Future.value(const <Map<String, dynamic>>[]);
     if (authApi.autenticado) _carregarConta();
   }
 
@@ -65,6 +69,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       _secao = secao;
       if (secao == _SecaoCliente.rentals && authApi.autenticado) {
         _contratos = contratosApi.listar();
+      }
+      if (secao == _SecaoCliente.payments && authApi.autenticado) {
+        _pagamentos = pagamentosApi.listar();
       }
     });
   }
@@ -308,11 +315,40 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
           onPressed: () => _abrirSecao(_SecaoCliente.rentals),
           child: const Text('Ver aluguéis'),
         ),
-        child: _empty(
-          Icons.key_off_outlined,
-          'Nenhum aluguel disponível',
-          'Quando os contratos estiverem conectados, o veículo, período, '
-              'retirada e devolução aparecerão aqui.',
+        child: FutureBuilder<List<Contrato>>(
+          future: _contratos,
+          builder: (context, snapshot) {
+            final atual = (snapshot.data ?? const <Contrato>[]).where(
+              (contrato) => contrato.statusPagamento == 'CONFIRMADO' &&
+                  contrato.status != 'FINALIZADA' &&
+                  contrato.status != 'CANCELADA',
+            ).toList();
+            if (atual.isEmpty) {
+              return _empty(
+                Icons.key_off_outlined,
+                'Nenhum aluguel atual',
+                'Locações com pagamento confirmado aparecerão aqui.',
+              );
+            }
+            return Column(
+              children: [
+                for (final contrato in atual)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(
+                      child: Icon(Icons.two_wheeler_outlined),
+                    ),
+                    title: Text(contrato.codigo),
+                    subtitle: Text(
+                      '${_statusContrato(contrato)} • ${contrato.quantidadeDiarias} diária(s)',
+                    ),
+                    trailing: Text(
+                      'R\$ ${contrato.valorBase.toStringAsFixed(2)}',
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
       const SizedBox(height: 20),
@@ -423,14 +459,15 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       ),
                     ),
                     subtitle: Text(
-                      '${contrato.status} • ${contrato.quantidadeDiarias} diária(s)',
+                        '${_statusContrato(contrato)} • ${contrato.quantidadeDiarias} diária(s)',
                     ),
                     trailing: Wrap(
                       spacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text('R\$ ${contrato.valorBase.toStringAsFixed(2)}'),
-                        if (contrato.status != 'FINALIZADA' &&
+                        if (contrato.statusPagamento != 'CONFIRMADO' &&
+                            contrato.status != 'FINALIZADA' &&
                             contrato.status != 'CANCELADA')
                           FilledButton.icon(
                             onPressed: () => _pagarContrato(contrato),
@@ -447,6 +484,24 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       ),
     ],
   );
+
+  String _statusPagamento(String? status) => switch (status) {
+    'CONFIRMADO' => 'Pagamento confirmado',
+    'PENDENTE' => 'Pagamento pendente',
+    'CANCELADO' => 'Pagamento cancelado',
+    'ESTORNADO' => 'Pagamento estornado',
+    _ => 'Sem pagamento',
+  };
+
+  String _statusContrato(Contrato contrato) {
+    if (contrato.statusPagamento == 'CONFIRMADO') {
+      return contrato.status == 'EM_ANDAMENTO'
+          ? 'Aluguel atual'
+          : 'Pagamento confirmado';
+    }
+    if (contrato.status == 'RESERVA_PENDENTE') return 'Pagamento pendente';
+    return contrato.status;
+  }
 
   Widget _payments(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,23 +520,56 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
           icon: const Icon(Icons.open_in_new),
           label: const Text('Ver locações para pagar'),
         ),
-        child: _empty(
-          Icons.credit_card_off_outlined,
-          'Nenhuma cobrança disponível',
-          'O pagamento é iniciado em uma locação elegível. Ao clicar em '
-              'Pagar, você será direcionado ao Checkout Pro do Mercado Pago; '
-              'os dados do cartão não ficam armazenados no LocaJá.',
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _pagamentos,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final pagamentos = snapshot.data ?? const <Map<String, dynamic>>[];
+            if (pagamentos.isEmpty) {
+              return _empty(Icons.credit_card_off_outlined,
+                  'Nenhuma cobrança disponível',
+                  'O pagamento é iniciado em uma locação elegível.');
+            }
+            return Column(children: [
+              for (final pagamento in pagamentos)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.receipt_long_outlined),
+                  title: Text('Locação #${pagamento['id_locacao']}'),
+                  subtitle: Text('${pagamento['forma_pagamento'] ?? 'Mercado Pago'} • ${_statusPagamento(pagamento['status'])}'),
+                  trailing: Text('R\$ ${pagamento['valor']}'),
+                ),
+            ]);
+          },
         ),
       ),
       const SizedBox(height: 20),
       _panel(
         context,
         title: 'Histórico de pagamentos',
-        child: _empty(
-          Icons.receipt_long_outlined,
-          'Nenhum pagamento disponível',
-          'O histórico mostrará data, contrato, valor, status e comprovante '
-              'quando os dados financeiros estiverem conectados.',
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _pagamentos,
+          builder: (context, snapshot) {
+            final confirmados = (snapshot.data ?? const <Map<String, dynamic>>[])
+                .where((item) => item['status'] == 'CONFIRMADO').toList();
+            if (confirmados.isEmpty) {
+              return _empty(Icons.receipt_long_outlined,
+                  'Nenhum pagamento confirmado',
+                  'Pagamentos aprovados aparecerão aqui.');
+            }
+            return Column(children: [
+              for (final pagamento in confirmados)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.check_circle_outline),
+                  title: Text('Locação #${pagamento['id_locacao']}'),
+                  subtitle: Text(_statusPagamento(pagamento['status'])),
+                  trailing: Text('R\$ ${pagamento['valor']}'),
+                ),
+            ]);
+          },
         ),
       ),
     ],

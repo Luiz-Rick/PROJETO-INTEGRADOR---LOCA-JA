@@ -53,6 +53,22 @@ class PagamentosApi {
   final http.Client _client;
   final String _baseUrl;
 
+  Future<List<Map<String, dynamic>>> listar() async {
+    final resposta = await _client
+        .get(Uri.parse('$_baseUrl/pagamentos'), headers: _headers)
+        .timeout(const Duration(seconds: 15));
+    final body = jsonDecode(resposta.body) as Map<String, dynamic>;
+    if (resposta.statusCode != 200 || body['pagamentos'] is! List) {
+      throw AuthApiException(
+        body['error'] as String? ?? 'Nao foi possivel carregar os pagamentos.',
+      );
+    }
+    return (body['pagamentos'] as List)
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
   Map<String, String> get _headers {
     final token = sessao.lerTokenSessao();
     return {
