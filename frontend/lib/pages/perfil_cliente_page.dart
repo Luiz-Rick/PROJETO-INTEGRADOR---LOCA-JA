@@ -372,6 +372,52 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
           },
         ),
       ),
+      const SizedBox(height: 16),
+      FutureBuilder<List<Map<String, dynamic>>>(
+        future: _pagamentos,
+        builder: (context, pagamentoSnapshot) {
+          final pendentes = (pagamentoSnapshot.data ??
+                  const <Map<String, dynamic>>[])
+              .where((pagamento) => pagamento['status'] == 'PENDENTE')
+              .toList();
+          if (pendentes.isEmpty) return const SizedBox.shrink();
+          return FutureBuilder<List<Contrato>>(
+            future: _contratos,
+            builder: (context, contratoSnapshot) {
+              final contratos = {
+                for (final contrato in contratoSnapshot.data ??
+                    const <Contrato>[])
+                  contrato.id: contrato,
+              };
+              return Card(
+                child: ExpansionTile(
+                  initiallyExpanded: false,
+                  leading: const Icon(Icons.pending_actions_outlined),
+                  title: Text('Pagamentos pendentes (${pendentes.length})'),
+                  subtitle: const Text(
+                    'Clique na seta para ver as locações aguardando pagamento.',
+                  ),
+                  children: [
+                    for (final pagamento in pendentes)
+                      ListTile(
+                        title: Text('Locação #${pagamento['id_locacao']}'),
+                        subtitle: const Text('Pagamento pendente'),
+                        trailing: FilledButton(
+                          onPressed: contratos[pagamento['id_locacao']] == null
+                              ? null
+                              : () => _pagarContrato(
+                                  contratos[pagamento['id_locacao']]!,
+                                ),
+                          child: const Text('Pagar'),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
       const SizedBox(height: 20),
       _panel(
         context,
