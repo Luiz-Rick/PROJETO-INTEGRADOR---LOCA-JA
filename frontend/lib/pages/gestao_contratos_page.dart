@@ -30,6 +30,23 @@ const _condicoesCampos = {
       'Combustível: nível, exigência de devolução e cálculo de diferenças',
 };
 
+const _dadosLocadoraPadrao = {
+  'razao_social': 'LOCA JA LTDA',
+  'cnpj': '30.141.236/0001-09',
+  'endereco': 'Rua José Ayrthon Nóbrega, 279',
+  'representante': 'Bryan Luan Thomas dos Santos',
+  'cpf_representante': '337.591.574-83',
+  'atendimento': '(83) 3505-0636',
+  'emergencia': '(83) 98249-4266',
+  'canal_privacidade': 'atendimento@locajaveiculos.com.br',
+  'contato_privacidade': 'Bryan Luan Thomas dos Santos',
+  'foro': 'Comarca de João Pessoa/PB',
+  'aviso_privacidade':
+      'Os dados são tratados para execução da locação, cumprimento de obrigações legais, prevenção a fraudes e atendimento ao titular. O titular poderá solicitar informações pelo canal de privacidade informado.',
+  'prazo_retencao':
+      'Os registros contratuais e evidências serão mantidos pelo prazo legal aplicável e, após esse prazo, eliminados ou anonimizados com segurança.',
+};
+
 class GestaoContratosPage extends StatefulWidget {
   const GestaoContratosPage({super.key, required this.auth});
   final AuthApi auth;
@@ -54,6 +71,9 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
   @override
   void initState() {
     super.initState();
+    for (final entry in _empresa.entries) {
+      entry.value.text = _dadosLocadoraPadrao[entry.key] ?? '';
+    }
     _carregar();
   }
 
@@ -284,6 +304,9 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
             ),
             ExpansionTile(
               title: const Text('Dados da locadora e privacidade'),
+              subtitle: const Text(
+                'Dados fixos reutilizados em todos os contratos. O administrador pode alterá-los.',
+              ),
               children: [
                 _campos(_empresaCampos, _empresa),
                 FilledButton(
