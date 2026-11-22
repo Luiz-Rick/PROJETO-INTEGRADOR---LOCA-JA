@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AppColors {
   const AppColors._();
@@ -13,14 +14,38 @@ class AppColors {
   static const accent = Color(0xFFFFC400);
 }
 
-ThemeData buildAppTheme() {
+class AppThemeController extends ChangeNotifier {
+  static const _storageKey = 'locaja_cor_primaria';
+  Color _primary = AppColors.primary;
+
+  Color get primary => _primary;
+
+  Future<void> carregar() async {
+    final preferences = await SharedPreferences.getInstance();
+    final value = preferences.getInt(_storageKey);
+    if (value == null) return;
+    _primary = Color(value);
+    notifyListeners();
+  }
+
+  Future<void> definir(Color color) async {
+    _primary = color;
+    notifyListeners();
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt(_storageKey, color.toARGB32());
+  }
+}
+
+final appThemeController = AppThemeController();
+
+ThemeData buildAppTheme([Color primary = AppColors.primary]) {
   final base = ThemeData.light(useMaterial3: true);
 
   return base.copyWith(
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      primary: AppColors.primary,
-      secondary: AppColors.primarySoft,
+      seedColor: primary,
+      primary: primary,
+      secondary: primary.withAlpha(34),
       tertiary: AppColors.accent,
       surface: Colors.white,
     ),
@@ -75,7 +100,7 @@ ThemeData buildAppTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+        borderSide: BorderSide(color: primary, width: 1.4),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     ),

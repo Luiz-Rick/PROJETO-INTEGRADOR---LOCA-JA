@@ -12,6 +12,7 @@ class SiteHeader extends StatelessWidget {
     required this.onNavigate,
     required this.onLogout,
     required this.onOpenMenu,
+    required this.onOpenSettings,
   });
 
   final AppPage currentPage;
@@ -19,6 +20,7 @@ class SiteHeader extends StatelessWidget {
   final ValueChanged<AppPage> onNavigate;
   final VoidCallback onLogout;
   final VoidCallback onOpenMenu;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -54,10 +56,20 @@ class SiteHeader extends StatelessWidget {
                         if (compact)
                           IconTheme(
                             data: const IconThemeData(color: Colors.white),
-                            child: IconButton(
-                              tooltip: 'Abrir menu',
-                              onPressed: onOpenMenu,
-                              icon: const Icon(Icons.menu),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Configurações',
+                                  onPressed: onOpenSettings,
+                                  icon: const Icon(Icons.settings_outlined),
+                                ),
+                                IconButton(
+                                  tooltip: 'Abrir menu',
+                                  onPressed: onOpenMenu,
+                                  icon: const Icon(Icons.menu),
+                                ),
+                              ],
                             ),
                           )
                         else ...[
@@ -114,6 +126,11 @@ class SiteHeader extends StatelessWidget {
                               onPressed: onLogout,
                               icon: const Icon(Icons.logout),
                             ),
+                          IconButton(
+                            tooltip: 'Configurações',
+                            onPressed: onOpenSettings,
+                            icon: const Icon(Icons.settings_outlined),
+                          ),
                           const SizedBox(width: 8),
                           ElevatedButton(
                             onPressed: () => onNavigate(AppPage.motos),

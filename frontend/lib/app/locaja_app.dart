@@ -17,6 +17,7 @@ import '../theme/app_theme.dart';
 import '../widgets/site/assistente_de_ia.dart';
 import '../widgets/site/rodape.dart';
 import '../widgets/site/cabecalho.dart';
+import '../widgets/site/configuracoes_app.dart';
 
 /// Navegação principal do shell. O segundo parâmetro opcional identifica a
 /// moto quando a navegação abre os detalhes (`/motos/detalhes?id=<id>`).
@@ -180,6 +181,7 @@ class _LocaJaAppState extends State<LocaJaApp> {
     super.initState();
     authApi.addSessionExpiredListener(_aoExpirarSessao);
     widget.repository.carregarEstado();
+    appThemeController.carregar();
   }
 
   @override
@@ -206,12 +208,14 @@ class _LocaJaAppState extends State<LocaJaApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return AnimatedBuilder(
+      animation: appThemeController,
+      builder: (context, _) => MaterialApp(
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
       title: 'LocaJá',
-      theme: buildAppTheme(),
+      theme: buildAppTheme(appThemeController.primary),
       initialRoute: widget.initialRoute,
       onGenerateRoute: (settings) => PageRouteBuilder<void>(
         settings: settings,
@@ -223,6 +227,7 @@ class _LocaJaAppState extends State<LocaJaApp> {
         ),
         transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
+      ),
       ),
     );
   }
@@ -350,6 +355,14 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     if (!mounted) return;
     _limparAvisos();
     Navigator.of(context).pushReplacementNamed(AppPage.home.path);
+  }
+
+  void _abrirConfiguracoes() {
+    abrirConfiguracoesApp(
+      context,
+      administrador: widget.repository.sessaoAtual == PerfilAcesso.administrador,
+      auth: authApi,
+    );
   }
 
   /// Aplica as guardas de perfil e valida o deep link depois que o
@@ -535,6 +548,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
                     onLogout: _logout,
                     onOpenMenu: () =>
                         _scaffoldKey.currentState?.openEndDrawer(),
+                    onOpenSettings: _abrirConfiguracoes,
                   ),
                   Expanded(
                     child: SingleChildScrollView(

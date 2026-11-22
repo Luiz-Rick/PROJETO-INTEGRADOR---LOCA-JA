@@ -135,9 +135,6 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
               ),
               const SizedBox(height: 24),
               if (widget.authApi != null)
-                _PerfilAdministradorCard(auth: _authApi),
-              if (widget.authApi != null) const SizedBox(height: 18),
-              if (widget.authApi != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: FilledButton.icon(
