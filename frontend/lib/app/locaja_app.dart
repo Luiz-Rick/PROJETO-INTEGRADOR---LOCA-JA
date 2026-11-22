@@ -152,7 +152,7 @@ String? paginaNaoAutorizada(
     return 'Faça login para acessar a área da conta.';
   }
   if (sessaoAtual != necessario) {
-    return 'Esta conta não tem acesso a essa área.';
+    return 'Você não tem permissão para acessar esta funcionalidade.';
   }
   return null;
 }
@@ -312,6 +312,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
   }
 
   void _navegar(AppPage page, [String? motoId]) {
+    _limparAvisos();
     if (_scaffoldKey.currentState?.isEndDrawerOpen ?? false) {
       Navigator.of(context).pop();
     }
@@ -347,6 +348,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     }
     widget.repository.encerrarSessao();
     if (!mounted) return;
+    _limparAvisos();
     Navigator.of(context).pushReplacementNamed(AppPage.home.path);
   }
 
@@ -425,10 +427,16 @@ class _LocaJAShellState extends State<_LocaJAShell> {
       final pendentes = List<String>.of(_avisos);
       _avisos.clear();
       final messenger = ScaffoldMessenger.of(context);
-      for (final aviso in pendentes) {
-        messenger.showSnackBar(SnackBar(content: Text(aviso)));
+      messenger.clearSnackBars();
+      if (pendentes.isNotEmpty) {
+        messenger.showSnackBar(SnackBar(content: Text(pendentes.last)));
       }
     });
+  }
+
+  void _limparAvisos() {
+    _avisos.clear();
+    ScaffoldMessenger.of(context).clearSnackBars();
   }
 
   int _indexSeccao(AppPage pagina) => switch (pagina) {
