@@ -83,15 +83,13 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       }
     } on AuthApiException catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(erro.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(erro.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nao foi possivel iniciar o pagamento.'),
-        ),
+        const SnackBar(content: Text('Nao foi possivel iniciar o pagamento.')),
       );
     }
   }
@@ -431,9 +429,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       spacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
-                          'R\$ ${contrato.valorBase.toStringAsFixed(2)}',
-                        ),
+                        Text('R\$ ${contrato.valorBase.toStringAsFixed(2)}'),
                         if (contrato.status != 'FINALIZADA' &&
                             contrato.status != 'CANCELADA')
                           FilledButton.icon(
@@ -465,15 +461,16 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         context,
         title: 'Forma de pagamento',
         action: OutlinedButton.icon(
-          onPressed: () => _indisponivel('Adicionar forma de pagamento'),
-          icon: const Icon(Icons.add),
-          label: const Text('Adicionar'),
+          onPressed: () => _abrirSecao(_SecaoCliente.rentals),
+          icon: const Icon(Icons.open_in_new),
+          label: const Text('Ver locações para pagar'),
         ),
         child: _empty(
           Icons.credit_card_off_outlined,
-          'Nenhuma forma de pagamento cadastrada',
-          'Cartões e outros meios serão exibidos após a integração segura '
-              'com o provedor de pagamentos.',
+          'Nenhuma cobrança disponível',
+          'O pagamento é iniciado em uma locação elegível. Ao clicar em '
+              'Pagar, você será direcionado ao Checkout Pro do Mercado Pago; '
+              'os dados do cartão não ficam armazenados no LocaJá.',
         ),
       ),
       const SizedBox(height: 20),
