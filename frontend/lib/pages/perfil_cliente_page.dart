@@ -28,6 +28,7 @@ class PerfilClientePage extends StatefulWidget {
 class _PerfilClientePageState extends State<PerfilClientePage> {
   _SecaoCliente _secao = _SecaoCliente.overview;
   var _mostrarHistorico = false;
+  var _filtroPagamento = 'TODOS';
   late Future<List<Contrato>> _contratos;
   late Future<List<Map<String, dynamic>>> _pagamentos;
   PerfilAutenticado? _perfilAutenticado;
@@ -569,6 +570,21 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     _ => 'Sem pagamento',
   };
 
+  String _dataPagamento(Map<String, dynamic> pagamento) {
+    final valor = pagamento['confirmado_em'] ??
+        pagamento['data_atualizacao'] ?? pagamento['criado_em'];
+    if (valor == null) return 'Data não informada';
+    return _formatarDataContrato('$valor');
+  }
+
+  String _rotuloFiltroPagamento(String filtro) => switch (filtro) {
+    'CONFIRMADO' => 'Pagos',
+    'CANCELADO' => 'Cancelados',
+    'ESTORNADO' => 'Reembolsados',
+    'PENDENTE' => 'Pendentes',
+    _ => 'Todos',
+  };
+
   String _formatarDataContrato(String valor) {
     final data = DateTime.tryParse(valor)?.toLocal();
     if (data == null) return valor;
@@ -685,23 +701,59 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         child: FutureBuilder<List<Map<String, dynamic>>>(
           future: _pagamentos,
           builder: (context, snapshot) {
-            final confirmados = (snapshot.data ?? const <Map<String, dynamic>>[])
-                .where((item) => item['status'] == 'CONFIRMADO').toList();
-            if (confirmados.isEmpty) {
-              return _empty(Icons.receipt_long_outlined,
-                  'Nenhum pagamento confirmado',
-                  'Pagamentos aprovados aparecerão aqui.');
-            }
-            return Column(children: [
-              for (final pagamento in confirmados)
+            final todos = snapshot.data ?? const <Map<String, dynamic>>[];
+            final pagamentos = todos.where((item) {
+              return _filtroPagamento == 'TODOS' ||
+                  item['status'] == _filtroPagamento;
+            }).toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final filtro in const [
+                      'TODOS',
+                      'CONFIRMADO',
+                      'CANCELADO',
+                      'ESTORNADO',
+                      'PENDENTE',
+                    ])
+                      ChoiceChip(
+                        label: Text(_rotuloFiltroPagamento(filtro)),
+                        selected: _filtroPagamento == filtro,
+                        onSelected: (_) =>
+                            setState(() => _filtroPagamento = filtro),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (pagamentos.isEmpty)
+                  _empty(
+                    Icons.receipt_long_outlined,
+                    'Nenhum pagamento encontrado',
+                    'Altere o filtro para consultar outro status.',
+                  )
+                else
+                  for (final pagamento in pagamentos)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.check_circle_outline),
+                  leading: Icon(
+                    pagamento['status'] == 'CONFIRMADO'
+                        ? Icons.check_circle_outline
+                        : Icons.receipt_long_outlined,
+                  ),
                   title: Text('Locação #${pagamento['id_locacao']}'),
-                  subtitle: Text(_statusPagamento(pagamento['status'])),
+                  subtitle: Text(
+                    '${_statusPagamento(pagamento['status'])} • '
+                    '${pagamento['forma_pagamento'] ?? 'Mercado Pago'}\n'
+                    '${_dataPagamento(pagamento)}',
+                  ),
                   trailing: Text('R\$ ${pagamento['valor']}'),
                 ),
-            ]);
+              ],
+            );
           },
         ),
       ),
