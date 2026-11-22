@@ -32,6 +32,9 @@ class _ConfiguracoesDialogState extends State<_ConfiguracoesDialog> {
   final _nova = TextEditingController();
   final _confirmacao = TextEditingController();
   bool _ocupado = false;
+  bool _mostrarAtual = false;
+  bool _mostrarNova = false;
+  bool _mostrarConfirmacao = false;
 
   static const _cores = <Color>[
     AppColors.primary,
@@ -129,11 +132,11 @@ class _ConfiguracoesDialogState extends State<_ConfiguracoesDialog> {
               TextField(controller: _nome, decoration: const InputDecoration(labelText: 'Novo nome')),
               Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _ocupado ? null : _salvarNome, child: const Text('Salvar nome'))),
               const Divider(),
-              TextField(controller: _atual, obscureText: true, decoration: const InputDecoration(labelText: 'Senha atual')),
+              TextField(controller: _atual, obscureText: !_mostrarAtual, decoration: InputDecoration(labelText: 'Senha atual', suffixIcon: IconButton(icon: Icon(_mostrarAtual ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _mostrarAtual = !_mostrarAtual)))),
               const SizedBox(height: 8),
-              TextField(controller: _nova, obscureText: true, decoration: const InputDecoration(labelText: 'Nova senha (mínimo 12 caracteres)')),
+              TextField(controller: _nova, obscureText: !_mostrarNova, decoration: InputDecoration(labelText: 'Nova senha (mínimo 12 caracteres)', suffixIcon: IconButton(icon: Icon(_mostrarNova ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _mostrarNova = !_mostrarNova)))),
               const SizedBox(height: 8),
-              TextField(controller: _confirmacao, obscureText: true, decoration: const InputDecoration(labelText: 'Confirmar nova senha')),
+              TextField(controller: _confirmacao, obscureText: !_mostrarConfirmacao, decoration: InputDecoration(labelText: 'Confirmar nova senha', suffixIcon: IconButton(icon: Icon(_mostrarConfirmacao ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _mostrarConfirmacao = !_mostrarConfirmacao)))),
               Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _ocupado ? null : _salvarSenha, child: const Text('Alterar senha'))),
             ],
           ],
