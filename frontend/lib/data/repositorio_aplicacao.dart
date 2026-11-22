@@ -239,7 +239,9 @@ moto_data.Moto motoFromJson(Map<String, dynamic> json) => moto_data.Moto(
   precoMensal: (json['precoMensal'] as num?)?.toInt() ?? 0,
   imagem: json['imagem'] as String? ?? 'assets/images/cg160.jpg',
   anoFabricacao: (json['anoFabricacao'] as num?)?.toInt() ?? 2025,
-  sincronizadaBanco: json['sincronizadaBanco'] == true,
+  // Toda entrada devolvida pelo endpoint de catálogo é persistida no banco.
+  // Isso garante que edições feitas pelo painel sejam enviadas à API.
+  sincronizadaBanco: true,
   descricao:
       json['descricao'] as String? ??
       'Motocicleta revisada, confortável e pronta para locação.',
