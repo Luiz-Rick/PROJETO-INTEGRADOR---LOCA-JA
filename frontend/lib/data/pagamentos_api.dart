@@ -69,6 +69,21 @@ class PagamentosApi {
         .toList();
   }
 
+  Future<void> solicitarReembolso(int locacaoId) async {
+    final resposta = await _client
+        .post(
+          Uri.parse('$_baseUrl/api/pagamentos/locacoes/$locacaoId/reembolso'),
+          headers: _headers,
+        )
+        .timeout(const Duration(seconds: 20));
+    final body = jsonDecode(resposta.body) as Map<String, dynamic>;
+    if (resposta.statusCode != 200) {
+      throw AuthApiException(
+        body['error'] as String? ?? 'Não foi possível solicitar o reembolso.',
+      );
+    }
+  }
+
   Map<String, String> get _headers {
     final token = sessao.lerTokenSessao();
     return {

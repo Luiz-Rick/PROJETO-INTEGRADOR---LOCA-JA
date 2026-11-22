@@ -363,8 +363,17 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       '${_statusContrato(contrato)} • ${contrato.quantidadeDiarias} diária(s)\n'
                       'Devolução prevista: ${_formatarDataContrato(contrato.devolucaoPrevista)}',
                     ),
-                    trailing: Text(
-                      'R\$ ${contrato.valorBase.toStringAsFixed(2)}',
+                    trailing: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('R\$ ${contrato.valorBase.toStringAsFixed(2)}'),
+                        if (_dentroDoPrazoReembolso(contrato))
+                          TextButton(
+                            onPressed: () => _solicitarReembolso(contrato),
+                            child: const Text('Solicitar reembolso'),
+                          ),
+                      ],
                     ),
                   ),
               ],
@@ -578,6 +587,53 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     }
     if (contrato.status == 'RESERVA_PENDENTE') return 'Pagamento pendente';
     return contrato.status;
+  }
+
+  bool _dentroDoPrazoReembolso(Contrato contrato) {
+    final devolucao = DateTime.tryParse(contrato.devolucaoPrevista);
+    return contrato.statusPagamento == 'CONFIRMADO' &&
+        contrato.status == 'RESERVA_CONFIRMADA' &&
+        devolucao != null &&
+        DateTime.now().toUtc().isBefore(devolucao.toUtc());
+  }
+
+  Future<void> _solicitarReembolso(Contrato contrato) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Solicitar reembolso?'),
+        content: const Text(
+          'O pagamento será enviado para estorno e a reserva será cancelada.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Voltar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Solicitar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
+    try {
+      await pagamentosApi.solicitarReembolso(contrato.id);
+      if (!mounted) return;
+      setState(() {
+        _contratos = contratosApi.listar();
+        _pagamentos = pagamentosApi.listar();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reembolso solicitado com sucesso.')),
+      );
+    } on AuthApiException catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(erro.message)),
+      );
+    }
   }
 
   Widget _payments(BuildContext context) => Column(

@@ -200,6 +200,9 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
               ),
               const SizedBox(height: 24),
               if (widget.authApi != null)
+                _ProximasDevolucoesAdmin(dashboard: dashboard),
+              if (widget.authApi != null) const SizedBox(height: 18),
+              if (widget.authApi != null)
                 _HistoricoFinanceiroAdmin(dashboard: dashboard),
               if (widget.authApi != null) const SizedBox(height: 18),
               if (widget.authApi != null) ...[
@@ -389,6 +392,71 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
         ),
       );
     }
+  }
+}
+
+class _ProximasDevolucoesAdmin extends StatelessWidget {
+  const _ProximasDevolucoesAdmin({required this.dashboard});
+
+  final Map<String, dynamic>? dashboard;
+
+  String _data(Object? valor) {
+    final data = DateTime.tryParse('$valor')?.toLocal();
+    if (data == null) return '$valor';
+    final dia = data.day.toString().padLeft(2, '0');
+    final mes = data.month.toString().padLeft(2, '0');
+    final hora = data.hour.toString().padLeft(2, '0');
+    final minuto = data.minute.toString().padLeft(2, '0');
+    return '$dia/$mes/${data.year} às $hora:$minuto';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final devolucoes = (dashboard?['proximas_devolucoes'] as List?)
+            ?.whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList() ??
+        const <Map<String, dynamic>>[];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Próximas devoluções',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Clientes organizados por ordem alfabética e data prevista.',
+              style: TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 12),
+            if (devolucoes.isEmpty)
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.event_available_outlined),
+                title: Text('Nenhuma devolução próxima'),
+              )
+            else
+              for (final devolucao in devolucoes)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.calendar_month_outlined),
+                  title: Text('${devolucao['nome_cliente'] ?? 'Cliente'}'),
+                  subtitle: Text(
+                    '${devolucao['codigo_contrato'] ?? '-'} • ${devolucao['status_locacao'] ?? '-'}',
+                  ),
+                  trailing: Text(
+                    _data(devolucao['data_hora_devolucao_prevista']),
+                    textAlign: TextAlign.end,
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
