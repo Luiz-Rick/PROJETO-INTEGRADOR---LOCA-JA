@@ -25,9 +25,8 @@ class SiteHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 900;
-    final primary = Theme.of(context).colorScheme.primary;
     return Material(
-      color: compact ? primary : Colors.white,
+      color: compact ? AppColors.primary : Colors.white,
       child: SafeArea(
         bottom: false,
         child: Container(
@@ -35,7 +34,7 @@ class SiteHeader extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: compact ? primary : AppColors.border,
+                color: compact ? AppColors.primaryDark : AppColors.border,
               ),
             ),
           ),
@@ -51,7 +50,7 @@ class SiteHeader extends StatelessWidget {
                       children: [
                         _Logo(
                           onTap: () => onNavigate(AppPage.home),
-                          corTexto: compact ? Colors.white : primary,
+                          corTexto: compact ? Colors.white : AppColors.primary,
                         ),
                         const Spacer(),
                         if (compact)

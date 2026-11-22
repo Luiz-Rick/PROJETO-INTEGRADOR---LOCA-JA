@@ -38,8 +38,11 @@ class _ConfiguracoesDialogState extends State<_ConfiguracoesDialog> {
 
   static const _cores = <Color>[
     AppColors.primary,
-    Colors.black,
-    Colors.white,
+    Color(0xFF1565C0),
+    Color(0xFF6A1B9A),
+    Color(0xFFE65100),
+    Color(0xFFC62828),
+    Color(0xFF00796B),
   ];
 
   @override
@@ -112,9 +115,7 @@ class _ConfiguracoesDialogState extends State<_ConfiguracoesDialog> {
                         color: cor,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: appThemeController.primary == cor || cor == Colors.white
-                              ? Colors.black26
-                              : Colors.transparent,
+                          color: appThemeController.primary == cor ? Colors.black : Colors.transparent,
                           width: 3,
                         ),
                       ),
