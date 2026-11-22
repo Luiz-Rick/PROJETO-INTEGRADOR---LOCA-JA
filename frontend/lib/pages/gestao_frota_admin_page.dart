@@ -624,7 +624,8 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
         Card(
           margin: const EdgeInsets.only(bottom: 8),
           child: ExpansionTile(
-            initiallyExpanded: motos.isNotEmpty,
+            // As unidades ficam ocultas até o administrador abrir o anúncio.
+            initiallyExpanded: false,
             leading: const Icon(Icons.two_wheeler_outlined),
             title: Text('${anuncio['nome'] ?? 'Anúncio'}'),
             subtitle: Text(
@@ -649,7 +650,8 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
       grupos.add(
         Card(
           child: ExpansionTile(
-            initiallyExpanded: true,
+            // Também mantém o grupo sem vínculo fechado por padrão.
+            initiallyExpanded: false,
             leading: const Icon(Icons.warning_amber_outlined),
             title: const Text('Unidades sem anúncio correspondente'),
             subtitle: Text('${semAnuncio.length} unidade(s)'),
