@@ -39,17 +39,22 @@ class AppThemeController extends ChangeNotifier {
 final appThemeController = AppThemeController();
 
 ThemeData buildAppTheme([Color primary = AppColors.primary]) {
+  // Branco puro não oferece contraste suficiente como cor de ação; nesse
+  // caso usamos cinza escuro nos controles, mantendo o tema visual branco.
+  final actionColor = primary == Colors.white ? const Color(0xFF303030) : primary;
   final base = ThemeData.light(useMaterial3: true);
 
   return base.copyWith(
     colorScheme: ColorScheme.fromSeed(
-      seedColor: primary,
-      primary: primary,
-      secondary: primary.withAlpha(34),
+      seedColor: actionColor,
+      primary: actionColor,
+      secondary: actionColor.withAlpha(34),
       tertiary: AppColors.accent,
       surface: Colors.white,
     ),
-    scaffoldBackgroundColor: AppColors.surface,
+    scaffoldBackgroundColor: primary == Colors.white
+        ? Colors.white
+        : AppColors.surface,
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.ink,
@@ -100,7 +105,7 @@ ThemeData buildAppTheme([Color primary = AppColors.primary]) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: primary, width: 1.4),
+        borderSide: BorderSide(color: actionColor, width: 1.4),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     ),
