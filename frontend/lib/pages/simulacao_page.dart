@@ -1011,12 +1011,6 @@ class _SummaryCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onReservar,
-              icon: const Icon(Icons.description_outlined),
-              label: const Text('Solicitar reserva e contrato'),
-            ),
             if (confirmed) ...[
               const SizedBox(height: 16),
               Container(
