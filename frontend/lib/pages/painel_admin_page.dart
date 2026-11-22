@@ -395,10 +395,25 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
   }
 }
 
-class _ProximasDevolucoesAdmin extends StatelessWidget {
+class _ProximasDevolucoesAdmin extends StatefulWidget {
   const _ProximasDevolucoesAdmin({required this.dashboard});
 
   final Map<String, dynamic>? dashboard;
+
+  @override
+  State<_ProximasDevolucoesAdmin> createState() => _ProximasDevolucoesAdminState();
+}
+
+class _ProximasDevolucoesAdminState extends State<_ProximasDevolucoesAdmin> {
+  final _buscaController = TextEditingController();
+  final _dataController = TextEditingController();
+
+  @override
+  void dispose() {
+    _buscaController.dispose();
+    _dataController.dispose();
+    super.dispose();
+  }
 
   String _data(Object? valor) {
     final data = DateTime.tryParse('$valor')?.toLocal();
@@ -412,49 +427,77 @@ class _ProximasDevolucoesAdmin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final devolucoes = (dashboard?['proximas_devolucoes'] as List?)
+    final todos = (widget.dashboard?['proximas_devolucoes'] as List?)
             ?.whereType<Map>()
             .map((item) => Map<String, dynamic>.from(item))
             .toList() ??
         const <Map<String, dynamic>>[];
+    final busca = _buscaController.text.trim().toLowerCase();
+    final dataBusca = _dataController.text.trim().toLowerCase();
+    final devolucoes = todos.where((item) {
+      final nome = '${item['nome_cliente'] ?? ''}'.toLowerCase();
+      final contrato = '${item['codigo_contrato'] ?? ''}'.toLowerCase();
+      final data = _data(item['data_hora_devolucao_prevista']).toLowerCase();
+      return (busca.isEmpty || nome.contains(busca) || contrato.contains(busca)) &&
+          (dataBusca.isEmpty || data.contains(dataBusca));
+    }).toList();
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Próximas devoluções',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Clientes organizados por ordem alfabética e data prevista.',
-              style: TextStyle(color: AppColors.muted),
-            ),
-            const SizedBox(height: 12),
-            if (devolucoes.isEmpty)
-              const ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.event_available_outlined),
-                title: Text('Nenhuma devolução próxima'),
-              )
-            else
-              for (final devolucao in devolucoes)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.calendar_month_outlined),
-                  title: Text('${devolucao['nome_cliente'] ?? 'Cliente'}'),
-                  subtitle: Text(
-                    '${devolucao['codigo_contrato'] ?? '-'} • ${devolucao['status_locacao'] ?? '-'}',
-                  ),
-                  trailing: Text(
-                    _data(devolucao['data_hora_devolucao_prevista']),
-                    textAlign: TextAlign.end,
+      child: ExpansionTile(
+        initiallyExpanded: false,
+        leading: const Icon(Icons.calendar_month_outlined),
+        title: const Text('Próximas devoluções'),
+        subtitle: const Text(
+          'Clientes organizados por ordem alfabética e data prevista.',
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _buscaController,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Nome ou número do contrato',
+                      prefixIcon: Icon(Icons.search),
+                    ),
                   ),
                 ),
-          ],
-        ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 180,
+                  child: TextField(
+                    controller: _dataController,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Data (dd/mm/aaaa)',
+                      prefixIcon: Icon(Icons.event),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (devolucoes.isEmpty)
+            const ListTile(
+              leading: Icon(Icons.event_available_outlined),
+              title: Text('Nenhuma devolução próxima'),
+            )
+          else
+            for (final devolucao in devolucoes)
+              ListTile(
+                leading: const Icon(Icons.calendar_month_outlined),
+                title: Text('${devolucao['nome_cliente'] ?? 'Cliente'}'),
+                subtitle: Text(
+                  '${devolucao['codigo_contrato'] ?? '-'} • ${devolucao['status_locacao'] ?? '-'}',
+                ),
+                trailing: Text(
+                  _data(devolucao['data_hora_devolucao_prevista']),
+                  textAlign: TextAlign.end,
+                ),
+              ),
+        ],
       ),
     );
   }
@@ -493,31 +536,23 @@ class _HistoricoFinanceiroAdmin extends StatelessWidget {
     final devolvido = dashboard?['devolvido_mes'] as num? ?? 0;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Vendas e recebimentos do mês',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${dashboard?['vendas_mes'] ?? 0} vendas confirmadas ou estornadas • '
-              '$devolucoes devoluções • ${_dinheiro(devolvido)} devolvido',
-              style: const TextStyle(color: AppColors.muted),
-            ),
-            const SizedBox(height: 12),
-            if (vendas.isEmpty)
-              const ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.receipt_long_outlined),
-                title: Text('Nenhuma venda registrada neste mês'),
-              )
-            else
-              for (final venda in vendas)
-                Builder(
+      child: ExpansionTile(
+        initiallyExpanded: false,
+        leading: const Icon(Icons.receipt_long_outlined),
+        title: const Text('Vendas e recebimentos do mês'),
+        subtitle: Text(
+          '${dashboard?['vendas_mes'] ?? 0} vendas confirmadas ou estornadas • '
+          '$devolucoes devoluções • ${_dinheiro(devolvido)} devolvido',
+        ),
+        children: [
+          if (vendas.isEmpty)
+            const ListTile(
+              leading: Icon(Icons.receipt_long_outlined),
+              title: Text('Nenhuma venda registrada neste mês'),
+            )
+          else
+            for (final venda in vendas)
+              Builder(
                   builder: (context) {
                     final registro = Map<String, dynamic>.from(venda);
                     final motivo =
@@ -572,8 +607,7 @@ class _HistoricoFinanceiroAdmin extends StatelessWidget {
                     );
                   },
                 ),
-          ],
-        ),
+        ],
       ),
     );
   }
