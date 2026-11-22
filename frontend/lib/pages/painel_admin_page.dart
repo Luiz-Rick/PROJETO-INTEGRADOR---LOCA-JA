@@ -503,10 +503,18 @@ class _ProximasDevolucoesAdminState extends State<_ProximasDevolucoesAdmin> {
   }
 }
 
-class _HistoricoFinanceiroAdmin extends StatelessWidget {
+class _HistoricoFinanceiroAdmin extends StatefulWidget {
   const _HistoricoFinanceiroAdmin({required this.dashboard});
 
   final Map<String, dynamic>? dashboard;
+
+  @override
+  State<_HistoricoFinanceiroAdmin> createState() =>
+      _HistoricoFinanceiroAdminState();
+}
+
+class _HistoricoFinanceiroAdminState extends State<_HistoricoFinanceiroAdmin> {
+  var _filtroVenda = 'TODOS';
 
   String _dinheiro(dynamic valor) {
     final numero = valor is num ? valor : num.tryParse('${valor ?? 0}') ?? 0;
@@ -529,11 +537,14 @@ class _HistoricoFinanceiroAdmin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vendas =
-        (dashboard?['vendas'] as List?)?.whereType<Map>().toList() ??
+    final todos =
+        (widget.dashboard?['vendas'] as List?)?.whereType<Map>().toList() ??
         const <Map>[];
-    final devolucoes = dashboard?['devolucoes_mes'] as num? ?? 0;
-    final devolvido = dashboard?['devolvido_mes'] as num? ?? 0;
+    final vendas = todos.where((venda) {
+      return _filtroVenda == 'TODOS' || venda['status'] == _filtroVenda;
+    }).toList();
+    final devolucoes = widget.dashboard?['devolucoes_mes'] as num? ?? 0;
+    final devolvido = widget.dashboard?['devolvido_mes'] as num? ?? 0;
 
     return Card(
       child: ExpansionTile(
@@ -541,10 +552,34 @@ class _HistoricoFinanceiroAdmin extends StatelessWidget {
         leading: const Icon(Icons.receipt_long_outlined),
         title: const Text('Vendas e recebimentos do mês'),
         subtitle: Text(
-          '${dashboard?['vendas_mes'] ?? 0} vendas confirmadas ou estornadas • '
+          '${widget.dashboard?['vendas_mes'] ?? 0} vendas confirmadas ou estornadas • '
           '$devolucoes devoluções • ${_dinheiro(devolvido)} devolvido',
         ),
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final filtro in const [
+                  'TODOS',
+                  'CONFIRMADO',
+                  'ESTORNADO',
+                  'CANCELADO',
+                ])
+                  ChoiceChip(
+                    label: Text(switch (filtro) {
+                      'CONFIRMADO' => 'Aprovados',
+                      'ESTORNADO' => 'Estornados',
+                      'CANCELADO' => 'Cancelados',
+                      _ => 'Todos',
+                    }),
+                    selected: _filtroVenda == filtro,
+                    onSelected: (_) => setState(() => _filtroVenda = filtro),
+                  ),
+              ],
+            ),
+          ),
           if (vendas.isEmpty)
             const ListTile(
               leading: Icon(Icons.receipt_long_outlined),
