@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
 import 'gestao_contratos_page.dart';
 import 'gestao_frota_admin_page.dart';
+import 'gestao_extras_admin_page.dart';
 
 class PainelAdminPage extends StatefulWidget {
   const PainelAdminPage({super.key, required this.repository, this.authApi});
@@ -157,6 +158,19 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                     ),
                     icon: const Icon(Icons.two_wheeler),
                     label: const Text('Gerenciar frota e administradores'),
+                  ),
+                ),
+              if (widget.authApi != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => GestaoExtrasAdminPage(auth: _authApi),
+                      ),
+                    ),
+                    icon: const Icon(Icons.inventory_2_outlined),
+                    label: const Text('Gerenciar equipamentos extras'),
                   ),
                 ),
               Wrap(

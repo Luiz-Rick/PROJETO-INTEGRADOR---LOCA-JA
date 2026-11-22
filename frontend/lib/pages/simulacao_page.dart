@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/api_autenticacao.dart';
 import '../data/contratos_api.dart';
 import '../data/documentos.dart' as documentos;
+import '../data/extras_api.dart';
 import '../data/motos.dart';
 import '../data/reserva_busca.dart';
 import '../theme/app_theme.dart';
@@ -32,12 +33,6 @@ class SimulacaoPage extends StatefulWidget {
 }
 
 class _SimulacaoPageState extends State<SimulacaoPage> {
-  static const _extras = [
-    _Extra('capacete', 'Capacete extra (garupa)', 9),
-    _Extra('protecao', 'Proteção Total', 19),
-    _Extra('bau', 'Bau 45L para entregas', 12),
-    _Extra('km', 'Quilometragem livre', 25),
-  ];
   static const _steps = ['Moto e período', 'Condutor', 'Extras'];
 
   final _formKey = GlobalKey<FormState>();
@@ -54,7 +49,9 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
 
   var _step = 0;
   var _motoId = '';
-  final _selectedExtras = <String>{};
+  final _selectedExtras = <int>{};
+  List<EquipamentoExtra> _extras = const [];
+  String? _extrasErro;
   var _confirmed = false;
   var _reservando = false;
   int? _perfilIdCarregado;
@@ -65,6 +62,21 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     _motoId = widget.motoIdInicial ?? '';
     _preencherBusca(widget.reservaBusca);
     _preencherPerfilAutenticado();
+    _carregarExtras();
+  }
+
+  Future<void> _carregarExtras() async {
+    try {
+      final extras = await extrasApi.listarDisponiveis();
+      if (!mounted) return;
+      setState(() {
+        _extras = extras;
+        _extrasErro = null;
+      });
+    } on AuthApiException catch (erro) {
+      if (!mounted) return;
+      setState(() => _extrasErro = erro.message);
+    }
   }
 
   @override
@@ -137,9 +149,12 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     return dias == null ? null : ComposicaoPlanoLocacao.deDias(dias);
   }
 
-  int get _extrasTotal => _extras
+  num get _extrasTotal => _extras
       .where((extra) => _selectedExtras.contains(extra.id))
-      .fold(0, (sum, extra) => sum + extra.value * (_diasLocacao ?? 0));
+      .fold<num>(
+        0,
+        (sum, extra) => sum + extra.valorDiaria * (_diasLocacao ?? 0),
+      );
   num get _total => (_plano?.calcularTotal(_moto) ?? 0) + _extrasTotal;
 
   String get _resumoConfirmado {
@@ -265,12 +280,6 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
       return;
     }
     if (!_validarTudo()) return;
-    if (_selectedExtras.isNotEmpty) {
-      _aviso(
-        'Os extras da simulação exigem confirmação da locadora. Desmarque-os para reservar apenas a moto.',
-      );
-      return;
-    }
     final horario = await showTimePicker(
       context: context,
       initialTime: const TimeOfDay(hour: 10, minute: 0),
@@ -297,6 +306,11 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
           horario.hour,
           horario.minute,
         ),
+        extras: [
+          for (final extra in _extras)
+            if (_selectedExtras.contains(extra.id))
+              {'id_extra': extra.id, 'quantidade': 1},
+        ],
       );
       if (!mounted) return;
       _aviso(
@@ -363,7 +377,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
     return null;
   }
 
-  void _toggleExtra(String id) {
+  void _toggleExtra(int id) {
     setState(() {
       if (_selectedExtras.contains(id)) {
         _selectedExtras.remove(id);
@@ -429,6 +443,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                     formKey: _formKey,
                     motoId: _motoId,
                     extras: _extras,
+                    extrasErro: _extrasErro,
                     motos: motosParaAlugar,
                     selectedExtras: _selectedExtras,
                     retiradaController: _retiradaController,
@@ -491,6 +506,7 @@ class _FormCard extends StatelessWidget {
     required this.extras,
     required this.motos,
     required this.selectedExtras,
+    required this.extrasErro,
     required this.retiradaController,
     required this.devolucaoController,
     required this.nomeCondutorController,
@@ -508,9 +524,10 @@ class _FormCard extends StatelessWidget {
   final int step;
   final GlobalKey<FormState> formKey;
   final String motoId;
-  final List<_Extra> extras;
+  final List<EquipamentoExtra> extras;
+  final String? extrasErro;
   final List<Moto> motos;
-  final Set<String> selectedExtras;
+  final Set<int> selectedExtras;
   final TextEditingController retiradaController;
   final TextEditingController devolucaoController;
   final TextEditingController nomeCondutorController;
@@ -520,7 +537,7 @@ class _FormCard extends StatelessWidget {
   final TextEditingController cidadeCondutorController;
   final ValueChanged<String> onMoto;
   final VoidCallback onDatesChanged;
-  final ValueChanged<String> onExtra;
+  final ValueChanged<int> onExtra;
   final VoidCallback? onBack;
   final VoidCallback onNext;
 
@@ -561,6 +578,7 @@ class _FormCard extends StatelessWidget {
                     )
                   : _ExtrasList(
                       extras: extras,
+                      extrasErro: extrasErro,
                       selectedExtras: selectedExtras,
                       onExtra: onExtra,
                     ),
@@ -889,25 +907,46 @@ class _DriverFields extends StatelessWidget {
 class _ExtrasList extends StatelessWidget {
   const _ExtrasList({
     required this.extras,
+    required this.extrasErro,
     required this.selectedExtras,
     required this.onExtra,
   });
 
-  final List<_Extra> extras;
-  final Set<String> selectedExtras;
-  final ValueChanged<String> onExtra;
+  final List<EquipamentoExtra> extras;
+  final String? extrasErro;
+  final Set<int> selectedExtras;
+  final ValueChanged<int> onExtra;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
+        if (extrasErro != null)
+          ListTile(
+            leading: const Icon(Icons.cloud_off_outlined),
+            title: const Text('Extras indisponíveis'),
+            subtitle: Text(extrasErro!),
+          )
+        else if (extras.isEmpty)
+          const ListTile(
+            leading: Icon(Icons.inventory_2_outlined),
+            title: Text('Nenhum equipamento extra disponível'),
+            subtitle: Text(
+              'A locadora ainda não cadastrou equipamentos para este período.',
+            ),
+          ),
         for (final extra in extras)
           Card(
             child: CheckboxListTile(
               value: selectedExtras.contains(extra.id),
-              onChanged: (_) => onExtra(extra.id),
-              title: Text(extra.name),
-              subtitle: Text('+ ${formatarPreco(extra.value)}/dia'),
+              onChanged: extra.quantidadeDisponivel > 0
+                  ? (_) => onExtra(extra.id)
+                  : null,
+              title: Text(extra.nome),
+              subtitle: Text(
+                '+ ${formatarPreco(extra.valorDiaria)}/dia • '
+                '${extra.quantidadeDisponivel} disponível(is)',
+              ),
               controlAffinity: ListTileControlAffinity.leading,
             ),
           ),
@@ -932,7 +971,7 @@ class _SummaryCard extends StatelessWidget {
   final Moto moto;
   final int? dias;
   final ComposicaoPlanoLocacao? plano;
-  final int extrasTotal;
+  final num extrasTotal;
   final num total;
   final bool confirmed;
   final String resumoConfirmado;
@@ -1089,11 +1128,4 @@ class _Line extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Extra {
-  const _Extra(this.id, this.name, this.value);
-  final String id;
-  final String name;
-  final int value;
 }

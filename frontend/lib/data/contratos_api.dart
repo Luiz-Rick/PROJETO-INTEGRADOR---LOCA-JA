@@ -52,12 +52,15 @@ class ContratosApi {
     required String anuncioId,
     required DateTime inicio,
     required DateTime devolucao,
+    List<Map<String, int>> extras = const [],
   }) async {
-    final resposta = await _auth.postAutenticado('/reservas', {
+    final dados = <String, Object?>{
       'id_anuncio': anuncioId,
       'data_hora_inicio': inicio.toUtc().toIso8601String(),
       'data_hora_devolucao_prevista': devolucao.toUtc().toIso8601String(),
-    });
+    };
+    if (extras.isNotEmpty) dados['extras'] = extras;
+    final resposta = await _auth.postAutenticado('/reservas', dados);
     return Contrato.fromJson(
       Map<String, dynamic>.from(resposta['reserva'] as Map),
     );

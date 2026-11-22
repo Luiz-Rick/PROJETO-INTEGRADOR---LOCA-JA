@@ -1,0 +1,99 @@
+import 'api_autenticacao.dart';
+
+class EquipamentoExtra {
+  const EquipamentoExtra({
+    required this.id,
+    required this.codigo,
+    required this.nome,
+    required this.descricao,
+    required this.valorDiaria,
+    required this.quantidadeDisponivel,
+  });
+
+  final int id;
+  final String codigo;
+  final String nome;
+  final String? descricao;
+  final num valorDiaria;
+  final int quantidadeDisponivel;
+
+  factory EquipamentoExtra.fromJson(Map<String, dynamic> json) {
+    final id = json['id_extra'];
+    final valor = json['valor_diaria'] is num
+        ? json['valor_diaria'] as num
+        : num.tryParse(json['valor_diaria']?.toString() ?? '');
+    final disponivel = json['quantidade_disponivel'];
+    if (id is! int || valor is! num || disponivel is! num) {
+      throw const AuthApiException('A API retornou extras inválidos.');
+    }
+    return EquipamentoExtra(
+      id: id,
+      codigo: json['codigo'] as String? ?? '',
+      nome: json['nome'] as String? ?? 'Equipamento extra',
+      descricao: json['descricao'] as String?,
+      valorDiaria: valor,
+      quantidadeDisponivel: disponivel.toInt(),
+    );
+  }
+}
+
+class ExtrasApi {
+  Future<List<EquipamentoExtra>> listarDisponiveis() async {
+    final resposta = await authApi.get('/extras');
+    final itens = resposta['extras'];
+    if (itens is! List) {
+      throw const AuthApiException('A API retornou extras inválidos.');
+    }
+    return [
+      for (final item in itens)
+        if (item is Map<String, dynamic>) EquipamentoExtra.fromJson(item),
+    ];
+  }
+
+  Future<List<EquipamentoExtra>> listarAdmin() async {
+    final resposta = await authApi.get('/extras/admin');
+    final itens = resposta['extras'];
+    if (itens is! List) {
+      throw const AuthApiException('A API retornou extras inválidos.');
+    }
+    return [
+      for (final item in itens)
+        if (item is Map<String, dynamic>) EquipamentoExtra.fromJson(item),
+    ];
+  }
+
+  Future<void> criar({
+    required String codigo,
+    required String nome,
+    required String descricao,
+    required num valorDiaria,
+    required int quantidadeTotal,
+  }) async {
+    await authApi.postAutenticado('/extras/admin', {
+      'codigo': codigo,
+      'nome': nome,
+      'descricao': descricao,
+      'valor_diaria': valorDiaria,
+      'quantidade_total': quantidadeTotal,
+    });
+  }
+
+  Future<void> editar(
+    int id, {
+    String? nome,
+    String? descricao,
+    num? valorDiaria,
+    int? quantidadeTotal,
+    bool? ativo,
+  }) async {
+    final dados = <String, Object?>{};
+    if (nome != null) dados['nome'] = nome;
+    if (descricao != null) dados['descricao'] = descricao;
+    if (valorDiaria != null) dados['valor_diaria'] = valorDiaria;
+    if (quantidadeTotal != null) dados['quantidade_total'] = quantidadeTotal;
+    if (ativo != null) dados['ativo'] = ativo;
+    await authApi.patchAutenticado('/extras/admin/$id', dados);
+  }
+}
+
+final ExtrasApi extrasApi = ExtrasApi();
