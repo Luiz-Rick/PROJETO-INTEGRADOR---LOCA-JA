@@ -259,8 +259,26 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         ),
       ),
       const SizedBox(height: 20),
-      LayoutBuilder(
-        builder: (context, constraints) {
+      FutureBuilder<List<Contrato>>(
+        future: _contratos,
+        builder: (context, snapshot) {
+          final contratos = snapshot.data ?? const <Contrato>[];
+          final ativos = contratos
+              .where(
+                (contrato) =>
+                    contrato.statusPagamento == 'CONFIRMADO' &&
+                    contrato.status != 'FINALIZADA' &&
+                    contrato.status != 'CANCELADA',
+              )
+              .toList();
+          ativos.sort(
+            (a, b) => a.devolucaoPrevista.compareTo(b.devolucaoPrevista),
+          );
+          final proximaDevolucao = ativos.isEmpty
+              ? null
+              : _formatarDataContrato(ativos.first.devolucaoPrevista);
+          return LayoutBuilder(
+            builder: (context, constraints) {
           final columns = constraints.maxWidth >= 850
               ? 3
               : constraints.maxWidth >= 560
@@ -279,8 +297,8 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                   context,
                   Icons.two_wheeler_rounded,
                   'Aluguéis ativos',
-                  '—',
-                  'Contratos ainda não conectados',
+                  '${ativos.length}',
+                  ativos.isEmpty ? 'Nenhum aluguel pago ativo' : 'Com pagamento confirmado',
                 ),
               ),
               SizedBox(
@@ -289,8 +307,8 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                   context,
                   Icons.receipt_long_outlined,
                   'Próximo pagamento',
-                  '—',
-                  'Nenhuma cobrança disponível',
+                  ativos.isEmpty ? '—' : 'Quitado',
+                  ativos.isEmpty ? 'Nenhuma cobrança disponível' : 'Pagamento confirmado',
                 ),
               ),
               SizedBox(
@@ -299,12 +317,14 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                   context,
                   Icons.calendar_month_outlined,
                   'Próxima devolução',
-                  '—',
-                  'Nenhuma data disponível',
+                  proximaDevolucao ?? '—',
+                  proximaDevolucao == null ? 'Nenhuma data disponível' : 'Data prevista no contrato',
                 ),
               ),
             ],
-          );
+            );
+          },
+        );
         },
       ),
       const SizedBox(height: 20),
@@ -340,7 +360,8 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                     ),
                     title: Text(contrato.codigo),
                     subtitle: Text(
-                      '${_statusContrato(contrato)} • ${contrato.quantidadeDiarias} diária(s)',
+                      '${_statusContrato(contrato)} • ${contrato.quantidadeDiarias} diária(s)\n'
+                      'Devolução prevista: ${_formatarDataContrato(contrato.devolucaoPrevista)}',
                     ),
                     trailing: Text(
                       'R\$ ${contrato.valorBase.toStringAsFixed(2)}',
@@ -492,6 +513,16 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     'ESTORNADO' => 'Pagamento estornado',
     _ => 'Sem pagamento',
   };
+
+  String _formatarDataContrato(String valor) {
+    final data = DateTime.tryParse(valor)?.toLocal();
+    if (data == null) return valor;
+    final dia = data.day.toString().padLeft(2, '0');
+    final mes = data.month.toString().padLeft(2, '0');
+    final hora = data.hour.toString().padLeft(2, '0');
+    final minuto = data.minute.toString().padLeft(2, '0');
+    return '$dia/$mes/${data.year} às $hora:$minuto';
+  }
 
   String _statusContrato(Contrato contrato) {
     if (contrato.statusPagamento == 'CONFIRMADO') {
