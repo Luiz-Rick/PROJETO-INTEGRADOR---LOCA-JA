@@ -449,7 +449,7 @@ class _HistoricoFinanceiroAdmin extends StatelessWidget {
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(vertical: 4),
                       leading: CircleAvatar(
-                        backgroundColor: cor.withOpacity(0.12),
+                        backgroundColor: cor.withValues(alpha: 0.12),
                         foregroundColor: cor,
                         child: Icon(
                           status == 'Estornado'
