@@ -519,6 +519,10 @@ class AuthApi {
     await putAutenticado('/clientes/$id', dados);
   }
 
+  Future<void> atualizarNomeFuncionario(String nome) async {
+    await patchAutenticado('/auth/funcionario/perfil', {'nome': nome});
+  }
+
   Future<List<SessaoAtiva>> listarSessoes() async {
     final resposta = await get('/auth/sessoes');
     final sessoes = resposta['sessoes'];

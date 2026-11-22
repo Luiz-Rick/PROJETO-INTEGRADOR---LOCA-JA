@@ -135,6 +135,9 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
               ),
               const SizedBox(height: 24),
               if (widget.authApi != null)
+                _PerfilAdministradorCard(auth: _authApi),
+              if (widget.authApi != null) const SizedBox(height: 18),
+              if (widget.authApi != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: FilledButton.icon(
@@ -393,6 +396,102 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
       );
     }
   }
+}
+
+class _PerfilAdministradorCard extends StatefulWidget {
+  const _PerfilAdministradorCard({required this.auth});
+
+  final AuthApi auth;
+
+  @override
+  State<_PerfilAdministradorCard> createState() =>
+      _PerfilAdministradorCardState();
+}
+
+class _PerfilAdministradorCardState extends State<_PerfilAdministradorCard> {
+  final _nome = TextEditingController();
+  final _atual = TextEditingController();
+  final _nova = TextEditingController();
+  final _confirmacao = TextEditingController();
+  var _ocupado = false;
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    _atual.dispose();
+    _nova.dispose();
+    _confirmacao.dispose();
+    super.dispose();
+  }
+
+  Future<void> _salvarNome() async {
+    if (_nome.text.trim().isEmpty) return;
+    setState(() => _ocupado = true);
+    try {
+      await widget.auth.atualizarNomeFuncionario(_nome.text.trim());
+      _nome.clear();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nome atualizado com sucesso.')),
+        );
+      }
+    } on AuthApiException catch (erro) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.message)));
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  Future<void> _salvarSenha() async {
+    if (_nova.text.length < 12 || _nova.text != _confirmacao.text) return;
+    setState(() => _ocupado = true);
+    try {
+      await widget.auth.alterarSenha(senhaAtual: _atual.text, novaSenha: _nova.text);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Senha alterada. Faça login novamente.')),
+        );
+      }
+    } on AuthApiException catch (erro) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.message)));
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ExpansionTile(
+      initiallyExpanded: false,
+      leading: const Icon(Icons.manage_accounts_outlined),
+      title: const Text('Meu perfil de administrador'),
+      subtitle: const Text('Clique para alterar nome ou senha.'),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Column(
+            children: [
+              TextField(controller: _nome, decoration: const InputDecoration(labelText: 'Novo nome')),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(onPressed: _ocupado ? null : _salvarNome, child: const Text('Salvar nome')),
+              ),
+              const Divider(),
+              TextField(controller: _atual, obscureText: true, decoration: const InputDecoration(labelText: 'Senha atual')),
+              const SizedBox(height: 8),
+              TextField(controller: _nova, obscureText: true, decoration: const InputDecoration(labelText: 'Nova senha (mínimo 12 caracteres)')),
+              const SizedBox(height: 8),
+              TextField(controller: _confirmacao, obscureText: true, decoration: const InputDecoration(labelText: 'Confirmar nova senha')),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(onPressed: _ocupado ? null : _salvarSenha, child: const Text('Alterar senha')),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ProximasDevolucoesAdmin extends StatefulWidget {
