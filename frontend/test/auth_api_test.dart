@@ -70,10 +70,45 @@ void main() {
     expect(api.autenticado, isFalse);
   });
 
+  test('401 invalida a sessão e notifica a navegação', () async {
+    String? salvo;
+    var expiracoes = 0;
+    final api = AuthApi(
+      client: MockClient((request) async {
+        if (request.url.path == '/auth/login') {
+          return http.Response(
+            jsonEncode({
+              'access_token': 'token-expiravel',
+              'tipo_usuario': 'cliente',
+              'usuario': {
+                'id': 4,
+                'nome': 'Cliente',
+                'email': 'cliente@example.test',
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response('{"error":"Token expirado."}', 401);
+      }),
+      lerToken: () => salvo,
+      salvarToken: (value) => salvo = value,
+      removerToken: () => salvo = null,
+    )..addSessionExpiredListener(() => expiracoes++);
+
+    await api.login(email: 'cliente@example.test', senha: 'senha');
+    await expectLater(api.get('/auth/me'), throwsA(isA<AuthApiException>()));
+    expect(salvo, isNull);
+    expect(api.autenticado, isFalse);
+    expect(expiracoes, 1);
+  });
+
   test('falha temporária do servidor não apaga token da aba', () async {
     String? salvo = 'token-existente';
     final api = AuthApi(
-      client: MockClient((_) async => http.Response('{"error":"indisponível"}', 503)),
+      client: MockClient(
+        (_) async => http.Response('{"error":"indisponível"}', 503),
+      ),
       lerToken: () => salvo,
       removerToken: () => salvo = null,
     );

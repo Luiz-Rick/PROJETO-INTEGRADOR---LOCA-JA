@@ -25,6 +25,14 @@ ThemeData buildAppTheme() {
       surface: Colors.white,
     ),
     scaffoldBackgroundColor: AppColors.surface,
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.ink,
+      contentTextStyle: TextStyle(color: Colors.white),
+      insetPadding: EdgeInsets.fromLTRB(16, 0, 16, 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      showCloseIcon: true,
+    ),
     textTheme: base.textTheme.apply(
       bodyColor: AppColors.ink,
       displayColor: AppColors.ink,

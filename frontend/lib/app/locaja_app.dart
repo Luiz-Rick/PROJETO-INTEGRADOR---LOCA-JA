@@ -66,12 +66,9 @@ enum AppPage {
     '/ajuda/documentos' => AppPage.ajudaDocumentos,
     '/ajuda/cancelamento' => AppPage.ajudaCancelamento,
     '/ajuda/termos' => AppPage.ajudaTermos,
-    _ when path.startsWith('/pagamento/sucesso') =>
-      AppPage.pagamentoSucesso,
-    _ when path.startsWith('/pagamento/pendente') =>
-      AppPage.pagamentoPendente,
-    _ when path.startsWith('/pagamento/falha') =>
-      AppPage.pagamentoFalha,
+    _ when path.startsWith('/pagamento/sucesso') => AppPage.pagamentoSucesso,
+    _ when path.startsWith('/pagamento/pendente') => AppPage.pagamentoPendente,
+    _ when path.startsWith('/pagamento/falha') => AppPage.pagamentoFalha,
     _ => AppPage.home,
   };
 }
@@ -175,16 +172,44 @@ class LocaJaApp extends StatefulWidget {
 }
 
 class _LocaJaAppState extends State<LocaJaApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
   @override
   void initState() {
     super.initState();
+    authApi.addSessionExpiredListener(_aoExpirarSessao);
     widget.repository.carregarEstado();
+  }
+
+  @override
+  void dispose() {
+    authApi.removeSessionExpiredListener(_aoExpirarSessao);
+    super.dispose();
+  }
+
+  void _aoExpirarSessao() {
+    widget.repository.encerrarSessao();
+    _messengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Sua sessão expirou. Entre novamente para continuar.'),
+          duration: Duration(seconds: 4),
+        ),
+      );
+    _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      AppPage.home.path,
+      (route) => false,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _messengerKey,
       title: 'LocaJá',
       theme: buildAppTheme(),
       initialRoute: widget.initialRoute,
@@ -235,10 +260,8 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     final nome = widget.nomeRotaInicial ?? '/';
     _pagina = AppPage.fromPath(nome);
     _idMotoDetalhe = RotaMotoDetalhes.idDaUri(nome);
-    _idPagamentoResultado =
-        RotaPagamentoResultado.idDaUri(nome);
-    _resultadoPagamento =
-        RotaPagamentoResultado.resultadoDaUri(nome);
+    _idPagamentoResultado = RotaPagamentoResultado.idDaUri(nome);
+    _resultadoPagamento = RotaPagamentoResultado.resultadoDaUri(nome);
     _go = _navegar;
     _secoes = [
       _SecaoPagina(
@@ -422,10 +445,9 @@ class _LocaJAShellState extends State<_LocaJAShell> {
         (_pagina == AppPage.pagamentoSucesso ||
             _pagina == AppPage.pagamentoPendente ||
             _pagina == AppPage.pagamentoFalha);
-    final indexVisivel =
-        _idMotoDetalhe != null || resultadoPagamentoVisivel
-            ? -1
-            : _indexSeccao(_pagina);
+    final indexVisivel = _idMotoDetalhe != null || resultadoPagamentoVisivel
+        ? -1
+        : _indexSeccao(_pagina);
     final contaVisivel =
         _idMotoDetalhe == null &&
         (_pagina == AppPage.perfilCliente ||

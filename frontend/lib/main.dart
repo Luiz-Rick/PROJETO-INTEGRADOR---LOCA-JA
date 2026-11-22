@@ -16,6 +16,10 @@ Future<void> main() async {
           : PerfilAcesso.vendedor,
       usuario.email,
     );
+  } else {
+    // O papel salvo no armazenamento local nunca é uma autorização. Se o JWT
+    // não foi validado pelo backend, descarta também esse estado de interface.
+    appRepository.encerrarSessao();
   }
   runApp(LocaJaApp(repository: appRepository));
 }

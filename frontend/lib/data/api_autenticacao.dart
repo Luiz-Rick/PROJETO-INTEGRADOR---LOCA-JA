@@ -194,11 +194,32 @@ class AuthApi {
   String? _accessToken;
   String? _cadastroUploadToken;
   int? _usuarioId;
+  final Set<VoidCallback> _sessionExpiredListeners = <VoidCallback>{};
 
   bool get autenticado => _accessToken != null;
   int? get usuarioId => _usuarioId;
   Map<String, String> get headersAutenticacao => _headers;
   String get baseUrl => _baseUrl;
+
+  /// Registra a camada de navegação para que uma resposta 401 remova a
+  /// sessão local e descarte imediatamente as áreas privadas da interface.
+  void addSessionExpiredListener(VoidCallback listener) {
+    _sessionExpiredListeners.add(listener);
+  }
+
+  void removeSessionExpiredListener(VoidCallback listener) {
+    _sessionExpiredListeners.remove(listener);
+  }
+
+  void _invalidarSessaoPor401() {
+    final haviaSessao =
+        _accessToken != null || (_lerToken()?.trim().isNotEmpty ?? false);
+    if (!haviaSessao) return;
+    encerrarSessao();
+    for (final listener in List<VoidCallback>.of(_sessionExpiredListeners)) {
+      listener();
+    }
+  }
 
   Future<void> checkServerStatus() async {
     late final http.Response resposta;
@@ -304,7 +325,11 @@ class AuthApi {
           )
           .timeout(const Duration(seconds: 15));
       if (resposta.statusCode == 401 || resposta.statusCode == 403) {
-        _removerToken();
+        if (resposta.statusCode == 401) {
+          _invalidarSessaoPor401();
+        } else {
+          _removerToken();
+        }
         return null;
       }
       if (resposta.statusCode != 200) return null;
@@ -761,6 +786,7 @@ class AuthApi {
       throw const AuthApiException('A API retornou uma resposta inválida.');
     }
     if (resposta.statusCode < 200 || resposta.statusCode >= 300) {
+      if (resposta.statusCode == 401) _invalidarSessaoPor401();
       final erro = corpo['error'];
       throw AuthApiException(
         erro is String ? erro : 'A API recusou a solicitação.',
