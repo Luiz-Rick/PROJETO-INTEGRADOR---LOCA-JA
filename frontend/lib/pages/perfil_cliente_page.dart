@@ -514,6 +514,16 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
             _dataRow(Icons.badge_outlined, 'CPF', perfil.cpf),
             _dataRow(Icons.credit_card_outlined, 'CNH', perfil.cnh),
             _dataRow(
+              Icons.category_outlined,
+              'Categoria da CNH',
+              _perfilAutenticado?.cnhCategoria ?? '',
+            ),
+            _dataRow(
+              Icons.event_available_outlined,
+              'Validade da CNH',
+              _perfilAutenticado?.cnhValidade ?? '',
+            ),
+            _dataRow(
               Icons.home_outlined,
               'Endereço',
               perfil.endereco,
@@ -645,9 +655,12 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                   ),
                   TextFormField(
                     controller: email,
-                    decoration: const InputDecoration(labelText: 'E-mail'),
-                    validator: (v) =>
-                        (v ?? '').trim().isEmpty ? 'Informe o e-mail.' : null,
+                    readOnly: true,
+                    decoration: const InputDecoration(
+                      labelText: 'E-mail',
+                      helperText:
+                          'O e-mail é usado como identificador da conta e não pode ser alterado.',
+                    ),
                   ),
                   TextFormField(
                     controller: telefone,
@@ -713,7 +726,6 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       ),
     );
     final nomeValor = nome.text.trim();
-    final emailValor = email.text.trim();
     final telefoneValor = telefone.text.trim();
     final enderecoValor = {
       for (final campo in camposEndereco.entries)
@@ -729,7 +741,6 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     try {
       await authApi.atualizarPerfil({
         'nome': nomeValor,
-        'email': emailValor,
         'telefone': telefoneValor,
         'endereco': enderecoValor,
       });

@@ -33,6 +33,8 @@ class PerfilAutenticado {
     required this.nome,
     required this.cpf,
     required this.cnh,
+    required this.cnhCategoria,
+    required this.cnhValidade,
     required this.telefone,
     required this.cidade,
     required this.email,
@@ -43,6 +45,8 @@ class PerfilAutenticado {
   final String nome;
   final String cpf;
   final String cnh;
+  final String cnhCategoria;
+  final String cnhValidade;
   final String telefone;
   final String cidade;
   final String email;
@@ -54,6 +58,8 @@ class PerfilAutenticado {
         nome: json['nome'] as String? ?? '',
         cpf: json['cpf'] as String? ?? '',
         cnh: json['cnh'] as String? ?? '',
+        cnhCategoria: json['cnh_categoria'] as String? ?? '',
+        cnhValidade: '${json['cnh_validade'] ?? ''}',
         telefone: json['telefone'] as String? ?? '',
         cidade: json['cidade'] as String? ?? '',
         email: json['email'] as String? ?? '',
