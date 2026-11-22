@@ -39,22 +39,26 @@ class AppThemeController extends ChangeNotifier {
 final appThemeController = AppThemeController();
 
 ThemeData buildAppTheme([Color primary = AppColors.primary]) {
-  // Branco puro não oferece contraste suficiente como cor de ação; nesse
-  // caso usamos cinza escuro nos controles, mantendo o tema visual branco.
-  final actionColor = primary == Colors.white ? const Color(0xFF303030) : primary;
-  final base = ThemeData.light(useMaterial3: true);
+  final escuro = primary == Colors.black;
+  // A escolha controla o fundo. No fundo branco mantemos o verde como cor de
+  // ação; no fundo preto usamos branco para preservar a leitura dos controles.
+  final actionColor = escuro
+      ? Colors.white
+      : primary == Colors.white
+      ? AppColors.primary
+      : primary;
+  final base = (escuro ? ThemeData.dark : ThemeData.light)(useMaterial3: true);
 
   return base.copyWith(
     colorScheme: ColorScheme.fromSeed(
       seedColor: actionColor,
       primary: actionColor,
+      onPrimary: escuro ? Colors.black : Colors.white,
       secondary: actionColor.withAlpha(34),
       tertiary: AppColors.accent,
       surface: Colors.white,
     ),
-    scaffoldBackgroundColor: primary == Colors.white
-        ? Colors.white
-        : AppColors.surface,
+    scaffoldBackgroundColor: escuro ? Colors.black : Colors.white,
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.ink,
@@ -64,8 +68,8 @@ ThemeData buildAppTheme([Color primary = AppColors.primary]) {
       showCloseIcon: true,
     ),
     textTheme: base.textTheme.apply(
-      bodyColor: AppColors.ink,
-      displayColor: AppColors.ink,
+      bodyColor: escuro ? Colors.white : AppColors.ink,
+      displayColor: escuro ? Colors.white : AppColors.ink,
     ),
     cardTheme: CardThemeData(
       color: Colors.white,

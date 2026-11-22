@@ -93,7 +93,7 @@ class _ConfiguracoesDialogState extends State<_ConfiguracoesDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Personalizar cor do site', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text('Cor de fundo do site', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -123,7 +123,7 @@ class _ConfiguracoesDialogState extends State<_ConfiguracoesDialog> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text('A escolha fica salva neste navegador e vale para todas as áreas do usuário.'),
+            const Text('Escolha branco ou preto. A preferência fica salva neste navegador e vale para todas as áreas do usuário.'),
             if (widget.administrador) ...[
               const Divider(height: 32),
               const Text('Perfil do administrador', style: TextStyle(fontWeight: FontWeight.w700)),
