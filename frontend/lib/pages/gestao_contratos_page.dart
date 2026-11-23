@@ -305,12 +305,12 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                 child: Text(_mensagem!),
               ),
             const Text(
-              'Dados de clientes, moto, período e valores são obtidos automaticamente do banco. Cadastre aqui apenas as informações da locadora e as condições que faltarem.',
+              'Os dados do cliente, veículo, período e valores são vinculados automaticamente ao cadastro. Informe nesta área apenas os dados institucionais da locadora e as condições comerciais aplicáveis.',
             ),
             ExpansionTile(
               title: const Text('Dados da locadora e privacidade'),
               subtitle: const Text(
-                'Dados fixos reutilizados em todos os contratos. O administrador pode alterá-los.',
+                'Informações oficiais exibidas nos contratos. O administrador pode atualizá-las quando necessário.',
               ),
               children: [
                 _campos(_empresaCampos, _empresa),
@@ -400,13 +400,13 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
             ),
             const Divider(height: 40),
             Text(
-              'Análises faciais pendentes',
+              'Assinaturas pendentes de conferência',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             if (_analises.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(18),
-                child: Text('Nenhuma assinatura aguardando análise.'),
+                child: Text('Não há assinaturas pendentes de conferência no momento.'),
               ),
             for (final item in _analises)
               ListTile(
