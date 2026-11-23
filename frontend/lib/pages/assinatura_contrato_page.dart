@@ -256,8 +256,20 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                     'A assinatura será concluída após a equipe conferir sua foto com o documento. A retirada permanece bloqueada até a aprovação.',
                   ),
                 if (status == 'REJEITADA')
-                  Text(
-                    'Nova captura necessária: ${signature?['motivo_analise'] ?? ''}',
+                  Card(
+                    color: const Color(0xFFFFEBEE),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: ListTile(
+                      leading: const Icon(Icons.error_outline, color: Color(0xFFC62828), size: 30),
+                      title: const Text(
+                        'Assinatura não aprovada',
+                        style: TextStyle(color: Color(0xFFC62828), fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(
+                        'Nova captura necessária. Motivo: ${signature?['motivo_analise'] ?? 'Não informado.'}',
+                        style: const TextStyle(color: Color(0xFF8E0000)),
+                      ),
+                    ),
                   ),
                 Wrap(
                   spacing: 12,
@@ -282,11 +294,11 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                 ),
                 const Divider(height: 32),
                 const Text(
-                  'Contrato em PDF: role dentro do quadro para ler todas as páginas.',
+                  'Visualização do contrato. Use a barra do visualizador para ampliar, pesquisar e navegar entre as páginas.',
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 600,
+                  height: MediaQuery.sizeOf(context).height < 760 ? 600 : 760,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       border: Border.all(color: Colors.grey),

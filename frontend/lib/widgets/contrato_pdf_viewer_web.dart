@@ -23,7 +23,9 @@ class _ContratoPdfViewerState extends State<ContratoPdfViewer> {
     _viewType = 'contrato-pdf-${identityHashCode(this)}';
     ui_web.platformViewRegistry.registerViewFactory(_viewType, (int id) {
       return html.IFrameElement()
-        ..src = _url
+        // O visualizador nativo inicia em miniaturas/20%; page-width torna o
+        // texto legível assim que o contrato é aberto.
+        ..src = '$_url#zoom=page-width'
         ..title = 'Contrato em PDF'
         ..style.border = '0'
         ..style.width = '100%'
