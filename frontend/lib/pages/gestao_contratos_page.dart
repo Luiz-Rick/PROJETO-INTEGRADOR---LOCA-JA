@@ -214,7 +214,7 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                           decoration: BoxDecoration(
                             border: Border.fromBorderSide(BorderSide(color: Colors.black26)),
                           ),
-                          child: ContratoPdfViewer(bytes: contractPdf!),
+                          child: ContratoPdfViewer(bytes: contractPdf),
                         ),
                       ),
                     ],
