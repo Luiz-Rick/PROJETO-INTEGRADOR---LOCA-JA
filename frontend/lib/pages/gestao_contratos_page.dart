@@ -115,6 +115,11 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
           .where(
             (c) =>
                 !c.documentoEmitido &&
+                !c.contratoAssinado &&
+                c.statusPagamento != 'CONFIRMADO' &&
+                c.statusPagamento != 'CANCELADO' &&
+                c.status != 'FINALIZADA' &&
+                c.status != 'CANCELADA' &&
                 (c.status == 'RESERVA_PENDENTE' ||
                     c.status == 'RESERVA_CONFIRMADA'),
           )
