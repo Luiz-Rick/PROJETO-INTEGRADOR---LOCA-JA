@@ -255,13 +255,14 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
               FilledButton(
                 onPressed: compared
                     ? () {
-                        if (reason.text.trim().isNotEmpty) {
-                          Navigator.pop(context, {
-                            'aprovado': true,
-                            'comparacao_documento_confirmada': true,
-                            'motivo': reason.text.trim(),
-                          });
-                        }
+                        final parecer = reason.text.trim().isEmpty
+                            ? 'Conferência documental e facial aprovada pelo administrador.'
+                            : reason.text.trim();
+                        Navigator.pop(context, {
+                          'aprovado': true,
+                          'comparacao_documento_confirmada': true,
+                          'motivo': parecer,
+                        });
                       }
                     : null,
                 child: const Text('Aprovar análise'),
