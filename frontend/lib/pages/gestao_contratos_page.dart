@@ -156,12 +156,50 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
       final pdf = await widget.auth.arquivoAutenticado(
         '/contratos/documentos/${item['id_documento']}/pdf?assinado=true',
       );
+      final foto = await widget.auth.arquivoAutenticado(
+        '/contratos/assinaturas/${item['id_assinatura']}/foto',
+        dados: {
+          'justificativa':
+              'Consulta de evidência do contrato assinado ${item['codigo_contrato']}',
+        },
+      );
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
           title: Text('Contrato assinado — ${item['codigo_contrato']}'),
-          content: SizedBox(width: 760, height: 620, child: ContratoPdfViewer(bytes: pdf)),
+          content: SizedBox(
+            width: MediaQuery.sizeOf(context).width * .9,
+            height: 620,
+            child: LayoutBuilder(
+              builder: (context, constraints) => constraints.maxWidth < 600
+                  ? Column(
+                      children: [
+                        const Text('Selfie registrada', style: TextStyle(fontWeight: FontWeight.w700)),
+                        SizedBox(height: 130, child: Image.memory(foto, fit: BoxFit.contain)),
+                        const SizedBox(height: 8),
+                        Expanded(child: ContratoPdfViewer(bytes: pdf)),
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: ContratoPdfViewer(bytes: pdf)),
+                        const SizedBox(width: 16),
+                        SizedBox(
+                          width: 190,
+                          child: Column(
+                            children: [
+                              const Text('Selfie registrada', style: TextStyle(fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 8),
+                              Expanded(child: Image.memory(foto, fit: BoxFit.contain)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
           actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar'))],
         ),
       );
