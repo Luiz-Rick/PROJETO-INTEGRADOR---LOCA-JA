@@ -826,6 +826,7 @@ class _DriverFields extends StatelessWidget {
     final campos = [
       TextFormField(
         controller: nomeController,
+        readOnly: true,
         inputFormatters: [
           FilteringTextInputFormatter.allow(
             RegExp(r"[A-Za-zÀ-ÖØ-öø-ÿ '\u2019-]"),
@@ -835,28 +836,33 @@ class _DriverFields extends StatelessWidget {
         decoration: const InputDecoration(
           labelText: 'Nome completo',
           prefixIcon: Icon(Icons.person_outline),
+          helperText: 'Preenchido com os dados aprovados da conta.',
         ),
         validator: _SimulacaoPageState._validarNome,
       ),
       TextFormField(
         controller: cpfController,
+        readOnly: true,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
           labelText: 'CPF',
           prefixIcon: Icon(Icons.badge_outlined),
+          helperText: 'Documento vinculado ao cadastro.',
         ),
         validator: documentos.validarCpf,
       ),
       TextFormField(
         controller: cnhController,
+        readOnly: true,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
           labelText: 'CNH categoria A',
           prefixIcon: Icon(Icons.credit_card),
+          helperText: 'CNH vinculada ao cadastro.',
         ),
         validator: documentos.validarCnh,
       ),

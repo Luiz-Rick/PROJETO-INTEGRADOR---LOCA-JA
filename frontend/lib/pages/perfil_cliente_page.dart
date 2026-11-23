@@ -922,8 +922,10 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                 children: [
                   TextFormField(
                     controller: nome,
+                    readOnly: true,
                     decoration: const InputDecoration(
                       labelText: 'Nome completo',
+                      helperText: 'Nome vinculado ao cadastro aprovado.',
                     ),
                     validator: (v) =>
                         (v ?? '').trim().isEmpty ? 'Informe o nome.' : null,
@@ -1000,7 +1002,6 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         ],
       ),
     );
-    final nomeValor = nome.text.trim();
     final telefoneValor = telefone.text.trim();
     final enderecoValor = {
       for (final campo in camposEndereco.entries)
@@ -1015,7 +1016,6 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
     if (salvar != true || !mounted) return;
     try {
       await authApi.atualizarPerfil({
-        'nome': nomeValor,
         'telefone': telefoneValor,
         'endereco': enderecoValor,
       });
