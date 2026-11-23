@@ -28,6 +28,7 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
   Map<String, Object?>? _localizacao;
   String? _erro;
   bool _aceito = false;
+  bool _leituraConcluida = false;
   bool _ocupado = false;
   final _assinaturaKey = GlobalKey();
   final List<List<Offset>> _tracos = [];
@@ -328,9 +329,25 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                 ),
                 if (!concluido && !emAnalise) ...[
                   const Divider(height: 32),
+                  FilledButton.icon(
+                    onPressed: _ocupado
+                        ? null
+                        : () => setState(() => _leituraConcluida = true),
+                    icon: Icon(
+                      _leituraConcluida
+                          ? Icons.check_circle
+                          : Icons.keyboard_double_arrow_down,
+                    ),
+                    label: Text(
+                      _leituraConcluida
+                          ? 'Leitura concluída'
+                          : 'Desça até o final e confirme a leitura',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   CheckboxListTile(
                     value: _aceito,
-                    onChanged: _ocupado
+                    onChanged: _ocupado || !_leituraConcluida
                         ? null
                         : (v) => setState(() => _aceito = v ?? false),
                     title: Text(document['aceite'] as String),
