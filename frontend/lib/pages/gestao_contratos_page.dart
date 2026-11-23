@@ -64,6 +64,7 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
   };
   List<Contrato> _locacoes = [];
   List<Map<String, dynamic>> _analises = [];
+  List<Map<String, dynamic>> _assinados = [];
   int? _locacao;
   bool _conferido = false;
   bool _ocupado = false;
@@ -107,10 +108,15 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
   Future<void> _atualizar() async {
     final result = await widget.auth.get('/contratos/analises');
     final rentals = await ContratosApi(auth: widget.auth).listar();
+    final signed = await widget.auth.get('/contratos/assinados');
     if (!mounted) return;
     setState(() {
       _analises = (result['analises'] as List)
           .map((v) => Map<String, dynamic>.from(v as Map))
+          .toList();
+      _assinados = (signed['contratos'] as List? ?? const [])
+          .whereType<Map>()
+          .map((v) => Map<String, dynamic>.from(v))
           .toList();
       _locacoes = rentals
           .where(
@@ -145,6 +151,25 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
     await _atualizar();
   });
 
+  Future<void> _abrirContratoAssinado(Map<String, dynamic> item) async {
+    try {
+      final pdf = await widget.auth.arquivoAutenticado(
+        '/contratos/documentos/${item['id_documento']}/pdf?assinado=true',
+      );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text('Contrato assinado — ${item['codigo_contrato']}'),
+          content: SizedBox(width: 760, height: 620, child: ContratoPdfViewer(bytes: pdf)),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar'))],
+        ),
+      );
+    } on AuthApiException catch (e) {
+      if (mounted) setState(() => _mensagem = e.message);
+    }
+  }
+
   Future<void> _analisar(Map<String, dynamic> item) => _executar(() async {
     final signature = item['id_assinatura'];
     final face = await widget.auth.arquivoAutenticado(
@@ -155,20 +180,12 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
       },
     );
     Uint8List? document;
-    Uint8List? contractPdf;
     try {
       document = await widget.auth.arquivoAutenticado(
         '/admin/cadastros/${item['id_cliente']}/documentos/frente_cnh',
       );
     } on AuthApiException {
       /* A análise presencial pode usar o documento original. */
-    }
-    try {
-      contractPdf = await widget.auth.arquivoAutenticado(
-        '/contratos/documentos/${item['id_documento']}/pdf',
-      );
-    } on AuthApiException {
-      /* O contrato pode ser consultado pelo fluxo oficial se o PDF não estiver disponível. */
     }
     if (!mounted) return;
     final reason = TextEditingController();
@@ -199,25 +216,6 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                       const Text(
                         'CNH digital indisponível. Só aprove após conferir o documento original presencialmente.',
                       ),
-                    if (contractPdf != null) ...[
-                      const SizedBox(height: 12),
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Contrato apresentado para assinatura',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      SizedBox(
-                        height: 360,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border.fromBorderSide(BorderSide(color: Colors.black26)),
-                          ),
-                          child: ContratoPdfViewer(bytes: contractPdf),
-                        ),
-                      ),
-                    ],
                     CheckboxListTile(
                       value: compared,
                       onChanged: (v) => setDialog(() => compared = v ?? false),
@@ -446,6 +444,27 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                 trailing: FilledButton(
                   onPressed: _ocupado ? null : () => _analisar(item),
                   child: const Text('Analisar'),
+                ),
+              ),
+            const Divider(height: 36),
+            Text(
+              'Contratos assinados',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            if (_assinados.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(18),
+                child: Text('Nenhum contrato assinado disponível.'),
+              ),
+            for (final item in _assinados)
+              ListTile(
+                leading: const Icon(Icons.verified_outlined),
+                title: Text('${item['nome_cliente']} — ${item['codigo_contrato']}'),
+                subtitle: Text('Validado em ${item['analisado_em']} UTC'),
+                trailing: OutlinedButton.icon(
+                  onPressed: () => _abrirContratoAssinado(item),
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Visualizar contrato'),
                 ),
               ),
           ],
