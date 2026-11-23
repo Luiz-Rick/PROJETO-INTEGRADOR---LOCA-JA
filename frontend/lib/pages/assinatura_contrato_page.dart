@@ -76,7 +76,6 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
     if (mounted) {
       setState(() {
         _documento = value;
-        final assinatura = value['assinatura'] as Map?;
       });
     }
   });
