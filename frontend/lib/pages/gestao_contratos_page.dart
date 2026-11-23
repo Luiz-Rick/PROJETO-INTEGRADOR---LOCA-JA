@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_autenticacao.dart';
 import '../data/contratos_api.dart';
+import '../widgets/contrato_pdf_viewer.dart';
 
 const _empresaCampos = {
   'razao_social': 'Razão social',
@@ -154,12 +155,20 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
       },
     );
     Uint8List? document;
+    Uint8List? contractPdf;
     try {
       document = await widget.auth.arquivoAutenticado(
         '/admin/cadastros/${item['id_cliente']}/documentos/frente_cnh',
       );
     } on AuthApiException {
       /* A análise presencial pode usar o documento original. */
+    }
+    try {
+      contractPdf = await widget.auth.arquivoAutenticado(
+        '/contratos/documentos/${item['id_documento']}/pdf',
+      );
+    } on AuthApiException {
+      /* O contrato pode ser consultado pelo fluxo oficial se o PDF não estiver disponível. */
     }
     if (!mounted) return;
     final reason = TextEditingController();
@@ -190,6 +199,25 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                       const Text(
                         'CNH digital indisponível. Só aprove após conferir o documento original presencialmente.',
                       ),
+                    if (contractPdf != null) ...[
+                      const SizedBox(height: 12),
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Contrato apresentado para assinatura',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      SizedBox(
+                        height: 360,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.fromBorderSide(BorderSide(color: Colors.black26)),
+                          ),
+                          child: ContratoPdfViewer(bytes: contractPdf!),
+                        ),
+                      ),
+                    ],
                     CheckboxListTile(
                       value: compared,
                       onChanged: (v) => setDialog(() => compared = v ?? false),
