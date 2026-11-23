@@ -216,6 +216,9 @@ class _LocaJaAppState extends State<LocaJaApp> {
       scaffoldMessengerKey: _messengerKey,
       title: 'LocaJá',
       theme: buildAppTheme(appThemeController.primary),
+      builder: (context, child) => SelectionArea(
+        child: child ?? const SizedBox.shrink(),
+      ),
       initialRoute: widget.initialRoute,
       onGenerateRoute: (settings) => PageRouteBuilder<void>(
         settings: settings,
