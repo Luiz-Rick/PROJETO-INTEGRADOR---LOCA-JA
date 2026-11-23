@@ -8,7 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../data/api_autenticacao.dart';
 import '../data/contratos_api.dart';
-import '../widgets/contrato_pdf_viewer.dart';
+import '../widgets/contrato_leitura.dart';
 
 class AssinaturaContratoPage extends StatefulWidget {
   const AssinaturaContratoPage({super.key, required this.locacaoId, this.api});
@@ -23,7 +23,6 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
   late final _api = widget.api ?? contratosApi;
   final _senha = TextEditingController();
   Map<String, dynamic>? _documento;
-  Future<Uint8List>? _pdf;
   Uint8List? _foto;
   Map<String, Object?>? _localizacao;
   String? _erro;
@@ -78,10 +77,6 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
       setState(() {
         _documento = value;
         final assinatura = value['assinatura'] as Map?;
-        _pdf = _api.baixarPdf(
-          value['id_documento'] as String,
-          assinado: assinatura?['status'] == 'ASSINADO',
-        );
       });
     }
   });
@@ -295,37 +290,12 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                 ),
                 const Divider(height: 32),
                 const Text(
-                  'Visualização do contrato. Use a barra do visualizador para ampliar, pesquisar e navegar entre as páginas.',
+                  'Leia o contrato abaixo. O PDF completo continua disponível para download.',
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: MediaQuery.sizeOf(context).height < 760 ? 600 : 760,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey),
-                    ),
-                    child: FutureBuilder<Uint8List>(
-                      future: _pdf,
-                      builder: (context, snapshot) {
-                        if (snapshot.hasError) {
-                          return const Center(
-                            child: Text(
-                              'Não foi possível exibir o PDF. Tente atualizar ou baixar o contrato.',
-                            ),
-                          );
-                        }
-                        if (!snapshot.hasData) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
-                        return ContratoPdfViewer(
-                          key: ObjectKey(snapshot.data),
-                          bytes: snapshot.data!,
-                        );
-                      },
-                    ),
-                  ),
+                  height: 620,
+                  child: ContratoLeitura(html: '${document['html'] ?? ''}'),
                 ),
                 if (!concluido && !emAnalise) ...[
                   const Divider(height: 32),
