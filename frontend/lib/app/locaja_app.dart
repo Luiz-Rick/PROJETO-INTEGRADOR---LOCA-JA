@@ -575,7 +575,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
               ],
             ),
           ),
-          ),
         );
       },
     );
