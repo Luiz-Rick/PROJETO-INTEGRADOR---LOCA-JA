@@ -139,6 +139,13 @@ void main() {
   testWidgets('registration tab shows the complete client form', (
     WidgetTester tester,
   ) async {
+    // Largura comum de Android compacto: o formulário não pode comprimir os
+    // campos de endereço nem produzir overflow.
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

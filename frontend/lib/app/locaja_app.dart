@@ -216,9 +216,10 @@ class _LocaJaAppState extends State<LocaJaApp> {
       scaffoldMessengerKey: _messengerKey,
       title: 'LocaJá',
       theme: buildAppTheme(appThemeController.primary),
-      builder: (context, child) => SelectionArea(
-        child: child ?? const SizedBox.shrink(),
-      ),
+      // O builder preserva o Navigator/Overlay criado pelo MaterialApp. Não
+      // envolva a árvore inteira com SelectionArea: páginas Offstage podem não
+      // ter layout durante a transição de rota em Android/widget tests.
+      builder: (context, child) => child ?? const SizedBox.shrink(),
       initialRoute: widget.initialRoute,
       onGenerateRoute: (settings) => PageRouteBuilder<void>(
         settings: settings,
@@ -538,7 +539,9 @@ class _LocaJAShellState extends State<_LocaJAShell> {
             onNavigate: (page) => _go(page),
             onLogout: _logout,
           ),
-          body: Stack(
+          body: SafeArea(
+            top: false,
+            child: Stack(
             children: [
               Column(
                 children: [
@@ -569,7 +572,9 @@ class _LocaJAShellState extends State<_LocaJAShell> {
                 ],
               ),
               const AssistantPanel(),
-            ],
+              ],
+            ),
+          ),
           ),
         );
       },

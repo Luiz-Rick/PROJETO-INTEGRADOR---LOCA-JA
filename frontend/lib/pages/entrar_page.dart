@@ -1255,75 +1255,112 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         icon: Icons.home_outlined,
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _requiredField(
-                              controller: _addressNumber,
-                              label: 'Número',
-                              icon: Icons.pin_outlined,
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final compact = constraints.maxWidth < 360;
+                          final numero = _requiredField(
+                            controller: _addressNumber,
+                            label: 'Número',
+                            icon: Icons.pin_outlined,
+                          );
+                          final complemento = TextFormField(
+                            controller: _complement,
+                            decoration: const InputDecoration(
+                              labelText: 'Complemento (opcional)',
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _complement,
-                              decoration: const InputDecoration(
-                                labelText: 'Complemento (opcional)',
+                          );
+                          final cidade = DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            initialValue: _cidadeSelecionada,
+                            decoration: const InputDecoration(
+                              labelText: 'Cidade',
+                              prefixIcon: Icon(Icons.location_city_outlined),
+                            ),
+                            items:
+                                (_cidadesPorUf[_ufSelecionada] ??
+                                        const <String>[])
+                                    .map(
+                                      (cidade) => DropdownMenuItem(
+                                        value: cidade,
+                                        child: Text(
+                                          cidade,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                            onChanged: _ufSelecionada == null
+                                ? null
+                                : (value) => setState(() {
+                                    _cidadeSelecionada = value;
+                                    _city.text = value ?? '';
+                                  }),
+                            validator: (value) =>
+                                value == null ? 'Selecione a cidade.' : null,
+                          );
+                          final uf = DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            initialValue: _ufSelecionada,
+                            decoration: const InputDecoration(
+                              labelText: 'UF',
+                              prefixIcon: Icon(Icons.map_outlined),
+                            ),
+                            items: _ufs
+                                .map(
+                                  (uf) => DropdownMenuItem(
+                                    value: uf,
+                                    child: Text(uf),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) => setState(() {
+                              _ufSelecionada = value;
+                              _state.text = value ?? '';
+                              _cidadeSelecionada = null;
+                              _city.clear();
+                            }),
+                            validator: (value) =>
+                                value == null ? 'Selecione a UF.' : null,
+                          );
+
+                          if (compact) {
+                            return Column(
+                              children: [
+                                numero,
+                                const SizedBox(height: 14),
+                                complemento,
+                                const SizedBox(height: 14),
+                                cidade,
+                                const SizedBox(height: 14),
+                                uf,
+                              ],
+                            );
+                          }
+                          return Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(child: numero),
+                                  const SizedBox(width: 14),
+                                  Expanded(child: complemento),
+                                ],
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _cidadeSelecionada,
-                              decoration: const InputDecoration(
-                                labelText: 'Cidade',
-                                prefixIcon: Icon(Icons.location_city_outlined),
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Expanded(child: cidade),
+                                  const SizedBox(width: 14),
+                                  SizedBox(width: 104, child: uf),
+                                ],
                               ),
-                              items: (_cidadesPorUf[_ufSelecionada] ?? const <String>[])
-                                  .map((cidade) => DropdownMenuItem(value: cidade, child: Text(cidade)))
-                                  .toList(),
-                              onChanged: _ufSelecionada == null
-                                  ? null
-                                  : (value) => setState(() {
-                                      _cidadeSelecionada = value;
-                                      _city.text = value ?? '';
-                                    }),
-                              validator: (value) => value == null ? 'Selecione a cidade.' : null,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          SizedBox(
-                            width: 92,
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _ufSelecionada,
-                              decoration: const InputDecoration(
-                                labelText: 'UF',
-                                prefixIcon: Icon(Icons.map_outlined),
-                              ),
-                              items: _ufs
-                                  .map((uf) => DropdownMenuItem(value: uf, child: Text(uf)))
-                                  .toList(),
-                              onChanged: (value) => setState(() {
-                                _ufSelecionada = value;
-                                _state.text = value ?? '';
-                                _cidadeSelecionada = null;
-                                _city.clear();
-                              }),
-                              validator: (value) => value == null ? 'Selecione a UF.' : null,
-                            ),
-                          ),
-                        ],
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 _RegistrationSection(
                   title: 'Carteira de habilitacao',
                   subtitle:
