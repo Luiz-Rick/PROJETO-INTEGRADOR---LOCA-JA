@@ -117,171 +117,182 @@ class _HeroState extends State<_Hero> {
     return SizedBox(
       height: compact ? 540 : 560,
       width: double.infinity,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          PageView.builder(
-            controller: _controller,
-            itemCount: _slides.length,
-            onPageChanged: (index) => setState(() => _currentSlide = index),
-            itemBuilder: (context, index) {
-              return Image.asset(_slides[index].image, fit: BoxFit.cover);
-            },
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color(0xF0003D29),
-                  Color(0xB8006B3F),
-                  Color(0x33003D29),
-                ],
-              ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (details) {
+          final velocity = details.primaryVelocity ?? 0;
+          if (velocity < -120) _nextSlide();
+          if (velocity > 120) _previousSlide();
+        },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PageView.builder(
+              controller: _controller,
+              itemCount: _slides.length,
+              onPageChanged: (index) => setState(() => _currentSlide = index),
+              itemBuilder: (context, index) {
+                return Image.asset(_slides[index].image, fit: BoxFit.cover);
+              },
             ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [Color(0x8A003D29), Color(0x00003D29)],
-              ),
-            ),
-          ),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 34, 20, 84),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final slide = _slides[_currentSlide];
-
-                    return Row(
-                      children: [
-                        Expanded(
-                          flex: compact ? 1 : 11,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 640),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _HeroBadge(label: slide.price),
-                                const SizedBox(height: 16),
-                                Text(
-                                  slide.badge.toUpperCase(),
-                                  style: const TextStyle(
-                                    color: AppColors.accent,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  slide.title,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .displaySmall
-                                      ?.copyWith(
-                                        color: Colors.white,
-                                        fontSize: compact ? 34 : 52,
-                                        fontWeight: FontWeight.w900,
-                                        height: 1.05,
-                                        letterSpacing: 0,
-                                      ),
-                                ),
-                                const SizedBox(height: 14),
-                                Text(
-                                  slide.subtitle,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.9,
-                                        ),
-                                        height: 1.45,
-                                      ),
-                                ),
-                                const SizedBox(height: 24),
-                                Wrap(
-                                  spacing: 10,
-                                  runSpacing: 10,
-                                  children: [
-                                    ElevatedButton.icon(
-                                      onPressed: () =>
-                                          widget.onNavigate(AppPage.motos),
-                                      icon: const Icon(Icons.search),
-                                      label: const Text('Buscar motos'),
-                                    ),
-                                    OutlinedButton.icon(
-                                      onPressed: () =>
-                                          widget.onNavigate(AppPage.simulacao),
-                                      icon: const Icon(
-                                        Icons.calculate_outlined,
-                                      ),
-                                      label: const Text('Simular agora'),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: Colors.white,
-                                        side: const BorderSide(
-                                          color: Colors.white70,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (!compact) ...[
-                          const Spacer(),
-                          const _HeroBenefitsCard(),
-                        ],
-                      ],
-                    );
-                  },
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    Color(0xF0003D29),
+                    Color(0xB8006B3F),
+                    Color(0x33003D29),
+                  ],
                 ),
               ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: compact ? 58 : 66,
-            child: Center(
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [Color(0x8A003D29), Color(0x00003D29)],
+                ),
+              ),
+            ),
+            Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1180),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(
-                    children: [
-                      _CarouselIconButton(
-                        icon: Icons.chevron_left,
-                        tooltip: 'Slide anterior',
-                        onPressed: _previousSlide,
-                      ),
-                      const SizedBox(width: 8),
-                      _CarouselIconButton(
-                        icon: Icons.chevron_right,
-                        tooltip: 'Próximo slide',
-                        onPressed: _nextSlide,
-                      ),
-                      const SizedBox(width: 16),
-                      for (var index = 0; index < _slides.length; index++)
-                        _SlideIndicator(
-                          selected: index == _currentSlide,
-                          onTap: () => _goToSlide(index),
-                        ),
-                    ],
+                  padding: const EdgeInsets.fromLTRB(20, 34, 20, 84),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final slide = _slides[_currentSlide];
+
+                      return Row(
+                        children: [
+                          Expanded(
+                            flex: compact ? 1 : 11,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 640),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _HeroBadge(label: slide.price),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    slide.badge.toUpperCase(),
+                                    style: const TextStyle(
+                                      color: AppColors.accent,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    slide.title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .displaySmall
+                                        ?.copyWith(
+                                          color: Colors.white,
+                                          fontSize: compact ? 34 : 52,
+                                          fontWeight: FontWeight.w900,
+                                          height: 1.05,
+                                          letterSpacing: 0,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    slide.subtitle,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.9,
+                                          ),
+                                          height: 1.45,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 10,
+                                    children: [
+                                      ElevatedButton.icon(
+                                        onPressed: () =>
+                                            widget.onNavigate(AppPage.motos),
+                                        icon: const Icon(Icons.search),
+                                        label: const Text('Buscar motos'),
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: () => widget.onNavigate(
+                                          AppPage.simulacao,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.calculate_outlined,
+                                        ),
+                                        label: const Text('Simular agora'),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          side: const BorderSide(
+                                            color: Colors.white70,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (!compact) ...[
+                            const Spacer(),
+                            const _HeroBenefitsCard(),
+                          ],
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: compact ? 58 : 66,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1180),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      children: [
+                        _CarouselIconButton(
+                          icon: Icons.chevron_left,
+                          tooltip: 'Slide anterior',
+                          onPressed: _previousSlide,
+                        ),
+                        const SizedBox(width: 8),
+                        _CarouselIconButton(
+                          icon: Icons.chevron_right,
+                          tooltip: 'Próximo slide',
+                          onPressed: _nextSlide,
+                        ),
+                        const SizedBox(width: 16),
+                        for (var index = 0; index < _slides.length; index++)
+                          _SlideIndicator(
+                            selected: index == _currentSlide,
+                            onTap: () => _goToSlide(index),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -753,6 +764,10 @@ class _AvailableMotosState extends State<_AvailableMotos> {
                 child: ListView.separated(
                   controller: _scrollController,
                   scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  primary: false,
                   itemCount: motosDisponiveis.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 16),
                   itemBuilder: (context, index) {
