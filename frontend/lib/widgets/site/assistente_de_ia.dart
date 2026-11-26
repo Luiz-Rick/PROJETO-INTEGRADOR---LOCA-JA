@@ -17,8 +17,7 @@ class _AssistantPanelState extends State<AssistantPanel> {
   final _messages = <_Message>[
     const _Message(
       author: _Author.ai,
-      text:
-          'Olá! Sou a LocaAI, assistente virtual da LocaJá. Posso indicar a moto ideal e tirar dúvidas sobre a locação.',
+      text: 'Olá! Posso ajudar com motos, preços, planos e documentos.',
     ),
   ];
   var _open = false;
@@ -61,43 +60,35 @@ class _AssistantPanelState extends State<AssistantPanel> {
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 520;
 
+    final insets = MediaQuery.viewInsetsOf(context);
     return Positioned(
-      right: compact ? 12 : 22,
-      bottom: compact ? 12 : 22,
+      left: compact ? 8 : null,
+      right: compact ? 8 : 22,
+      bottom: compact ? insets.bottom + 8 : 22,
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: _open
-                  ? _ChatWindow(
-                      key: const ValueKey('chat'),
-                      messages: _messages,
-                      typing: _typing,
-                      controller: _controller,
-                      onClose: () => setState(() => _open = false),
-                      onSend: _send,
-                    )
-                  : const SizedBox.shrink(key: ValueKey('empty')),
-            ),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: () => setState(() => _open = !_open),
-              icon: Icon(_open ? Icons.close : Icons.chat_bubble_outline),
-              label: Text(
-                _open
-                    ? 'Fechar'
-                    : compact
-                    ? 'IA'
-                    : 'Fale com a IA',
-              ),
-              style: ElevatedButton.styleFrom(
-                shadowColor: Colors.black26,
-                elevation: 8,
-              ),
-            ),
-          ],
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          child: _open
+              ? _ChatWindow(
+                  key: const ValueKey('chat'),
+                  messages: _messages,
+                  typing: _typing,
+                  controller: _controller,
+                  compact: compact,
+                  onClose: () => setState(() => _open = false),
+                  onSend: _send,
+                )
+              : ElevatedButton.icon(
+                  key: const ValueKey('open'),
+                  onPressed: () => setState(() => _open = true),
+                  icon: const Icon(Icons.chat_bubble_outline),
+                  label: Text(compact ? 'IA' : 'Fale com a IA'),
+                  style: ElevatedButton.styleFrom(
+                    shadowColor: Colors.black26,
+                    elevation: 8,
+                    minimumSize: const Size(0, 48),
+                  ),
+                ),
         ),
       ),
     );
@@ -110,6 +101,7 @@ class _ChatWindow extends StatelessWidget {
     required this.messages,
     required this.typing,
     required this.controller,
+    required this.compact,
     required this.onClose,
     required this.onSend,
   });
@@ -117,17 +109,20 @@ class _ChatWindow extends StatelessWidget {
   final List<_Message> messages;
   final bool typing;
   final TextEditingController controller;
+  final bool compact;
   final VoidCallback onClose;
   final ValueChanged<String> onSend;
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final panelWidth = width < 420 ? width - 24 : 360.0;
-    final panelHeight = width < 420 ? 400.0 : 480.0;
+    final height = MediaQuery.sizeOf(context).height;
+    final panelWidth = compact ? width - 16 : 380.0;
+    final panelHeight = compact
+        ? (height * 0.62).clamp(360.0, 560.0).toDouble()
+        : 500.0;
     const suggestions = [
       'Qual moto é mais econômica?',
-      'Como funciona o seguro?',
       'Quais documentos preciso?',
       'Posso alugar por mês?',
     ];
@@ -143,7 +138,7 @@ class _ChatWindow extends StatelessWidget {
           children: [
             Container(
               color: AppColors.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
               child: Row(
                 children: [
                   const Icon(Icons.smart_toy_outlined, color: Colors.white),
@@ -167,7 +162,7 @@ class _ChatWindow extends StatelessWidget {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
                 children: [
                   for (final message in messages) _Bubble(message: message),
                   if (typing)
@@ -183,34 +178,46 @@ class _ChatWindow extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Column(
                 children: [
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final suggestion in suggestions)
-                        ActionChip(
-                          label: Text(suggestion),
-                          onPressed: () => onSend(suggestion),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
+                  if (messages.length == 1 && !typing) ...[
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final suggestion in suggestions)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ActionChip(
+                                label: Text(suggestion),
+                                onPressed: () => onSend(suggestion),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   Row(
                     children: [
                       Expanded(
                         child: TextField(
                           controller: controller,
+                          minLines: 1,
+                          maxLines: 3,
+                          textInputAction: TextInputAction.send,
                           decoration: const InputDecoration(
                             hintText: 'Escreva sua dúvida...',
                             prefixIcon: Icon(Icons.auto_awesome),
                           ),
-                          onSubmitted: onSend,
+                          onSubmitted: typing ? null : onSend,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       IconButton.filled(
                         tooltip: 'Enviar',
-                        onPressed: () => onSend(controller.text),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: typing
+                            ? null
+                            : () => onSend(controller.text),
                         icon: const Icon(Icons.send_outlined),
                       ),
                     ],
