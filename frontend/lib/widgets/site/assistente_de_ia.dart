@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../data/ia_api.dart';
 import '../../theme/app_theme.dart';
 
 class AssistantPanel extends StatefulWidget {
-  const AssistantPanel({super.key});
+  const AssistantPanel({super.key, this.api});
+
+  final IaApi? api;
 
   @override
   State<AssistantPanel> createState() => _AssistantPanelState();
@@ -27,7 +30,7 @@ class _AssistantPanelState extends State<AssistantPanel> {
     super.dispose();
   }
 
-  void _send(String value) {
+  Future<void> _send(String value) async {
     final question = value.trim();
     if (question.isEmpty) return;
 
@@ -37,36 +40,20 @@ class _AssistantPanelState extends State<AssistantPanel> {
       _typing = true;
     });
 
-    Future<void>.delayed(const Duration(milliseconds: 450), () {
+    try {
+      final answer = await (widget.api ?? iaApi).perguntar(question);
       if (!mounted) return;
       setState(() {
-        _messages.add(_Message(author: _Author.ai, text: _answer(question)));
+        _messages.add(_Message(author: _Author.ai, text: answer));
         _typing = false;
       });
-    });
-  }
-
-  String _answer(String question) {
-    final text = question.toLowerCase();
-    if (text.contains('econom') ||
-        text.contains('barat') ||
-        text.contains('consumo')) {
-      return 'A Honda Biz 125 é a mais econômica: cerca de 45 km/l e diária de R\$ 69.';
+    } on IaApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _messages.add(_Message(author: _Author.ai, text: error.message));
+        _typing = false;
+      });
     }
-    if (text.contains('seguro') || text.contains('sinistro')) {
-      return 'Todas as diárias incluem seguro básico. Na simulação, você pode adicionar Proteção Total por R\$ 19/dia.';
-    }
-    if (text.contains('document') ||
-        text.contains('cnh') ||
-        text.contains('cpf')) {
-      return 'Você precisa de CNH categoria A, documento com foto, CPF e cartão de crédito no nome do condutor.';
-    }
-    if (text.contains('mes') ||
-        text.contains('mensal') ||
-        text.contains('plano')) {
-      return 'Sim. Há planos diário, semanal com 10% de desconto e mensal com 25% de desconto.';
-    }
-    return 'Posso ajudar com preços, planos, seguro, documentos e escolha da moto ideal. Este assistente é demonstrativo.';
   }
 
   @override
