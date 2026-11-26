@@ -2,13 +2,29 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-class ContratoLeitura extends StatelessWidget {
+class ContratoLeitura extends StatefulWidget {
   const ContratoLeitura({super.key, required this.html});
   final String html;
 
+  @override
+  State<ContratoLeitura> createState() => _ContratoLeituraState();
+}
+
+class _ContratoLeituraState extends State<ContratoLeitura> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   String _texto() {
-    var value = html
-        .replaceAll(RegExp(r'<(br|/p|/div|/h[1-6]|li)[^>]*>', caseSensitive: false), '\n')
+    var value = widget.html
+        .replaceAll(
+          RegExp(r'<(br|/p|/div|/h[1-6]|li)[^>]*>', caseSensitive: false),
+          '\n',
+        )
         .replaceAll(RegExp(r'<[^>]+>'), '')
         .replaceAll('&nbsp;', ' ')
         .replaceAll('&amp;', '&')
@@ -29,7 +45,13 @@ class ContratoLeitura extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 4))],
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -44,18 +66,31 @@ class ContratoLeitura extends StatelessWidget {
               children: [
                 Icon(Icons.description_outlined, color: Colors.white),
                 SizedBox(width: 10),
-                Text('Contrato de locação', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                Text(
+                  'Contrato de locação',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ],
             ),
           ),
           Expanded(
             child: Scrollbar(
+              controller: _scrollController,
               thumbVisibility: true,
               child: SingleChildScrollView(
+                controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(28, 24, 28, 36),
                 child: SelectableText(
                   texto,
-                  style: const TextStyle(color: AppColors.ink, fontSize: 14, height: 1.65),
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 14,
+                    height: 1.65,
+                  ),
                 ),
               ),
             ),

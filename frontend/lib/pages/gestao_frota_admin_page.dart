@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import '../data/api_autenticacao.dart';
 import '../data/repositorio_aplicacao.dart';
+import '../widgets/password_field.dart';
 
 class GestaoFrotaAdminPage extends StatefulWidget {
-  const GestaoFrotaAdminPage({super.key, required this.auth, required this.repository});
+  const GestaoFrotaAdminPage({
+    super.key,
+    required this.auth,
+    required this.repository,
+  });
   final AuthApi auth;
   final LocaJaRepository repository;
   @override
@@ -47,7 +52,10 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
             anuncio['id'] as String: Map<String, dynamic>.from(anuncio),
       };
       for (final entry in locais.entries) {
-        combinados.putIfAbsent(entry.key, () => Map<String, dynamic>.from(entry.value));
+        combinados.putIfAbsent(
+          entry.key,
+          () => Map<String, dynamic>.from(entry.value),
+        );
       }
       _dadosAnuncios
         ..clear()
@@ -59,7 +67,8 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
       setState(() {
         _anuncios = combinados.values
             .where(
-              (a) => (a['ativo'] ?? true) == true &&
+              (a) =>
+                  (a['ativo'] ?? true) == true &&
                   (a['disponivelParaAluguel'] ?? true) == true,
             )
             .toList();
@@ -110,6 +119,47 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
         ? null
         : _anuncios.first['id'] as String;
     String nivel = 'GERENCIAL';
+    Widget campoCadastro(MapEntry<String, String> entry) {
+      final validator = (String? value) {
+        final texto = (value ?? '').trim();
+        if (texto.isEmpty &&
+            !['telefone', 'chassi', 'cor'].contains(entry.key)) {
+          return 'Preencha este campo.';
+        }
+        if (entry.key == 'senha' && texto.length < 8) {
+          return 'Use pelo menos 8 caracteres.';
+        }
+        if (entry.key == 'confirmar' && value != campos['senha']!.text) {
+          return 'As senhas não coincidem.';
+        }
+        if (entry.key == 'ano_fabricacao' &&
+            (int.tryParse(texto) == null ||
+                int.parse(texto) < 1900 ||
+                int.parse(texto) > 2200)) {
+          return 'Informe um ano válido.';
+        }
+        if (entry.key == 'valor_franquia_padrao' &&
+            (double.tryParse(texto.replaceAll(',', '.')) == null ||
+                double.parse(texto.replaceAll(',', '.')) < 0)) {
+          return 'Informe um valor válido.';
+        }
+        return null;
+      };
+      final decoration = InputDecoration(labelText: entry.value);
+      if (entry.key == 'senha' || entry.key == 'confirmar') {
+        return PasswordFormField(
+          controller: campos[entry.key],
+          decoration: decoration,
+          validator: validator,
+        );
+      }
+      return TextFormField(
+        controller: campos[entry.key],
+        decoration: decoration,
+        validator: validator,
+      );
+    }
+
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -173,45 +223,7 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
                               : null;
                         },
                       ),
-                    for (final entry in labels.entries)
-                      TextFormField(
-                        controller: campos[entry.key],
-                        obscureText:
-                            entry.key == 'senha' || entry.key == 'confirmar',
-                        decoration: InputDecoration(labelText: entry.value),
-                        validator: (value) {
-                          final texto = (value ?? '').trim();
-                          if (texto.isEmpty &&
-                              ![
-                                'telefone',
-                                'chassi',
-                                'cor',
-                              ].contains(entry.key)) {
-                            return 'Preencha este campo.';
-                          }
-                          if (entry.key == 'senha' && texto.length < 8) {
-                            return 'Use pelo menos 8 caracteres.';
-                          }
-                          if (entry.key == 'confirmar' &&
-                              value != campos['senha']!.text) {
-                            return 'As senhas não coincidem.';
-                          }
-                          if (entry.key == 'ano_fabricacao' &&
-                              (int.tryParse(texto) == null ||
-                                  int.parse(texto) < 1900 ||
-                                  int.parse(texto) > 2200)) {
-                            return 'Informe um ano válido.';
-                          }
-                          if (entry.key == 'valor_franquia_padrao' &&
-                              (double.tryParse(texto.replaceAll(',', '.')) ==
-                                      null ||
-                                  double.parse(texto.replaceAll(',', '.')) <
-                                      0)) {
-                            return 'Informe um valor válido.';
-                          }
-                          return null;
-                        },
-                      ),
+                    for (final entry in labels.entries) campoCadastro(entry),
                     if (!funcionario)
                       for (
                         var indice = 0;

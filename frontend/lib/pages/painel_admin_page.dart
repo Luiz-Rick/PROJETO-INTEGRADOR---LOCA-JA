@@ -9,6 +9,7 @@ import '../data/repositorio_aplicacao.dart';
 import '../data/motos.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
+import '../widgets/password_field.dart';
 import 'gestao_contratos_page.dart';
 import 'gestao_frota_admin_page.dart';
 import 'gestao_extras_admin_page.dart';
@@ -433,7 +434,10 @@ class _PerfilAdministradorCardState extends State<_PerfilAdministradorCard> {
         );
       }
     } on AuthApiException catch (erro) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.message)));
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(erro.message)));
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -443,14 +447,22 @@ class _PerfilAdministradorCardState extends State<_PerfilAdministradorCard> {
     if (_nova.text.length < 12 || _nova.text != _confirmacao.text) return;
     setState(() => _ocupado = true);
     try {
-      await widget.auth.alterarSenha(senhaAtual: _atual.text, novaSenha: _nova.text);
+      await widget.auth.alterarSenha(
+        senhaAtual: _atual.text,
+        novaSenha: _nova.text,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Senha alterada. Faça login novamente.')),
+          const SnackBar(
+            content: Text('Senha alterada. Faça login novamente.'),
+          ),
         );
       }
     } on AuthApiException catch (erro) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro.message)));
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(erro.message)));
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -468,20 +480,42 @@ class _PerfilAdministradorCardState extends State<_PerfilAdministradorCard> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Column(
             children: [
-              TextField(controller: _nome, decoration: const InputDecoration(labelText: 'Novo nome')),
+              TextField(
+                controller: _nome,
+                decoration: const InputDecoration(labelText: 'Novo nome'),
+              ),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: _ocupado ? null : _salvarNome, child: const Text('Salvar nome')),
+                child: TextButton(
+                  onPressed: _ocupado ? null : _salvarNome,
+                  child: const Text('Salvar nome'),
+                ),
               ),
               const Divider(),
-              TextField(controller: _atual, obscureText: true, decoration: const InputDecoration(labelText: 'Senha atual')),
+              PasswordTextField(
+                controller: _atual,
+                decoration: const InputDecoration(labelText: 'Senha atual'),
+              ),
               const SizedBox(height: 8),
-              TextField(controller: _nova, obscureText: true, decoration: const InputDecoration(labelText: 'Nova senha (mínimo 12 caracteres)')),
+              PasswordTextField(
+                controller: _nova,
+                decoration: const InputDecoration(
+                  labelText: 'Nova senha (mínimo 12 caracteres)',
+                ),
+              ),
               const SizedBox(height: 8),
-              TextField(controller: _confirmacao, obscureText: true, decoration: const InputDecoration(labelText: 'Confirmar nova senha')),
+              PasswordTextField(
+                controller: _confirmacao,
+                decoration: const InputDecoration(
+                  labelText: 'Confirmar nova senha',
+                ),
+              ),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: _ocupado ? null : _salvarSenha, child: const Text('Alterar senha')),
+                child: TextButton(
+                  onPressed: _ocupado ? null : _salvarSenha,
+                  child: const Text('Alterar senha'),
+                ),
               ),
             ],
           ),
@@ -497,7 +531,8 @@ class _ProximasDevolucoesAdmin extends StatefulWidget {
   final Map<String, dynamic>? dashboard;
 
   @override
-  State<_ProximasDevolucoesAdmin> createState() => _ProximasDevolucoesAdminState();
+  State<_ProximasDevolucoesAdmin> createState() =>
+      _ProximasDevolucoesAdminState();
 }
 
 class _ProximasDevolucoesAdminState extends State<_ProximasDevolucoesAdmin> {
@@ -523,7 +558,8 @@ class _ProximasDevolucoesAdminState extends State<_ProximasDevolucoesAdmin> {
 
   @override
   Widget build(BuildContext context) {
-    final todos = (widget.dashboard?['proximas_devolucoes'] as List?)
+    final todos =
+        (widget.dashboard?['proximas_devolucoes'] as List?)
             ?.whereType<Map>()
             .map((item) => Map<String, dynamic>.from(item))
             .toList() ??
@@ -534,7 +570,9 @@ class _ProximasDevolucoesAdminState extends State<_ProximasDevolucoesAdmin> {
       final nome = '${item['nome_cliente'] ?? ''}'.toLowerCase();
       final contrato = '${item['codigo_contrato'] ?? ''}'.toLowerCase();
       final data = _data(item['data_hora_devolucao_prevista']).toLowerCase();
-      return (busca.isEmpty || nome.contains(busca) || contrato.contains(busca)) &&
+      return (busca.isEmpty ||
+              nome.contains(busca) ||
+              contrato.contains(busca)) &&
           (dataBusca.isEmpty || data.contains(dataBusca));
     }).toList();
     return Card(
@@ -684,60 +722,58 @@ class _HistoricoFinanceiroAdminState extends State<_HistoricoFinanceiroAdmin> {
           else
             for (final venda in vendas)
               Builder(
-                  builder: (context) {
-                    final registro = Map<String, dynamic>.from(venda);
-                    final motivo =
-                        '${registro['motivo_estorno'] ?? registro['descricao'] ?? ''}'
-                            .trim();
-                    final status = _status(registro);
-                    final cor = status == 'Aprovado'
-                        ? Colors.green
-                        : status == 'Estornado'
-                        ? Colors.orange
-                        : status == 'Pendente'
-                        ? Colors.amber
-                        : Colors.red;
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                      leading: CircleAvatar(
-                        backgroundColor: cor.withValues(alpha: 0.12),
-                        foregroundColor: cor,
-                        child: Icon(
-                          status == 'Estornado'
-                              ? Icons.assignment_return_outlined
-                              : status == 'Aprovado'
-                              ? Icons.check_circle_outline
-                              : Icons.receipt_outlined,
-                        ),
+                builder: (context) {
+                  final registro = Map<String, dynamic>.from(venda);
+                  final motivo =
+                      '${registro['motivo_estorno'] ?? registro['descricao'] ?? ''}'
+                          .trim();
+                  final status = _status(registro);
+                  final cor = status == 'Aprovado'
+                      ? Colors.green
+                      : status == 'Estornado'
+                      ? Colors.orange
+                      : status == 'Pendente'
+                      ? Colors.amber
+                      : Colors.red;
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                    leading: CircleAvatar(
+                      backgroundColor: cor.withValues(alpha: 0.12),
+                      foregroundColor: cor,
+                      child: Icon(
+                        status == 'Estornado'
+                            ? Icons.assignment_return_outlined
+                            : status == 'Aprovado'
+                            ? Icons.check_circle_outline
+                            : Icons.receipt_outlined,
                       ),
-                      title: Text(
-                        '${registro['cliente'] ?? 'Cliente'} • ${registro['motocicleta'] ?? 'Motocicleta'}',
+                    ),
+                    title: Text(
+                      '${registro['cliente'] ?? 'Cliente'} • ${registro['motocicleta'] ?? 'Motocicleta'}',
+                    ),
+                    subtitle: Text(
+                      '${registro['codigo_contrato'] ?? 'Locação ${registro['id_locacao']}'} • '
+                      '${registro['forma_pagamento'] ?? '-'} • '
+                      '${_data(registro['data_venda'])}'
+                      '${motivo.isEmpty ? '' : '\nMotivo: $motivo'}',
+                    ),
+                    trailing: SizedBox(
+                      width: 150,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            _dinheiro(registro['valor']),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          Text(status, style: TextStyle(color: cor)),
+                        ],
                       ),
-                      subtitle: Text(
-                        '${registro['codigo_contrato'] ?? 'Locação ${registro['id_locacao']}'} • '
-                        '${registro['forma_pagamento'] ?? '-'} • '
-                        '${_data(registro['data_venda'])}'
-                        '${motivo.isEmpty ? '' : '\nMotivo: $motivo'}',
-                      ),
-                      trailing: SizedBox(
-                        width: 150,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              _dinheiro(registro['valor']),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(status, style: TextStyle(color: cor)),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
+              ),
         ],
       ),
     );

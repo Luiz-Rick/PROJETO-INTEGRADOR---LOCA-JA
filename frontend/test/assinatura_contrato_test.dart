@@ -63,6 +63,7 @@ void main() {
             expect(data['aceito'], true);
             expect(data.containsKey('aprovado'), false);
             expect(data.containsKey('senha_hash'), false);
+            expect(data['tipo_assinatura'], 'DESENHADA');
             return http.Response('{"assinatura":{"status":"EM_ANALISE"}}', 202);
           }),
         ),
@@ -78,6 +79,92 @@ void main() {
       expect(signature['status'], 'EM_ANALISE');
     },
   );
+
+  test('assinatura digitada envia o nome e o tipo adotado', () async {
+    final api = ContratosApi(
+      auth: AuthApi(
+        client: MockClient((request) async {
+          final data = jsonDecode(request.body) as Map;
+          expect(data['tipo_assinatura'], 'DIGITADA');
+          expect(data['nome_assinatura'], 'Maria da Silva');
+          expect(data['assinatura_manuscrita_base64'], base64Encode([1, 2, 3]));
+          return http.Response('{"assinatura":{"status":"EM_ANALISE"}}', 202);
+        }),
+      ),
+    );
+
+    await api.assinar(
+      documentoId: 'documento',
+      hash: 'hash-do-pdf',
+      senha: 'senha',
+      foto: Uint8List.fromList([4, 5, 6]),
+      assinaturaManuscrita: Uint8List.fromList([1, 2, 3]),
+      tipoAssinatura: 'DIGITADA',
+      nomeAssinatura: 'Maria da Silva',
+      localizacao: {'latitude': -7.1},
+      aceito: true,
+    );
+  });
+
+  testWidgets('cliente pode adotar, limpar e voltar a desenhar assinatura', (
+    tester,
+  ) async {
+    final api = ContratosApi(
+      auth: AuthApi(
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'documento': {
+                'id_documento': 'documento',
+                'sha256_documento': 'hash-do-pdf',
+                'nome_assinante': 'Maria da Silva',
+                'texto': 'Conteúdo individual obtido do banco',
+                'aceite': 'Li e aceito o documento.',
+                'assinatura': null,
+              },
+            }),
+            200,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: AssinaturaContratoPage(locacaoId: 1, api: api)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Adotar'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Adotar'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.widgetWithText(TextFormField, 'Seu nome para assinar'),
+          )
+          .controller!
+          .text,
+      'Maria da Silva',
+    );
+    await tester.tap(find.text('Adotar assinatura'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maria da Silva'), findsOneWidget);
+
+    await tester.tap(find.text('Limpar assinatura'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maria da Silva'), findsNothing);
+
+    await tester.tap(find.text('Adotar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Adotar assinatura'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Assinar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maria da Silva'), findsNothing);
+  });
 
   for (final status in ['EM_ANALISE', 'ASSINADO']) {
     testWidgets('contrato $status não permite reenviar assinatura', (
@@ -105,12 +192,7 @@ void main() {
         MaterialApp(home: AssinaturaContratoPage(locacaoId: 1, api: api)),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.text(
-          'Contrato em PDF: role dentro do quadro para ler todas as páginas.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Contrato de locação'), findsOneWidget);
       expect(find.text('Enviar aceite para análise facial'), findsNothing);
       expect(
         find.text(

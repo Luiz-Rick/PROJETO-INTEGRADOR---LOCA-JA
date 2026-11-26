@@ -8,6 +8,7 @@ import '../data/contratos_api.dart';
 import '../data/pagamentos_api.dart';
 import '../theme/app_theme.dart';
 import 'assinatura_contrato_page.dart';
+import '../widgets/password_field.dart';
 
 enum _SecaoCliente { overview, rentals, payments, profile, security }
 
@@ -280,52 +281,58 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
               : _formatarDataContrato(ativos.first.devolucaoPrevista);
           return LayoutBuilder(
             builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 850
-              ? 3
-              : constraints.maxWidth >= 560
-              ? 2
-              : 1;
-          final spacing = 14.0;
-          final width =
-              (constraints.maxWidth - spacing * (columns - 1)) / columns;
-          return Wrap(
-            spacing: spacing,
-            runSpacing: spacing,
-            children: [
-              SizedBox(
-                width: width,
-                child: _metric(
-                  context,
-                  Icons.two_wheeler_rounded,
-                  'Aluguéis ativos',
-                  '${ativos.length}',
-                  ativos.isEmpty ? 'Nenhum aluguel pago ativo' : 'Com pagamento confirmado',
-                ),
-              ),
-              SizedBox(
-                width: width,
-                child: _metric(
-                  context,
-                  Icons.receipt_long_outlined,
-                  'Próximo pagamento',
-                  ativos.isEmpty ? '—' : 'Quitado',
-                  ativos.isEmpty ? 'Nenhuma cobrança disponível' : 'Pagamento confirmado',
-                ),
-              ),
-              SizedBox(
-                width: width,
-                child: _metric(
-                  context,
-                  Icons.calendar_month_outlined,
-                  'Próxima devolução',
-                  proximaDevolucao ?? '—',
-                  proximaDevolucao == null ? 'Nenhuma data disponível' : 'Data prevista no contrato',
-                ),
-              ),
-            ],
-            );
-          },
-        );
+              final columns = constraints.maxWidth >= 850
+                  ? 3
+                  : constraints.maxWidth >= 560
+                  ? 2
+                  : 1;
+              final spacing = 14.0;
+              final width =
+                  (constraints.maxWidth - spacing * (columns - 1)) / columns;
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  SizedBox(
+                    width: width,
+                    child: _metric(
+                      context,
+                      Icons.two_wheeler_rounded,
+                      'Aluguéis ativos',
+                      '${ativos.length}',
+                      ativos.isEmpty
+                          ? 'Nenhum aluguel pago ativo'
+                          : 'Com pagamento confirmado',
+                    ),
+                  ),
+                  SizedBox(
+                    width: width,
+                    child: _metric(
+                      context,
+                      Icons.receipt_long_outlined,
+                      'Próximo pagamento',
+                      ativos.isEmpty ? '—' : 'Quitado',
+                      ativos.isEmpty
+                          ? 'Nenhuma cobrança disponível'
+                          : 'Pagamento confirmado',
+                    ),
+                  ),
+                  SizedBox(
+                    width: width,
+                    child: _metric(
+                      context,
+                      Icons.calendar_month_outlined,
+                      'Próxima devolução',
+                      proximaDevolucao ?? '—',
+                      proximaDevolucao == null
+                          ? 'Nenhuma data disponível'
+                          : 'Data prevista no contrato',
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
         },
       ),
       const SizedBox(height: 20),
@@ -339,11 +346,14 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
         child: FutureBuilder<List<Contrato>>(
           future: _contratos,
           builder: (context, snapshot) {
-            final atual = (snapshot.data ?? const <Contrato>[]).where(
-              (contrato) => contrato.statusPagamento == 'CONFIRMADO' &&
-                  contrato.status != 'FINALIZADA' &&
-                  contrato.status != 'CANCELADA',
-            ).toList();
+            final atual = (snapshot.data ?? const <Contrato>[])
+                .where(
+                  (contrato) =>
+                      contrato.statusPagamento == 'CONFIRMADO' &&
+                      contrato.status != 'FINALIZADA' &&
+                      contrato.status != 'CANCELADA',
+                )
+                .toList();
             if (atual.isEmpty) {
               return _empty(
                 Icons.key_off_outlined,
@@ -386,17 +396,17 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       FutureBuilder<List<Map<String, dynamic>>>(
         future: _pagamentos,
         builder: (context, pagamentoSnapshot) {
-          final pendentes = (pagamentoSnapshot.data ??
-                  const <Map<String, dynamic>>[])
-              .where((pagamento) => pagamento['status'] == 'PENDENTE')
-              .toList();
+          final pendentes =
+              (pagamentoSnapshot.data ?? const <Map<String, dynamic>>[])
+                  .where((pagamento) => pagamento['status'] == 'PENDENTE')
+                  .toList();
           if (pendentes.isEmpty) return const SizedBox.shrink();
           return FutureBuilder<List<Contrato>>(
             future: _contratos,
             builder: (context, contratoSnapshot) {
               final contratos = {
-                for (final contrato in contratoSnapshot.data ??
-                    const <Contrato>[])
+                for (final contrato
+                    in contratoSnapshot.data ?? const <Contrato>[])
                   contrato.id: contrato,
               };
               return Card(
@@ -412,7 +422,10 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       ListTile(
                         title: Text('Locação #${pagamento['id_locacao']}'),
                         subtitle: const Text('Pagamento pendente'),
-                        trailing: contratos[pagamento['id_locacao']]?.contratoAssinado == true
+                        trailing:
+                            contratos[pagamento['id_locacao']]
+                                    ?.contratoAssinado ==
+                                true
                             ? FilledButton(
                                 onPressed: () => _pagarContrato(
                                   contratos[pagamento['id_locacao']]!,
@@ -536,7 +549,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       ),
                     ),
                     subtitle: Text(
-                        '${_statusContrato(contrato)} • ${contrato.quantidadeDiarias} diária(s)',
+                      '${_statusContrato(contrato)} • ${contrato.quantidadeDiarias} diária(s)',
                     ),
                     trailing: Wrap(
                       spacing: 8,
@@ -549,7 +562,10 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                           contrato.contratoAssinado
                               ? FilledButton.icon(
                                   onPressed: () => _pagarContrato(contrato),
-                                  icon: const Icon(Icons.payments_outlined, size: 18),
+                                  icon: const Icon(
+                                    Icons.payments_outlined,
+                                    size: 18,
+                                  ),
                                   label: const Text('Pagar'),
                                 )
                               : const Text('Assine o contrato antes de pagar'),
@@ -573,8 +589,10 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
   };
 
   String _dataPagamento(Map<String, dynamic> pagamento) {
-    final valor = pagamento['confirmado_em'] ??
-        pagamento['data_atualizacao'] ?? pagamento['criado_em'];
+    final valor =
+        pagamento['confirmado_em'] ??
+        pagamento['data_atualizacao'] ??
+        pagamento['criado_em'];
     if (valor == null) return 'Data não informada';
     return _formatarDataContrato('$valor');
   }
@@ -648,9 +666,9 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
       );
     } on AuthApiException catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(erro.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(erro.message)));
     }
   }
 
@@ -679,20 +697,26 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
             }
             final pagamentos = snapshot.data ?? const <Map<String, dynamic>>[];
             if (pagamentos.isEmpty) {
-              return _empty(Icons.credit_card_off_outlined,
-                  'Nenhuma cobrança disponível',
-                  'O pagamento é iniciado em uma locação elegível.');
+              return _empty(
+                Icons.credit_card_off_outlined,
+                'Nenhuma cobrança disponível',
+                'O pagamento é iniciado em uma locação elegível.',
+              );
             }
-            return Column(children: [
-              for (final pagamento in pagamentos)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.receipt_long_outlined),
-                  title: Text('Locação #${pagamento['id_locacao']}'),
-                  subtitle: Text('${pagamento['forma_pagamento'] ?? 'Mercado Pago'} • ${_statusPagamento(pagamento['status'])}'),
-                  trailing: Text('R\$ ${pagamento['valor']}'),
-                ),
-            ]);
+            return Column(
+              children: [
+                for (final pagamento in pagamentos)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.receipt_long_outlined),
+                    title: Text('Locação #${pagamento['id_locacao']}'),
+                    subtitle: Text(
+                      '${pagamento['forma_pagamento'] ?? 'Mercado Pago'} • ${_statusPagamento(pagamento['status'])}',
+                    ),
+                    trailing: Text('R\$ ${pagamento['valor']}'),
+                  ),
+              ],
+            );
           },
         ),
       ),
@@ -739,21 +763,21 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                   )
                 else
                   for (final pagamento in pagamentos)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    pagamento['status'] == 'CONFIRMADO'
-                        ? Icons.check_circle_outline
-                        : Icons.receipt_long_outlined,
-                  ),
-                  title: Text('Locação #${pagamento['id_locacao']}'),
-                  subtitle: Text(
-                    '${_statusPagamento(pagamento['status'])} • '
-                    '${pagamento['forma_pagamento'] ?? 'Mercado Pago'}\n'
-                    '${_dataPagamento(pagamento)}',
-                  ),
-                  trailing: Text('R\$ ${pagamento['valor']}'),
-                ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        pagamento['status'] == 'CONFIRMADO'
+                            ? Icons.check_circle_outline
+                            : Icons.receipt_long_outlined,
+                      ),
+                      title: Text('Locação #${pagamento['id_locacao']}'),
+                      subtitle: Text(
+                        '${_statusPagamento(pagamento['status'])} • '
+                        '${pagamento['forma_pagamento'] ?? 'Mercado Pago'}\n'
+                        '${_dataPagamento(pagamento)}',
+                      ),
+                      trailing: Text('R\$ ${pagamento['valor']}'),
+                    ),
               ],
             );
           },
@@ -1048,24 +1072,21 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextFormField(
+              PasswordFormField(
                 controller: atual,
-                obscureText: true,
                 decoration: const InputDecoration(labelText: 'Senha atual'),
                 validator: (v) =>
                     (v ?? '').isEmpty ? 'Informe a senha atual.' : null,
               ),
-              TextFormField(
+              PasswordFormField(
                 controller: nova,
-                obscureText: true,
                 decoration: const InputDecoration(labelText: 'Nova senha'),
                 validator: (v) => (v ?? '').length < 8
                     ? 'Use pelo menos 8 caracteres.'
                     : null,
               ),
-              TextFormField(
+              PasswordFormField(
                 controller: confirmacao,
-                obscureText: true,
                 decoration: const InputDecoration(
                   labelText: 'Confirme a nova senha',
                 ),

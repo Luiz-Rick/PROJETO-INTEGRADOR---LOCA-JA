@@ -103,6 +103,54 @@ void main() {
     expect(expiracoes, 1);
   });
 
+  test('senha incorreta no contrato mantém a sessão do cliente', () async {
+    String? salvo;
+    var expiracoes = 0;
+    final api = AuthApi(
+      client: MockClient((request) async {
+        if (request.url.path == '/auth/login') {
+          return http.Response(
+            jsonEncode({
+              'access_token': 'token-cliente',
+              'tipo_usuario': 'cliente',
+              'usuario': {
+                'id': 4,
+                'nome': 'Cliente',
+                'email': 'cliente@example.test',
+              },
+            }),
+            200,
+          );
+        }
+        expect(request.headers['authorization'], 'Bearer token-cliente');
+        return http.Response(
+          jsonEncode({'error': 'Senha incorreta. Confira e tente novamente.'}),
+          422,
+        );
+      }),
+      lerToken: () => salvo,
+      salvarToken: (value) => salvo = value,
+      removerToken: () => salvo = null,
+    )..addSessionExpiredListener(() => expiracoes++);
+
+    await api.login(email: 'cliente@example.test', senha: 'senha-correta');
+    await expectLater(
+      api.postAutenticado('/contratos/documentos/doc/assinar', {
+        'senha': 'senha-errada',
+      }),
+      throwsA(
+        isA<AuthApiException>().having(
+          (erro) => erro.message,
+          'message',
+          'Senha incorreta. Confira e tente novamente.',
+        ),
+      ),
+    );
+    expect(salvo, 'token-cliente');
+    expect(api.autenticado, isTrue);
+    expect(expiracoes, 0);
+  });
+
   test('falha temporária do servidor não apaga token da aba', () async {
     String? salvo = 'token-existente';
     final api = AuthApi(

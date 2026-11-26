@@ -169,6 +169,7 @@ void main() {
     expect(find.text('Número de registro da CNH'), findsOneWidget);
     expect(find.text('Confirme sua senha'), findsOneWidget);
     expect(find.text('Criar conta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('login opens recovery dialog and validates the email', (
@@ -418,6 +419,71 @@ void main() {
       '/auth/recuperacao/validar',
       '/auth/recuperacao/confirmar',
     ]);
+  });
+
+  testWidgets('specified client opens recovery after an incorrect password', (
+    WidgetTester tester,
+  ) async {
+    final paths = <String>[];
+    final api = AuthApi(
+      client: MockClient((request) async {
+        paths.add(request.url.path);
+        if (request.url.path == '/auth/login') {
+          return http.Response(
+            jsonEncode({'error': 'E-mail ou senha inválidos.'}),
+            401,
+          );
+        }
+        expect(request.url.path, '/auth/recuperacao');
+        expect(jsonDecode(request.body), {'email': 'luizhluiz0246@gmail.com'});
+        return http.Response(
+          jsonEncode({'message': 'Confira seu e-mail.'}),
+          200,
+        );
+      }),
+      baseUrl: ApiConfig.baseUrl,
+    );
+    var entered = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: EntrarPage(
+              repository: LocalDemoRepository(),
+              onLogin: (_, _) => entered = true,
+              authApi: api,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'luizhluiz0246@gmail.com',
+    );
+    await tester.enterText(find.byType(TextField).at(1), 'senha-errada');
+    await tester.ensureVisible(find.text('Entrar como cliente'));
+    await tester.tap(find.text('Entrar como cliente'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recuperar senha'), findsOneWidget);
+    expect(find.byType(TextFormField).last, findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).last)
+          .controller!
+          .text,
+      'luizhluiz0246@gmail.com',
+    );
+    expect(entered, isFalse);
+    expect(api.autenticado, isFalse);
+
+    await tester.tap(find.text('Enviar recuperação'));
+    await tester.pumpAndSettle();
+    expect(find.text('Validar recuperação'), findsOneWidget);
+    expect(paths, ['/auth/login', '/auth/recuperacao']);
   });
 
   testWidgets('recovery dialog shows an invalid or expired token error', (

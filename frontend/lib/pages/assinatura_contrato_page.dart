@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../data/api_autenticacao.dart';
 import '../data/contratos_api.dart';
 import '../widgets/contrato_leitura.dart';
+import '../widgets/password_field.dart';
 
 class AssinaturaContratoPage extends StatefulWidget {
   const AssinaturaContratoPage({super.key, required this.locacaoId, this.api});
@@ -22,6 +23,7 @@ class AssinaturaContratoPage extends StatefulWidget {
 class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
   late final _api = widget.api ?? contratosApi;
   final _senha = TextEditingController();
+  final _nomeAssinatura = TextEditingController();
   Map<String, dynamic>? _documento;
   Uint8List? _foto;
   Map<String, Object?>? _localizacao;
@@ -31,6 +33,10 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
   bool _ocupado = false;
   final _assinaturaKey = GlobalKey();
   final List<List<Offset>> _tracos = [];
+  String? _assinaturaDigitada;
+
+  bool get _assinaturaPronta =>
+      _tracos.isNotEmpty || _assinaturaDigitada != null;
 
   @override
   void initState() {
@@ -46,6 +52,7 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
     _senha.removeListener(_atualizarSenha);
     _senha.clear();
     _senha.dispose();
+    _nomeAssinatura.dispose();
     _foto = null;
     super.dispose();
   }
@@ -136,12 +143,79 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
     }
   });
 
+  Future<void> _adotarAssinatura() async {
+    final formKey = GlobalKey<FormState>();
+    _nomeAssinatura.text =
+        _assinaturaDigitada ?? (_documento?['nome_assinante'] as String? ?? '');
+    final nome = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Adotar assinatura com letras'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: _nomeAssinatura,
+            autofocus: true,
+            maxLength: 120,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Seu nome para assinar',
+              helperText: 'Digite o nome que será mostrado no contrato.',
+            ),
+            validator: (value) {
+              final nome = value?.trim().replaceAll(RegExp(r'\s+'), ' ') ?? '';
+              if (nome.length < 3 ||
+                  !RegExp(
+                    r"^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ '-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$",
+                  ).hasMatch(nome)) {
+                return 'Digite seu nome usando letras.';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.of(context).pop(
+                  _nomeAssinatura.text.trim().replaceAll(RegExp(r'\s+'), ' '),
+                );
+              }
+            },
+            child: const Text('Adotar assinatura'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || nome == null) return;
+    setState(() {
+      _tracos.clear();
+      _assinaturaDigitada = nome;
+    });
+  }
+
+  void _assinarAMao() => setState(() {
+    _assinaturaDigitada = null;
+    _tracos.clear();
+  });
+
+  void _limparAssinatura() => setState(() {
+    _assinaturaDigitada = null;
+    _nomeAssinatura.clear();
+    _tracos.clear();
+  });
+
   Future<void> _enviar() => _executar(() async {
     if (!_aceito ||
         _foto == null ||
         _localizacao == null ||
         _senha.text.isEmpty ||
-        _tracos.isEmpty) {
+        !_assinaturaPronta) {
       throw const AuthApiException(
         'Leia e aceite o contrato, assine, capture a foto e a localização e confirme sua senha.',
       );
@@ -161,6 +235,8 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
       senha: _senha.text,
       foto: _foto!,
       assinaturaManuscrita: bytes.buffer.asUint8List(),
+      tipoAssinatura: _assinaturaDigitada == null ? 'DESENHADA' : 'DIGITADA',
+      nomeAssinatura: _assinaturaDigitada,
       localizacao: _localizacao!,
       aceito: _aceito,
     );
@@ -255,10 +331,17 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                     color: const Color(0xFFFFEBEE),
                     margin: const EdgeInsets.only(bottom: 12),
                     child: ListTile(
-                      leading: const Icon(Icons.error_outline, color: Color(0xFFC62828), size: 30),
+                      leading: const Icon(
+                        Icons.error_outline,
+                        color: Color(0xFFC62828),
+                        size: 30,
+                      ),
                       title: const Text(
                         'Assinatura não aprovada',
-                        style: TextStyle(color: Color(0xFFC62828), fontWeight: FontWeight.w800),
+                        style: TextStyle(
+                          color: Color(0xFFC62828),
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       subtitle: Text(
                         'Nova captura necessária. Motivo: ${signature?['motivo_analise'] ?? 'Não informado.'}',
@@ -356,7 +439,9 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                       'Localização registrada, precisão de ${_localizacao!['precisao_metros']} metros. Assine em até 5 minutos.',
                     ),
                   const SizedBox(height: 16),
-                  const Text('Assine no espaço abaixo com o dedo ou o mouse.'),
+                  const Text(
+                    'Assine com o dedo ou mouse, ou adote seu nome digitado como assinatura.',
+                  ),
                   const SizedBox(height: 8),
                   Container(
                     height: 150,
@@ -365,30 +450,73 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                     ),
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onPanStart: (details) =>
-                          setState(() => _tracos.add([details.localPosition])),
-                      onPanUpdate: (details) => setState(
-                        () => _tracos.last.add(details.localPosition),
-                      ),
+                      onPanStart: _assinaturaDigitada != null
+                          ? null
+                          : (details) => setState(
+                              () => _tracos.add([details.localPosition]),
+                            ),
+                      onPanUpdate: _assinaturaDigitada != null
+                          ? null
+                          : (details) => setState(
+                              () => _tracos.last.add(details.localPosition),
+                            ),
                       child: ClipRect(
                         child: RepaintBoundary(
                           key: _assinaturaKey,
-                          child: CustomPaint(
-                            painter: _AssinaturaPainter(_tracos),
-                            child: const SizedBox.expand(),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: CustomPaint(
+                                  painter: _AssinaturaPainter(_tracos),
+                                ),
+                              ),
+                              if (_assinaturaDigitada != null)
+                                Positioned.fill(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Center(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          _assinaturaDigitada!,
+                                          style: const TextStyle(
+                                            color: Colors.black,
+                                            fontSize: 48,
+                                            fontStyle: FontStyle.italic,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: _ocupado ? null : () => setState(_tracos.clear),
-                    child: const Text('Limpar assinatura'),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _ocupado ? null : _assinarAMao,
+                        icon: const Icon(Icons.draw_outlined),
+                        label: const Text('Assinar'),
+                      ),
+                      TextButton(
+                        onPressed: _ocupado ? null : _limparAssinatura,
+                        child: const Text('Limpar assinatura'),
+                      ),
+                      FilledButton.tonalIcon(
+                        onPressed: _ocupado ? null : _adotarAssinatura,
+                        icon: const Icon(Icons.text_fields),
+                        label: const Text('Adotar'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
-                  TextField(
+                  PasswordTextField(
                     controller: _senha,
-                    obscureText: true,
                     enableSuggestions: false,
                     autocorrect: false,
                     decoration: const InputDecoration(
@@ -403,7 +531,7 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                             _foto == null ||
                             _localizacao == null ||
                             _senha.text.isEmpty ||
-                            _tracos.isEmpty
+                            !_assinaturaPronta
                         ? null
                         : _enviar,
                     child: const Text('Enviar aceite para análise facial'),
@@ -429,6 +557,9 @@ class _AssinaturaPainter extends CustomPainter {
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round;
     for (final traco in tracos) {
+      if (traco.length == 1) {
+        canvas.drawCircle(traco.first, paint.strokeWidth / 2, paint);
+      }
       for (var i = 1; i < traco.length; i++) {
         canvas.drawLine(traco[i - 1], traco[i], paint);
       }

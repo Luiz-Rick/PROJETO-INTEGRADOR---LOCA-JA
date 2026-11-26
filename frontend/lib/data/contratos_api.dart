@@ -87,20 +87,27 @@ class ContratosApi {
     required String senha,
     required Uint8List foto,
     Uint8List? assinaturaManuscrita,
+    String tipoAssinatura = 'DESENHADA',
+    String? nomeAssinatura,
     required Map<String, Object?> localizacao,
     required bool aceito,
   }) async {
-    final resposta = await _auth
-        .postAutenticado('/contratos/documentos/$documentoId/assinar', {
-          'sha256_documento': hash,
-          'senha': senha,
-          'foto_base64': base64Encode(foto),
-          'assinatura_manuscrita_base64': assinaturaManuscrita == null
-              ? null
-              : base64Encode(assinaturaManuscrita),
-          'localizacao': localizacao,
-          'aceito': aceito,
-        });
+    final dados = <String, Object?>{
+      'sha256_documento': hash,
+      'senha': senha,
+      'foto_base64': base64Encode(foto),
+      'assinatura_manuscrita_base64': assinaturaManuscrita == null
+          ? null
+          : base64Encode(assinaturaManuscrita),
+      'tipo_assinatura': tipoAssinatura,
+      'localizacao': localizacao,
+      'aceito': aceito,
+    };
+    if (nomeAssinatura != null) dados['nome_assinatura'] = nomeAssinatura;
+    final resposta = await _auth.postAutenticado(
+      '/contratos/documentos/$documentoId/assinar',
+      dados,
+    );
     return Map<String, dynamic>.from(resposta['assinatura'] as Map);
   }
 

@@ -211,27 +211,27 @@ class _LocaJaAppState extends State<LocaJaApp> {
     return AnimatedBuilder(
       animation: appThemeController,
       builder: (context, _) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      navigatorKey: _navigatorKey,
-      scaffoldMessengerKey: _messengerKey,
-      title: 'LocaJá',
-      theme: buildAppTheme(appThemeController.primary),
-      // O builder preserva o Navigator/Overlay criado pelo MaterialApp. Não
-      // envolva a árvore inteira com SelectionArea: páginas Offstage podem não
-      // ter layout durante a transição de rota em Android/widget tests.
-      builder: (context, child) => child ?? const SizedBox.shrink(),
-      initialRoute: widget.initialRoute,
-      onGenerateRoute: (settings) => PageRouteBuilder<void>(
-        settings: settings,
-        transitionDuration: const Duration(milliseconds: 140),
-        reverseTransitionDuration: const Duration(milliseconds: 140),
-        pageBuilder: (_, _, _) => _LocaJAShell(
-          repository: widget.repository,
-          nomeRotaInicial: settings.name,
+        debugShowCheckedModeBanner: false,
+        navigatorKey: _navigatorKey,
+        scaffoldMessengerKey: _messengerKey,
+        title: 'LocaJá',
+        theme: buildAppTheme(appThemeController.primary),
+        // O builder preserva o Navigator/Overlay criado pelo MaterialApp. Não
+        // envolva a árvore inteira com SelectionArea: páginas Offstage podem não
+        // ter layout durante a transição de rota em Android/widget tests.
+        builder: (context, child) => child ?? const SizedBox.shrink(),
+        initialRoute: widget.initialRoute,
+        onGenerateRoute: (settings) => PageRouteBuilder<void>(
+          settings: settings,
+          transitionDuration: const Duration(milliseconds: 140),
+          reverseTransitionDuration: const Duration(milliseconds: 140),
+          pageBuilder: (_, _, _) => _LocaJAShell(
+            repository: widget.repository,
+            nomeRotaInicial: settings.name,
+          ),
+          transitionsBuilder: (_, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
         ),
-        transitionsBuilder: (_, animation, _, child) =>
-            FadeTransition(opacity: animation, child: child),
-      ),
       ),
     );
   }
@@ -364,7 +364,8 @@ class _LocaJAShellState extends State<_LocaJAShell> {
   void _abrirConfiguracoes() {
     abrirConfiguracoesApp(
       context,
-      administrador: widget.repository.sessaoAtual == PerfilAcesso.administrador,
+      administrador:
+          widget.repository.sessaoAtual == PerfilAcesso.administrador,
       auth: authApi,
     );
   }
@@ -542,36 +543,36 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           body: SafeArea(
             top: false,
             child: Stack(
-            children: [
-              Column(
-                children: [
-                  SiteHeader(
-                    currentPage: _idMotoDetalhe != null
-                        ? AppPage.motos
-                        : _pagina,
-                    currentRole: widget.repository.sessaoAtual,
-                    onNavigate: (page) => _go(page),
-                    onLogout: _logout,
-                    onOpenMenu: () =>
-                        _scaffoldKey.currentState?.openEndDrawer(),
-                    onOpenSettings: _abrirConfiguracoes,
-                  ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 84),
-                        child: Column(
-                          children: [
-                            _areaPrincipal(),
-                            Footer(onNavigate: (page) => _go(page)),
-                          ],
+              children: [
+                Column(
+                  children: [
+                    SiteHeader(
+                      currentPage: _idMotoDetalhe != null
+                          ? AppPage.motos
+                          : _pagina,
+                      currentRole: widget.repository.sessaoAtual,
+                      onNavigate: (page) => _go(page),
+                      onLogout: _logout,
+                      onOpenMenu: () =>
+                          _scaffoldKey.currentState?.openEndDrawer(),
+                      onOpenSettings: _abrirConfiguracoes,
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 84),
+                          child: Column(
+                            children: [
+                              _areaPrincipal(),
+                              Footer(onNavigate: (page) => _go(page)),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const AssistantPanel(),
+                  ],
+                ),
+                const AssistantPanel(),
               ],
             ),
           ),
