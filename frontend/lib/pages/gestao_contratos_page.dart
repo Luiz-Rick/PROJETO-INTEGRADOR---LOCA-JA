@@ -300,6 +300,44 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                       const Text(
                         'CNH digital indisponível. Só aprove após conferir o documento original presencialmente.',
                       ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          final pdf = await widget.auth.arquivoAutenticado(
+                            '/contratos/documentos/${item['id_documento']}/pdf?assinado=true',
+                          );
+                          if (!context.mounted) return;
+                          await showDialog<void>(
+                            context: context,
+                            builder: (_) => AlertDialog(
+                              title: Text(
+                                'Contrato assinado — ${item['codigo_contrato']}',
+                              ),
+                              content: SizedBox(
+                                width: MediaQuery.sizeOf(context).width * .85,
+                                height: 620,
+                                child: ContratoPdfViewer(bytes: pdf),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Fechar'),
+                                ),
+                              ],
+                            ),
+                          );
+                        } on AuthApiException catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(
+                              context,
+                            ).showSnackBar(SnackBar(content: Text(e.message)));
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: const Text('Visualizar contrato assinado'),
+                    ),
                     CheckboxListTile(
                       value: compared,
                       onChanged: (v) => setDialog(() => compared = v ?? false),
