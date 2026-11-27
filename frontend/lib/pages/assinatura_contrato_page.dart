@@ -377,7 +377,9 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 620,
-                  child: ContratoLeitura(html: '${document['texto'] ?? ''}'),
+                  child: ContratoLeitura(
+                    html: '${document['html'] ?? document['texto'] ?? ''}',
+                  ),
                 ),
                 if (!concluido && !emAnalise) ...[
                   const Divider(height: 32),

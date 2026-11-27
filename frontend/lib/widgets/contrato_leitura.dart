@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'contrato_html_renderer.dart';
 
 class ContratoLeitura extends StatefulWidget {
   const ContratoLeitura({super.key, required this.html});
@@ -19,27 +20,8 @@ class _ContratoLeituraState extends State<ContratoLeitura> {
     super.dispose();
   }
 
-  String _texto() {
-    var value = widget.html
-        .replaceAll(
-          RegExp(r'<(br|/p|/div|/h[1-6]|li)[^>]*>', caseSensitive: false),
-          '\n',
-        )
-        .replaceAll(RegExp(r'<[^>]+>'), '')
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', '&')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'");
-    return value
-        .split('\n')
-        .map((line) => line.trim())
-        .where((line) => line.isNotEmpty)
-        .join('\n\n');
-  }
-
   @override
   Widget build(BuildContext context) {
-    final texto = _texto();
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -84,13 +66,9 @@ class _ContratoLeituraState extends State<ContratoLeitura> {
               child: SingleChildScrollView(
                 controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(28, 24, 28, 36),
-                child: SelectableText(
-                  texto,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 14,
-                    height: 1.65,
-                  ),
+                child: SizedBox(
+                  height: 900,
+                  child: ContratoHtmlRenderer(html: widget.html),
                 ),
               ),
             ),
