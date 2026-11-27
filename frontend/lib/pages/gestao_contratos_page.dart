@@ -95,15 +95,25 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
     try {
       await fn();
     } on AuthApiException catch (e) {
-      if (mounted) setState(() => _mensagem = e.message);
+      _mostrarMensagem(e.message);
     } catch (_) {
-      if (mounted) {
-        setState(() => _mensagem = 'Não foi possível concluir esta operação.');
-      }
+      _mostrarMensagem('Não foi possível concluir esta operação.');
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
   }
+
+  void _mostrarMensagem(String mensagem) {
+    if (!mounted) return;
+    setState(() => _mensagem = mensagem);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(mensagem)));
+  }
+
+  Map<String, String> _dadosEmpresa() => {
+    for (final e in _empresa.entries) e.key: e.value.text.trim(),
+  };
 
   Future<void> _atualizar() async {
     // A fila de assinaturas é a informação prioritária. Não deixe uma
@@ -419,11 +429,10 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                   onPressed: _ocupado
                       ? null
                       : () => _executar(() async {
-                          await widget.auth
-                              .putAutenticado('/contratos/configuracao', {
-                                for (final e in _empresa.entries)
-                                  e.key: e.value.text.trim(),
-                              });
+                          await widget.auth.putAutenticado(
+                            '/contratos/configuracao',
+                            _dadosEmpresa(),
+                          );
                           if (mounted) {
                             setState(
                               () => _mensagem =
@@ -476,6 +485,14 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                   onPressed: _ocupado || _locacao == null || !_conferido
                       ? null
                       : () => _executar(() async {
+                          // A emissão lê a configuração institucional do
+                          // banco. Salve-a automaticamente para que o
+                          // administrador não precise repetir a operação em
+                          // outro botão antes de emitir.
+                          await widget.auth.putAutenticado(
+                            '/contratos/configuracao',
+                            _dadosEmpresa(),
+                          );
                           await widget.auth.putAutenticado(
                             '/contratos/locacoes/$_locacao/preparacao',
                             {
@@ -488,12 +505,10 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                             auth: widget.auth,
                           ).documento(_locacao!);
                           await _atualizar();
-                          if (mounted) {
-                            setState(
-                              () => _mensagem =
-                                  'Contrato emitido com os dados do banco. O cliente pode acessar pela área Meus aluguéis.',
-                            );
-                          }
+                          _mostrarMensagem(
+                            'Contrato emitido. O cliente já pode '
+                            'acessá-lo em Meus aluguéis.',
+                          );
                         }),
                   child: const Text('Salvar condições e emitir'),
                 ),
