@@ -504,11 +504,21 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                           await ContratosApi(
                             auth: widget.auth,
                           ).documento(_locacao!);
-                          await _atualizar();
-                          _mostrarMensagem(
-                            'Contrato emitido. O cliente já pode '
-                            'acessá-lo em Meus aluguéis.',
-                          );
+                          try {
+                            await _atualizar();
+                            _mostrarMensagem(
+                              'Contrato emitido. O cliente já pode '
+                              'acessá-lo em Meus aluguéis.',
+                            );
+                          } catch (_) {
+                            // A emissão já foi confirmada pelo endpoint. Uma
+                            // falha posterior ao recarregar a fila não deve
+                            // apresentar a operação como se tivesse falhado.
+                            _mostrarMensagem(
+                              'Contrato emitido. Atualize o painel para '
+                              'recarregar a lista de contratos.',
+                            );
+                          }
                         }),
                   child: const Text('Salvar condições e emitir'),
                 ),
