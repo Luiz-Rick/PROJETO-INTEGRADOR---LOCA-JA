@@ -106,18 +106,33 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
   }
 
   Future<void> _atualizar() async {
+    // A fila de assinaturas é a informação prioritária. Não deixe uma
+    // locação antiga ou um contrato assinado com campo legado impedir que o
+    // administrador enxergue uma assinatura pendente.
     final result = await widget.auth.get('/contratos/analises');
-    final rentals = await ContratosApi(auth: widget.auth).listar();
-    final signed = await widget.auth.get('/contratos/assinados');
-    if (!mounted) return;
-    setState(() {
-      _analises = (result['analises'] as List)
-          .map((v) => Map<String, dynamic>.from(v as Map))
-          .toList();
-      _assinados = (signed['contratos'] as List? ?? const [])
+    final analyses = (result['analises'] as List? ?? const [])
+        .whereType<Map>()
+        .map((v) => Map<String, dynamic>.from(v))
+        .toList();
+    List<Contrato> rentals = const [];
+    List<Map<String, dynamic>> signedContracts = const [];
+    String? auxiliaryError;
+    try {
+      rentals = await ContratosApi(auth: widget.auth).listar();
+      final signed = await widget.auth.get('/contratos/assinados');
+      signedContracts = (signed['contratos'] as List? ?? const [])
           .whereType<Map>()
           .map((v) => Map<String, dynamic>.from(v))
           .toList();
+    } on AuthApiException catch (e) {
+      auxiliaryError = e.message;
+    } on FormatException catch (e) {
+      auxiliaryError = e.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _analises = analyses;
+      _assinados = signedContracts;
       _locacoes = rentals
           .where(
             (c) =>
@@ -134,6 +149,11 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
       if (!_locacoes.any((c) => c.id == _locacao)) {
         _locacao = null;
         _conferido = false;
+      }
+      if (auxiliaryError != null && _analises.isNotEmpty) {
+        _mensagem =
+            'Há assinatura(s) pendente(s). A lista de reservas '
+            'não pôde ser atualizada: $auxiliaryError';
       }
     });
   }
@@ -175,8 +195,14 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
               builder: (context, constraints) => constraints.maxWidth < 600
                   ? Column(
                       children: [
-                        const Text('Selfie registrada', style: TextStyle(fontWeight: FontWeight.w700)),
-                        SizedBox(height: 130, child: Image.memory(foto, fit: BoxFit.contain)),
+                        const Text(
+                          'Selfie registrada',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        SizedBox(
+                          height: 130,
+                          child: Image.memory(foto, fit: BoxFit.contain),
+                        ),
                         const SizedBox(height: 8),
                         Expanded(child: ContratoPdfViewer(bytes: pdf)),
                       ],
@@ -190,9 +216,14 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                           width: 190,
                           child: Column(
                             children: [
-                              const Text('Selfie registrada', style: TextStyle(fontWeight: FontWeight.w700)),
+                              const Text(
+                                'Selfie registrada',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
                               const SizedBox(height: 8),
-                              Expanded(child: Image.memory(foto, fit: BoxFit.contain)),
+                              Expanded(
+                                child: Image.memory(foto, fit: BoxFit.contain),
+                              ),
                             ],
                           ),
                         ),
@@ -200,7 +231,12 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                     ),
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar'))],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Fechar'),
+            ),
+          ],
         ),
       );
     } on AuthApiException catch (e) {
@@ -471,7 +507,9 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
             if (_analises.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(18),
-                child: Text('Não há assinaturas pendentes de conferência no momento.'),
+                child: Text(
+                  'Não há assinaturas pendentes de conferência no momento.',
+                ),
               ),
             for (final item in _analises)
               ListTile(
@@ -497,7 +535,9 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
             for (final item in _assinados)
               ListTile(
                 leading: const Icon(Icons.verified_outlined),
-                title: Text('${item['nome_cliente']} — ${item['codigo_contrato']}'),
+                title: Text(
+                  '${item['nome_cliente']} — ${item['codigo_contrato']}',
+                ),
                 subtitle: Text('Validado em ${item['analisado_em']} UTC'),
                 trailing: OutlinedButton.icon(
                   onPressed: () => _abrirContratoAssinado(item),

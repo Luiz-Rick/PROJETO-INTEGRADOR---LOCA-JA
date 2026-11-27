@@ -17,7 +17,6 @@ import '../theme/app_theme.dart';
 import '../widgets/site/assistente_de_ia.dart';
 import '../widgets/site/rodape.dart';
 import '../widgets/site/cabecalho.dart';
-import '../widgets/site/configuracoes_app.dart';
 
 /// Navegação principal do shell. O segundo parâmetro opcional identifica a
 /// moto quando a navegação abre os detalhes (`/motos/detalhes?id=<id>`).
@@ -361,15 +360,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     Navigator.of(context).pushReplacementNamed(AppPage.home.path);
   }
 
-  void _abrirConfiguracoes() {
-    abrirConfiguracoesApp(
-      context,
-      administrador:
-          widget.repository.sessaoAtual == PerfilAcesso.administrador,
-      auth: authApi,
-    );
-  }
-
   /// Aplica as guardas de perfil e valida o deep link depois que o
   /// repositório terminar de restaurar o estado persistido. Roda a cada
   /// reconstrução do shell (incluindo as notificações do próprio
@@ -555,17 +545,25 @@ class _LocaJAShellState extends State<_LocaJAShell> {
                       onLogout: _logout,
                       onOpenMenu: () =>
                           _scaffoldKey.currentState?.openEndDrawer(),
-                      onOpenSettings: _abrirConfiguracoes,
                     ),
                     Expanded(
-                      child: SingleChildScrollView(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 84),
-                          child: Column(
-                            children: [
-                              _areaPrincipal(),
-                              Footer(onNavigate: (page) => _go(page)),
-                            ],
+                      child: RefreshIndicator(
+                        notificationPredicate: (notification) =>
+                            notification.depth == 0,
+                        onRefresh: () async {
+                          await widget.repository.atualizarCatalogoMotos();
+                          if (mounted) setState(() {});
+                        },
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 84),
+                            child: Column(
+                              children: [
+                                _areaPrincipal(),
+                                Footer(onNavigate: (page) => _go(page)),
+                              ],
+                            ),
                           ),
                         ),
                       ),

@@ -78,11 +78,22 @@ class _AssistantPanelState extends State<AssistantPanel> {
                   onClose: () => setState(() => _open = false),
                   onSend: _send,
                 )
+              : compact
+              ? FloatingActionButton(
+                  key: const ValueKey('open'),
+                  heroTag: 'loca-ai-open',
+                  tooltip: 'Abrir LocaAI',
+                  onPressed: () => setState(() => _open = true),
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 8,
+                  child: const Icon(Icons.smart_toy_outlined),
+                )
               : ElevatedButton.icon(
                   key: const ValueKey('open'),
                   onPressed: () => setState(() => _open = true),
                   icon: const Icon(Icons.chat_bubble_outline),
-                  label: Text(compact ? 'IA' : 'Fale com a IA'),
+                  label: const Text('Fale com a IA'),
                   style: ElevatedButton.styleFrom(
                     shadowColor: Colors.black26,
                     elevation: 8,

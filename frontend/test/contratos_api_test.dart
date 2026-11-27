@@ -24,6 +24,28 @@ void main() {
     expect(contrato.valorBase, 159.80);
     expect(contrato.documentoEmitido, isTrue);
   });
+  test(
+    'contrato tolera ids, flags e quantidade vindos como strings do MySQL',
+    () {
+      final contrato = Contrato.fromJson({
+        'id_locacao': '12',
+        'codigo_contrato': 'LOC-12',
+        'id_cliente': '4',
+        'id_motocicleta': '9',
+        'data_hora_inicio': '2030-01-01T09:00:00',
+        'data_hora_devolucao_prevista': '2030-01-03T09:00:00',
+        'valor_base_locacao': '159.80',
+        'quantidade_diarias': '2',
+        'status_locacao': 'RESERVA_PENDENTE',
+        'documento_emitido': '1',
+        'contrato_assinado': 'true',
+      });
+      expect(contrato.id, 12);
+      expect(contrato.quantidadeDiarias, 2);
+      expect(contrato.documentoEmitido, isTrue);
+      expect(contrato.contratoAssinado, isTrue);
+    },
+  );
   test('catalogo preserva os centavos do backend', () {
     final moto = motoFromJson({'id': 'a', 'nome': 'Moto', 'precoDia': '79.90'});
     expect(moto.precoDia, 79.90);

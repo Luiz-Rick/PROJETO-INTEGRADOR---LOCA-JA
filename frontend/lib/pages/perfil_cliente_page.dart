@@ -542,12 +542,19 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       child: Icon(Icons.two_wheeler_outlined),
                     ),
                     title: Text(contrato.codigo),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            AssinaturaContratoPage(locacaoId: contrato.id),
-                      ),
-                    ),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              AssinaturaContratoPage(locacaoId: contrato.id),
+                        ),
+                      );
+                      if (!mounted || !authApi.autenticado) return;
+                      setState(() {
+                        _contratos = contratosApi.listar();
+                        _pagamentos = pagamentosApi.listar();
+                      });
+                    },
                     subtitle: Text(
                       '${_statusContrato(contrato)} • ${contrato.quantidadeDiarias} diária(s)',
                     ),

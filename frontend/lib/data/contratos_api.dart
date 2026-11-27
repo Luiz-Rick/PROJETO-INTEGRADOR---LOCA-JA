@@ -32,22 +32,53 @@ class Contrato {
   final bool documentoEmitido;
   final bool contratoAssinado;
 
-  factory Contrato.fromJson(Map<String, dynamic> json) => Contrato(
-    id: json['id_locacao'] as int,
-    codigo: json['codigo_contrato'] as String,
-    clienteId: json['id_cliente'] as int,
-    motocicletaId: json['id_motocicleta'] as int,
-    inicio: json['data_hora_inicio'] as String,
-    devolucaoPrevista: json['data_hora_devolucao_prevista'] as String,
-    valorBase: double.parse('${json['valor_base_locacao']}'),
-    quantidadeDiarias: json['quantidade_diarias'] as int,
-    status: json['status_locacao'] as String,
-    statusPagamento: json['status_pagamento'] as String? ?? 'SEM_PAGAMENTO',
-    documentoEmitido:
-        json['documento_emitido'] == true || json['documento_emitido'] == 1,
-    contratoAssinado:
-        json['contrato_assinado'] == true || json['contrato_assinado'] == 1,
-  );
+  factory Contrato.fromJson(Map<String, dynamic> json) {
+    int intValue(String key) {
+      final value = json[key];
+      if (value is int) return value;
+      if (value is num) return value.toInt();
+      final parsed = int.tryParse('$value');
+      if (parsed != null) return parsed;
+      throw FormatException('Campo $key inválido.');
+    }
+
+    String stringValue(String key) {
+      final value = json[key];
+      if (value == null || '$value'.trim().isEmpty) {
+        throw FormatException('Campo $key ausente.');
+      }
+      return '$value';
+    }
+
+    bool boolValue(String key) {
+      final value = json[key];
+      return value == true || value == 1 || value == '1' || value == 'true';
+    }
+
+    final valor = json['valor_base_locacao'];
+    final valorBase = valor is num
+        ? valor.toDouble()
+        : double.tryParse('$valor');
+    if (valorBase == null || !valorBase.isFinite) {
+      throw const FormatException('Campo valor_base_locacao inválido.');
+    }
+    return Contrato(
+      id: intValue('id_locacao'),
+      codigo: stringValue('codigo_contrato'),
+      clienteId: intValue('id_cliente'),
+      motocicletaId: intValue('id_motocicleta'),
+      inicio: stringValue('data_hora_inicio'),
+      devolucaoPrevista: stringValue('data_hora_devolucao_prevista'),
+      valorBase: valorBase,
+      quantidadeDiarias: intValue('quantidade_diarias'),
+      status: stringValue('status_locacao'),
+      statusPagamento: json['status_pagamento'] == null
+          ? 'SEM_PAGAMENTO'
+          : '${json['status_pagamento']}',
+      documentoEmitido: boolValue('documento_emitido'),
+      contratoAssinado: boolValue('contrato_assinado'),
+    );
+  }
 }
 
 class ContratosApi {
