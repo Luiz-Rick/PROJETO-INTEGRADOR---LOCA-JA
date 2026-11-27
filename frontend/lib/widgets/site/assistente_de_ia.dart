@@ -22,6 +22,7 @@ class _AssistantPanelState extends State<AssistantPanel> {
   ];
   var _open = false;
   var _typing = false;
+  Offset? _mobileLauncherPosition;
 
   @override
   void dispose() {
@@ -57,10 +58,55 @@ class _AssistantPanelState extends State<AssistantPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
+    final size = MediaQuery.sizeOf(context);
+    final width = size.width;
     final compact = width < 520;
 
     final insets = MediaQuery.viewInsetsOf(context);
+    if (compact && !_open) {
+      final launcherSize = 56.0;
+      final position =
+          _mobileLauncherPosition ??
+          Offset(
+            size.width - launcherSize - 16,
+            size.height - launcherSize - 24,
+          );
+      final left = position.dx
+          .clamp(8.0, size.width - launcherSize - 8)
+          .toDouble();
+      final top = position.dy
+          .clamp(8.0, size.height - launcherSize - 8)
+          .toDouble();
+      return Positioned(
+        left: left,
+        top: top,
+        child: GestureDetector(
+          onTap: () => setState(() => _open = true),
+          onPanUpdate: (details) {
+            final current = _mobileLauncherPosition ?? Offset(left, top);
+            setState(() {
+              _mobileLauncherPosition = Offset(
+                (current.dx + details.delta.dx)
+                    .clamp(8.0, size.width - launcherSize - 8)
+                    .toDouble(),
+                (current.dy + details.delta.dy)
+                    .clamp(8.0, size.height - launcherSize - 8)
+                    .toDouble(),
+              );
+            });
+          },
+          child: FloatingActionButton(
+            heroTag: 'loca-ai-open',
+            tooltip: 'Abrir LocaAI — arraste para mover',
+            onPressed: () => setState(() => _open = true),
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            elevation: 8,
+            child: const Icon(Icons.smart_toy_outlined),
+          ),
+        ),
+      );
+    }
     return Positioned(
       left: compact ? 8 : null,
       right: compact ? 8 : 22,
@@ -77,17 +123,6 @@ class _AssistantPanelState extends State<AssistantPanel> {
                   compact: compact,
                   onClose: () => setState(() => _open = false),
                   onSend: _send,
-                )
-              : compact
-              ? FloatingActionButton(
-                  key: const ValueKey('open'),
-                  heroTag: 'loca-ai-open',
-                  tooltip: 'Abrir LocaAI',
-                  onPressed: () => setState(() => _open = true),
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 8,
-                  child: const Icon(Icons.smart_toy_outlined),
                 )
               : ElevatedButton.icon(
                   key: const ValueKey('open'),
