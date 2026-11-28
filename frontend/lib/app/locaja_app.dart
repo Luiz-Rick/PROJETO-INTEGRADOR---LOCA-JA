@@ -250,6 +250,7 @@ class _LocaJAShell extends StatefulWidget {
 
 class _LocaJAShellState extends State<_LocaJAShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _assistantKey = GlobalKey<AssistantPanelState>();
   final List<String> _avisos = [];
   bool _avisoAgendado = false;
   late final List<Widget> _secoes;
@@ -315,7 +316,11 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           authApi: authApi,
         ),
         PerfilAcesso.vendedor => PainelVendedorPage(authApi: authApi),
-        _ => PerfilClientePage(repository: widget.repository, onNavigate: _go),
+        _ => PerfilClientePage(
+          repository: widget.repository,
+          onNavigate: _go,
+          onOpenAssistant: () => _assistantKey.currentState?.open(),
+        ),
       },
     );
   }
@@ -571,7 +576,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
                     ),
                   ],
                 ),
-                const AssistantPanel(),
+                AssistantPanel(key: _assistantKey),
               ],
             ),
           ),

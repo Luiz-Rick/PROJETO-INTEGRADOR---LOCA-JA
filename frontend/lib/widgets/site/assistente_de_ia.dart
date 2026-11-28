@@ -9,10 +9,10 @@ class AssistantPanel extends StatefulWidget {
   final IaApi? api;
 
   @override
-  State<AssistantPanel> createState() => _AssistantPanelState();
+  State<AssistantPanel> createState() => AssistantPanelState();
 }
 
-class _AssistantPanelState extends State<AssistantPanel> {
+class AssistantPanelState extends State<AssistantPanel> {
   final _controller = TextEditingController();
   final _messages = <_Message>[
     const _Message(
@@ -23,6 +23,11 @@ class _AssistantPanelState extends State<AssistantPanel> {
   var _open = false;
   var _typing = false;
   Offset? _mobileLauncherPosition;
+
+  /// Abre o atendimento a partir de qualquer área do aplicativo.
+  void open() {
+    if (mounted) setState(() => _open = true);
+  }
 
   @override
   void dispose() {

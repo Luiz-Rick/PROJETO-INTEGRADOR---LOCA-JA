@@ -17,10 +17,12 @@ class PerfilClientePage extends StatefulWidget {
     super.key,
     required this.repository,
     required this.onNavigate,
+    this.onOpenAssistant,
   });
 
   final LocaJaRepository repository;
   final ValueChanged<AppPage> onNavigate;
+  final VoidCallback? onOpenAssistant;
 
   @override
   State<PerfilClientePage> createState() => _PerfilClientePageState();
@@ -467,7 +469,7 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
             _quickAction(
               Icons.support_agent_rounded,
               'Atendimento',
-              () => _indisponivel('Atendimento'),
+              () => widget.onOpenAssistant?.call(),
             ),
           ],
         ),
