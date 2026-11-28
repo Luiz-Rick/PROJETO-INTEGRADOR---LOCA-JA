@@ -3,11 +3,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'contrato_html_renderer.dart';
 import 'contrato_pdf_viewer.dart';
 
 class ContratoLeitura extends StatelessWidget {
-  const ContratoLeitura({super.key, required this.bytes});
+  const ContratoLeitura({super.key, required this.bytes, this.html});
   final Uint8List bytes;
+  final String? html;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +51,9 @@ class ContratoLeitura extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: ContratoPdfViewer(key: ValueKey(bytes), bytes: bytes),
+            child: html == null
+                ? ContratoPdfViewer(key: ValueKey(bytes), bytes: bytes)
+                : ContratoHtmlRenderer(key: ValueKey(html), html: html!),
           ),
         ],
       ),

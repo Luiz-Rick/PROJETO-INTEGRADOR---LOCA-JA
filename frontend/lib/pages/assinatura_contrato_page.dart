@@ -391,7 +391,14 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                   height: 620,
                   child: _pdfBytes == null
                       ? const Center(child: CircularProgressIndicator())
-                      : ContratoLeitura(bytes: _pdfBytes!),
+                      : ContratoLeitura(
+                          bytes: _pdfBytes!,
+                          // O contrato ainda não assinado é mostrado a partir
+                          // do HTML imutável que originou o PDF. Após a
+                          // aprovação, o PDF assinado continua sendo a fonte
+                          // para preservar o recibo de assinatura.
+                          html: concluido ? null : document['html'] as String?,
+                        ),
                 ),
                 if (!concluido && !emAnalise) ...[
                   const Divider(height: 32),
