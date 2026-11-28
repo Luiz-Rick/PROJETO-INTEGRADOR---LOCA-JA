@@ -964,8 +964,6 @@ class _ExtrasList extends StatelessWidget {
             for (final option in const [
               ('CARTAO_CREDITO', 'Cartão de crédito', Icons.credit_card),
               ('PIX', 'PIX', Icons.qr_code_2),
-              ('DINHEIRO', 'Dinheiro', Icons.payments_outlined),
-              ('BOLETO', 'Boleto', Icons.receipt_long_outlined),
             ])
               ChoiceChip(
                 selected: formaPagamento == option.$1,
