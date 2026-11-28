@@ -31,7 +31,6 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
   List<AdminCadastro> _cadastros = const [];
   String? _erroDashboard;
   String? _erroCadastros;
-  bool _mostrarReservas = false;
 
   @override
   void initState() {
@@ -74,6 +73,60 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
         leading: const Icon(Icons.warning_amber_outlined),
         title: const Text('Métricas indisponíveis'),
         subtitle: Text(_erroDashboard!),
+      ),
+    );
+  }
+
+  String _statusReserva(dynamic valor) {
+    final texto = '$valor'.replaceAll('_', ' ').toLowerCase().trim();
+    if (texto.isEmpty || texto == 'null') return 'Sem status';
+    return texto[0].toUpperCase() + texto.substring(1);
+  }
+
+  Future<void> _mostrarReservasDialog(
+    BuildContext context,
+    List<Map<String, dynamic>> reservas,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clientes com motos reservadas'),
+        content: SizedBox(
+          width: 520,
+          child: reservas.isEmpty
+              ? const Text('Nenhuma reserva pendente ou confirmada.')
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 420),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: reservas.length,
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1),
+                    itemBuilder: (_, index) {
+                      final reserva = reservas[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.person_outline),
+                        title: Text('${reserva['nome_cliente'] ?? 'Cliente'}'),
+                        subtitle: Text(
+                          '${reserva['motocicleta'] ?? 'Motocicleta'} • '
+                          '${reserva['codigo_contrato'] ?? 'Reserva'}',
+                        ),
+                        trailing: Text(
+                          _statusReserva(reserva['status_locacao']),
+                          textAlign: TextAlign.end,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Fechar'),
+          ),
+        ],
       ),
     );
   }
@@ -233,9 +286,7 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                         title: 'Motos reservadas',
                         value: '$motosReservadas',
                         icon: Icons.event_available_outlined,
-                        onTap: () => setState(
-                          () => _mostrarReservas = !_mostrarReservas,
-                        ),
+                        onTap: () => _mostrarReservasDialog(context, reservas),
                       ),
                       _MetricCard(
                         title: 'Motos em locação',
@@ -251,7 +302,6 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                   ),
                 ),
               ),
-              if (_mostrarReservas) _ReservasAdminCard(reservas: reservas),
               const SizedBox(height: 24),
               if (widget.authApi != null)
                 _ProximasDevolucoesAdmin(dashboard: dashboard),
@@ -791,6 +841,9 @@ class _HistoricoFinanceiroAdminState extends State<_HistoricoFinanceiroAdmin> {
                       ? Colors.amber
                       : Colors.red;
                   return ListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    minVerticalPadding: 4,
                     contentPadding: const EdgeInsets.symmetric(vertical: 4),
                     leading: CircleAvatar(
                       backgroundColor: cor.withValues(alpha: 0.12),
@@ -805,12 +858,16 @@ class _HistoricoFinanceiroAdminState extends State<_HistoricoFinanceiroAdmin> {
                     ),
                     title: Text(
                       '${registro['cliente'] ?? 'Cliente'} • ${registro['motocicleta'] ?? 'Motocicleta'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
                       '${registro['codigo_contrato'] ?? 'Locação ${registro['id_locacao']}'} • '
                       '${registro['forma_pagamento'] ?? '-'} • '
                       '${_data(registro['data_venda'])}'
                       '${motivo.isEmpty ? '' : '\nMotivo: $motivo'}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     trailing: SizedBox(
                       width: 132,
@@ -1607,6 +1664,7 @@ class _MetricCard extends StatelessWidget {
     padding: const EdgeInsets.only(right: 14),
     child: SizedBox(
       width: 250,
+      height: 116,
       child: Card(
         child: InkWell(
           onTap: onTap,
@@ -1629,14 +1687,6 @@ class _MetricCard extends StatelessWidget {
                         title,
                         style: const TextStyle(color: AppColors.muted),
                       ),
-                      if (onTap != null)
-                        const Text(
-                          'Toque ou clique para ver detalhes',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 11,
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -1645,37 +1695,6 @@ class _MetricCard extends StatelessWidget {
           ),
         ),
       ),
-    ),
-  );
-}
-
-class _ReservasAdminCard extends StatelessWidget {
-  const _ReservasAdminCard({required this.reservas});
-
-  final List<Map<String, dynamic>> reservas;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: ExpansionTile(
-      initiallyExpanded: true,
-      leading: const Icon(Icons.event_available_outlined),
-      title: const Text('Clientes com motos reservadas'),
-      subtitle: Text('${reservas.length} reserva(s) ativa(s)'),
-      children: [
-        if (reservas.isEmpty)
-          const ListTile(title: Text('Nenhuma reserva pendente ou confirmada.'))
-        else
-          for (final reserva in reservas)
-            ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: Text('${reserva['nome_cliente'] ?? 'Cliente'}'),
-              subtitle: Text(
-                '${reserva['motocicleta'] ?? 'Motocicleta'} • '
-                '${reserva['codigo_contrato'] ?? 'Reserva'}',
-              ),
-              trailing: Text('${reserva['status_locacao'] ?? ''}'),
-            ),
-      ],
     ),
   );
 }
