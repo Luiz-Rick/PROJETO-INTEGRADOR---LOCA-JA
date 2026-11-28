@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Documento de implantação em nuvem do projeto LocaJá para o Projeto Integrador UNINASSAU 2026.2.">
+  <title>LocaJá — Implantação em Nuvem</title>
+  <style>
+    :root { --paper:#fff; --ink:#000; --screen:#e6e6e6; --line:#000; --soft:#f2f2f2; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:20px; }
+    body { margin:0; color:var(--ink); background:var(--screen); font-family:"Times New Roman",Times,serif; font-size:12pt; line-height:1.5; }
+    .document { position:relative; width:210mm; max-width:100%; margin:12mm auto; background:var(--paper); box-shadow:0 2px 14px rgba(0,0,0,.18); }
+    .watermark { position:fixed; z-index:2; top:52%; left:50%; width:105mm; max-width:58vw; height:auto; opacity:.055; filter:grayscale(1); mix-blend-mode:multiply; transform:translate(-50%,-50%); pointer-events:none; user-select:none; }
+    .cover,.toolbar,main,footer { position:relative; z-index:1; }
+    .cover { display:flex; flex-direction:column; min-height:297mm; padding:30mm 20mm 20mm 30mm; text-align:center; }
+    .institution-logo { display:block; width:62mm; max-width:64%; height:auto; margin:0 auto 7mm; }
+    .institution,.course { margin:0; font-size:12pt; line-height:1.5; text-align:center; text-indent:0; text-transform:uppercase; }
+    .institution { font-weight:700; }
+    .students { margin:15mm auto 0; text-align:center; }
+    .student { margin:0; line-height:1.5; text-align:center; text-indent:0; }
+    .student-number { display:inline-block; min-width:25mm; margin-left:4mm; font-variant-numeric:tabular-nums; }
+    .cover-title { margin:auto 0 0; font-size:14pt; font-weight:700; line-height:1.5; text-transform:uppercase; }
+    .cover-subtitle,.project-name,.discipline,.place { text-align:center; text-indent:0; }
+    .cover-subtitle { margin:3mm 0 0; }
+    .project-name { margin:15mm 0 0; font-weight:700; text-transform:uppercase; }
+    .discipline { margin:auto 0 0; }
+    .place { margin:12mm 0 0; line-height:1.5; text-transform:uppercase; }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8mm 20mm 8mm 30mm; border-top:1px solid var(--line); border-bottom:1px solid var(--line); font-family:Arial,sans-serif; }
+    .toolbar p { margin:0; font-size:9pt; text-indent:0; }
+    button { padding:9px 13px; color:#fff; background:#000; border:0; cursor:pointer; font:700 9pt Arial,sans-serif; }
+    main { padding:30mm 20mm 20mm 30mm; }
+    .toc-title { margin:0 0 18pt; font-size:12pt; text-align:center; text-transform:uppercase; }
+    .toc { margin:0 0 35mm; }
+    .toc a { display:block; padding:2pt 0; color:#000; text-decoration:none; text-transform:uppercase; }
+    section { margin-top:36pt; }
+    h2 { margin:0 0 18pt; font-size:12pt; line-height:1.5; text-transform:uppercase; }
+    h3 { margin:18pt 0 9pt; font-size:12pt; line-height:1.5; }
+    p { margin:0 0 9pt; text-align:justify; text-indent:1.25cm; }
+    .no-indent { text-indent:0; }
+    .lead { font-size:12pt; }
+    ul,ol { margin:0 0 9pt; padding-left:1.25cm; }
+    li { text-align:justify; }
+    .table-wrap { overflow-x:auto; margin:9pt 0 4pt; }
+    table { width:100%; min-width:0; border-collapse:collapse; }
+    caption { margin-bottom:6pt; font-size:10pt; text-align:left; }
+    th,td { padding:5pt 6pt; border:1px solid var(--line); font-size:10pt; line-height:1.25; text-align:left; vertical-align:top; }
+    th { background:var(--soft); font-weight:700; }
+    .source { margin:4pt 0 12pt; font-size:10pt; line-height:1; text-align:left; text-indent:0; }
+    .step-list { margin:0; padding-left:18px; }
+    .step-list li { margin-bottom:3pt; }
+    .note { padding:8pt 10pt; margin:12pt 0; border:1px solid #000; background:var(--soft); }
+    .note p { margin:0; text-indent:0; }
+    .checklist td:first-child { width:12%; text-align:center; }
+    .code { font-family:Consolas,"Courier New",monospace; font-size:9pt; }
+    footer { display:flex; justify-content:space-between; gap:12px; padding:10mm 20mm 10mm 30mm; border-top:1px solid #000; font-size:10pt; }
+    footer p { margin:0; text-indent:0; }
+    @media (max-width:800px) { .document{width:100%;margin:0;box-shadow:none}.cover{min-height:100vh;padding:25mm 16mm}main{padding:25mm 16mm}table{min-width:760px} }
+    @media print {
+      @page { size:A4 portrait; margin:30mm 20mm 20mm 30mm; }
+      body { background:#fff; }
+      .document { width:auto; max-width:none; margin:0; box-shadow:none; }
+      .cover { min-height:247mm; padding:0; break-after:page; }
+      .toolbar { display:none; } main { padding:0; } .toc { break-after:page; }
+      section { break-before:page; margin-top:0; } table,tr { break-inside:avoid; }
+      .table-wrap { overflow:visible; } footer { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <article class="document">
+    <img class="watermark" src="https://vest.uninassau.edu.br/logos/uninassau/light.svg" alt="" aria-hidden="true">
+    <header class="cover">
+      <img class="institution-logo" src="https://vest.uninassau.edu.br/logos/uninassau/light.svg" alt="Logotipo oficial da UNINASSAU">
+      <p class="institution">Faculdade Maurício de Nassau – UNINASSAU</p>
+      <p class="course">Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas</p>
+      <div class="students" aria-label="Alunos responsáveis pelo projeto">
+        <p class="student">Bryney Nascimento Rodrigues <span class="student-number">03353241</span></p>
+        <p class="student">João Henrique Souza de Melo <span class="student-number">03359749</span></p>
+        <p class="student">Joelyssom Batista da Costa <span class="student-number">03356649</span></p>
+        <p class="student">Luiz Henrique da Silva Pereira <span class="student-number">03359730</span></p>
+        <p class="student">Miguel Santos do Nascimento <span class="student-number">03356876</span></p>
+      </div>
+      <h1 class="cover-title">Implantação em Nuvem</h1>
+      <p class="cover-subtitle">Planejamento, configuração, publicação e validação</p>
+      <p class="project-name">Projeto LocaJá</p>
+      <p class="discipline">Engenharia de Requisitos, Teste e Qualidade de Software</p>
+      <p class="place">João Pessoa – PB<br>2026.2</p>
+    </header>
+
+    <div class="toolbar">
+      <p>Guia operacional para publicação segura e verificável do LocaJá.</p>
+      <button type="button" onclick="window.print()">Imprimir / salvar em PDF</button>
+    </div>
+
+    <main>
+      <h2 class="toc-title">Sumário</h2>
+      <nav class="toc" aria-label="Sumário">
+        <a href="#identificacao">1. Identificação do projeto</a>
+        <a href="#arquitetura">2. Arquitetura da solução</a>
+        <a href="#preparacao">3. Pré-requisitos</a>
+        <a href="#configuracao">4. Configuração de ambientes</a>
+        <a href="#banco">5. Banco de dados e migrações</a>
+        <a href="#backend">6. Publicação do backend</a>
+        <a href="#frontend">7. Publicação do frontend</a>
+        <a href="#validacao">8. Validação pós-publicação</a>
+        <a href="#seguranca">9. Segurança e operação</a>
+        <a href="#rollback">10. Rollback e encerramento</a>
+      </nav>
+
+      <section id="identificacao">
+        <h2>1. Identificação do projeto</h2>
+        <div class="table-wrap"><table>
+          <caption>Quadro 1 – Identificação da implantação</caption>
+          <tbody>
+            <tr><th>Campo</th><th>Descrição</th></tr>
+            <tr><td>Projeto</td><td>LocaJá – plataforma de locação de motocicletas.</td></tr>
+            <tr><td>Equipe</td><td>Bryney Nascimento Rodrigues – 03353241<br>João Henrique Souza de Melo – 03359749<br>Joelyssom Batista da Costa – 03356649<br>Luiz Henrique da Silva Pereira – 03359730<br>Miguel Santos do Nascimento – 03356876</td></tr>
+            <tr><td>Professora</td><td>Mariana Meirelles de Mello Oliveira.</td></tr>
+            <tr><td>Tecnologias</td><td>Flutter/Dart, HTML, CSS, Python, Flask, MySQL, REST/JSON, JWT, GitHub e serviços de hospedagem em nuvem.</td></tr>
+            <tr><td>Versão de referência</td><td>Backend: <span class="code">0814691</span> · Frontend: <span class="code">e2a03b1</span> · atualização de 28/11/2026.</td></tr>
+            <tr><td>Ambiente</td><td>Produção deve utilizar HTTPS, banco MySQL gerenciado, armazenamento persistente e variáveis secretas configuradas no provedor. O backend publicado atualmente utiliza endereço Railway documentado no frontend.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="source">Fonte: elaboração própria (2026).</p>
+      </section>
+
+      <section id="arquitetura">
+        <h2>2. Arquitetura da solução</h2>
+        <p class="lead">A implantação é dividida em uma aplicação cliente, uma API protegida e um banco relacional. O cliente nunca acessa diretamente o MySQL e não recebe chaves privadas.</p>
+        <div class="table-wrap"><table>
+          <caption>Quadro 2 – Componentes da arquitetura em nuvem</caption>
+          <thead><tr><th>Componente</th><th>Responsabilidade</th><th>Requisito de publicação</th></tr></thead>
+          <tbody>
+            <tr><td>Frontend Flutter Web</td><td>Catálogo, simulação, autenticação, perfil, contratos, assinatura e painéis.</td><td>Publicar artefatos web por HTTPS e configurar a URL pública da API com <span class="code">LOCAJA_API_URL</span>.</td></tr>
+            <tr><td>Backend Flask</td><td>Regras de negócio, autorização, reservas, pagamentos, contratos, auditoria e integração com serviços.</td><td>Executar com Gunicorn em processo gerenciado, com health check e reinício automático.</td></tr>
+            <tr><td>MySQL</td><td>Persistência de clientes, frota, reservas, locações, pagamentos e contratos.</td><td>Usar banco gerenciado, TLS quando exigido, backup e usuário com privilégio mínimo.</td></tr>
+            <tr><td>Armazenamento privado</td><td>Fotos cadastrais e evidências contratuais.</td><td>Usar volume persistente ou storage configurado; nunca depender do disco efêmero do container.</td></tr>
+            <tr><td>Serviços externos</td><td>SMTP/e-mail, provedor de pagamento, Resend e LocaAI quando habilitados.</td><td>Configurar credenciais somente no ambiente do backend e validar cada integração separadamente.</td></tr>
+            <tr><td>Repositórios GitHub</td><td>Versionamento independente do frontend e backend.</td><td>Publicar somente código e documentação; segredos, backups e arquivos .env ficam fora do Git.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="source">Fonte: elaboração própria (2026).</p>
+        <div class="note"><p><strong>Nota:</strong> o ambiente de desenvolvimento pode usar Highway ou execução local. A publicação não deve depender de Firebase Hosting, pois o fluxo atual utiliza a infraestrutura definida para cada serviço e o backend Railway documentado.</p></div>
+      </section>
+
+      <section id="preparacao">
+        <h2>3. Pré-requisitos</h2>
+        <h3>3.1 Recursos e acessos</h3>
+        <ol class="step-list">
+          <li>Repositórios GitHub atualizados, com branch de publicação revisada e commits identificados.</li>
+          <li>Projeto ou serviço de hospedagem do backend com Python compatível, processo Gunicorn e acesso às variáveis de ambiente.</li>
+          <li>Banco MySQL de homologação separado do banco de produção, com backup e restauração testados.</li>
+          <li>Domínio ou URL HTTPS para a API e endereço HTTPS para o frontend.</li>
+          <li>Acessos administrativos ao provedor de nuvem, ao banco, ao e-mail, ao armazenamento e ao provedor financeiro, conforme o escopo habilitado.</li>
+          <li>Conta de teste de cliente, conta de equipe e conta de administrador sem dados pessoais reais.</li>
+        </ol>
+        <h3>3.2 Estrutura de arquivos obrigatória</h3>
+        <div class="table-wrap"><table>
+          <caption>Quadro 3 – Arquivos que devem acompanhar a publicação</caption>
+          <thead><tr><th>Parte</th><th>Arquivos ou diretórios</th><th>Motivo</th></tr></thead>
+          <tbody>
+            <tr><td>Backend</td><td><span class="code">app.py</span>, <span class="code">routes/</span>, <span class="code">services/</span>, <span class="code">database/</span>, <span class="code">templates/</span>, <span class="code">requirements.txt</span>, <span class="code">requirements.lock.txt</span> e <span class="code">railpack.json</span>.</td><td>A API, as regras, os templates contratuais, as migrações e as dependências precisam ser publicados juntos.</td></tr>
+            <tr><td>Frontend</td><td>Projeto Flutter, <span class="code">lib/</span>, <span class="code">assets/</span>, <span class="code">web/</span> e <span class="code">pubspec.yaml</span>.</td><td>O catálogo, as telas, imagens e configuração de build são partes da mesma versão.</td></tr>
+            <tr><td>Documentação</td><td>API, requisitos, testes manuais, implantação e contrato.</td><td>Permite reproduzir, auditar e validar a publicação.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="source">Fonte: elaboração própria (2026).</p>
+      </section>
+
+      <section id="configuracao">
+        <h2>4. Configuração de ambientes</h2>
+        <p>Os valores abaixo são nomes de configuração. As credenciais reais devem ser cadastradas somente no cofre de variáveis do provedor, nunca neste documento ou no repositório.</p>
+        <div class="table-wrap"><table>
+          <caption>Quadro 4 – Variáveis de ambiente por finalidade</caption>
+          <thead><tr><th>Grupo</th><th>Variáveis principais</th><th>Obrigatoriedade e cuidado</th></tr></thead>
+          <tbody>
+            <tr><td>Banco</td><td><span class="code">DB_HOST</span>, <span class="code">DB_PORT</span>, <span class="code">DB_USER</span>, <span class="code">DB_PASSWORD</span>, <span class="code">DB_NAME</span>, <span class="code">DB_SSL_CA</span>.</td><td>Obrigatórias; apontar primeiro para homologação e confirmar o nome real do banco.</td></tr>
+            <tr><td>Segurança</td><td><span class="code">JWT_SECRET_KEY</span>, <span class="code">FLASK_SECRET_KEY</span>, <span class="code">APP_ENV</span>, <span class="code">CORS_ORIGINS</span>, <span class="code">TRUSTED_PROXY_HOPS</span>.</td><td>Chaves longas e diferentes; produção exige origens HTTPS explícitas.</td></tr>
+            <tr><td>Armazenamento</td><td><span class="code">UPLOAD_FOLDER</span>, <span class="code">FIREBASE_CREDENCIAIS</span>, <span class="code">FIREBASE_STORAGE_BUCKET</span>.</td><td>Usar volume persistente ou storage privado. Não salvar evidência em caminho efêmero.</td></tr>
+            <tr><td>E-mail</td><td><span class="code">MAIL_SERVER</span>, <span class="code">MAIL_PORT</span>, <span class="code">MAIL_USERNAME</span>, <span class="code">MAIL_PASSWORD</span>, <span class="code">MAIL_DEFAULT_SENDER</span>, TLS/SSL.</td><td>Homologar envio e worker de contratos sem exibir credenciais nos logs.</td></tr>
+            <tr><td>Recuperação</td><td><span class="code">RESEND_API_KEY</span>, <span class="code">RESEND_FROM_EMAIL</span>.</td><td>Usar domínio verificado no provedor e testar resposta sem revelar o token.</td></tr>
+            <tr><td>Pagamentos</td><td><span class="code">PAYMENTS_WEBHOOK_SECRET</span> e credenciais do provedor adotado.</td><td>Webhook deve usar assinatura HMAC; solicitação de checkout não confirma pagamento.</td></tr>
+            <tr><td>IA</td><td><span class="code">GEMINI_API_KEY</span>, <span class="code">GEMINI_MODEL</span>, <span class="code">IA_TIMEOUT</span>.</td><td>Opcional; sem chave a IA deve responder indisponível, sem expor detalhes do provedor.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="source">Fonte: elaboração própria (2026).</p>
+      </section>
+
+      <section id="banco">
+        <h2>5. Banco de dados e migrações</h2>
+        <h3>5.1 Procedimento seguro</h3>
+        <ol class="step-list">
+          <li>Gerar backup completo do banco de destino, incluindo dados, views, índices e triggers.</li>
+          <li>Restaurar o backup em uma base separada e confirmar que a restauração pode ser lida.</li>
+          <li>Configurar as variáveis do banco de homologação no ambiente local do backend.</li>
+          <li>Executar <span class="code">python migrate.py --plan</span> para listar versões pendentes sem escrever.</li>
+          <li>Executar <span class="code">python migrate.py</span> apenas após revisar o plano.</li>
+          <li>Executar <span class="code">python migrate.py --check</span> e confirmar as migrações obrigatórias.</li>
+          <li>Validar login, cadastros, frota, reservas, contratos, pagamentos e devoluções na cópia.</li>
+          <li>Repetir a aplicação em uma janela de manutenção no destino de produção, com os workers antigos parados.</li>
+        </ol>
+        <div class="note"><p><strong>Proibição:</strong> não executar <span class="code">--init</span> em banco existente, não marcar migração manualmente e não executar o arquivo SQL recebido inteiro como se fosse uma atualização.</p></div>
+        <h3>5.2 Verificação reproduzível</h3>
+        <p class="no-indent code">python scripts/run_mysql_tests.py --mysqld "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe" --production-schema</p>
+        <p>O runner usa instância MySQL isolada, dados sintéticos e diretório temporário. Ele não substitui backup, homologação ou autorização para alterar o banco real.</p>
+      </section>
+
+      <section id="backend">
+        <h2>6. Publicação do backend</h2>
+        <ol class="step-list">
+          <li>Selecionar o commit revisado do repositório do servidor e confirmar que os testes de CI estão verdes.</li>
+          <li>Configurar o serviço para instalar as dependências de <span class="code">requirements.txt</span> usando as restrições de <span class="code">requirements.lock.txt</span>.</li>
+          <li>Configurar o comando de inicialização: <span class="code">gunicorn -c gunicorn.conf.py app:app</span>.</li>
+          <li>Inserir as variáveis de produção no painel do serviço, mantendo chaves fora do GitHub.</li>
+          <li>Configurar health check para <span class="code">GET /api/status</span>. A resposta esperada é HTTP 200 com <span class="code">status: ok</span> e <span class="code">database: ok</span>.</li>
+          <li>Publicar primeiro em homologação e validar os casos do documento de testes manuais.</li>
+          <li>Promover a mesma versão para produção, sem recompilar com arquivos ou variáveis diferentes.</li>
+        </ol>
+        <div class="table-wrap"><table>
+          <caption>Quadro 5 – Critérios de saúde do backend</caption>
+          <thead><tr><th>Verificação</th><th>Resultado esperado</th></tr></thead>
+          <tbody>
+            <tr><td>Rota raiz</td><td>API responde sem expor segredos.</td></tr>
+            <tr><td><span class="code">/api/status</span></td><td>Banco conectado e versões de migração obrigatórias presentes.</td></tr>
+            <tr><td>HTTPS e CORS</td><td>Origem do frontend aceita; HTTP inseguro rejeitado em produção.</td></tr>
+            <tr><td>Login</td><td>Cliente, equipe e administrador acessam apenas as áreas permitidas.</td></tr>
+            <tr><td>Contrato</td><td>PDF apresentado, baixado e assinado preserva o mesmo documento-base.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="source">Fonte: elaboração própria (2026).</p>
+      </section>
+
+      <section id="frontend">
+        <h2>7. Publicação do frontend</h2>
+        <ol class="step-list">
+          <li>Executar <span class="code">flutter pub get</span> no projeto Flutter.</li>
+          <li>Executar <span class="code">flutter analyze</span> e os testes Flutter.</li>
+          <li>Gerar o build web com a URL HTTPS correta da API, por exemplo: <span class="code">flutter build web --release --dart-define=LOCAJA_API_URL=https://api.exemplo</span>.</li>
+          <li>Publicar o conteúdo de <span class="code">build/web</span> em hospedagem HTTPS com fallback para <span class="code">index.html</span> nas rotas do aplicativo.</li>
+          <li>Configurar cache com cuidado: arquivos versionados podem ter cache longo, mas <span class="code">index.html</span> deve ser atualizado imediatamente após cada publicação.</li>
+          <li>Validar o catálogo, a quantidade de motos, a reserva, o contrato e a assinatura em navegador desktop e Android.</li>
+        </ol>
+        <div class="note"><p><strong>Importante:</strong> a URL da API é pública, mas tokens, senhas, chaves de banco, chaves de cifra e credenciais de serviços jamais devem ser embutidos no Flutter.</p></div>
+      </section>
+
+      <section id="validacao">
+        <h2>8. Validação pós-publicação</h2>
+        <div class="table-wrap"><table class="checklist">
+          <caption>Quadro 6 – Checklist de aceitação da implantação</caption>
+          <thead><tr><th>OK</th><th>Verificação</th><th>Responsável / data</th></tr></thead>
+          <tbody>
+            <tr><td>☐</td><td>Frontend abre por HTTPS e carrega os assets.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Frontend consulta <span class="code">/api/status</span> e o banco aparece saudável.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Catálogo mostra quantidade total e disponível da frota.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Reserva diminui a disponibilidade sem permitir sobreposição.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Painel administrativo mostra disponíveis, reservadas, locadas e em manutenção.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Cadastro e upload de documentos funcionam em storage persistente.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Contrato apresenta locais, valor por extenso e forma de pagamento.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Visualização e download usam o mesmo PDF.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Assinatura fica em análise até conferência humana.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>PDF assinado preserva as páginas originais e manifesto valida.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Pagamentos só confirmam por webhook autenticado.</td><td>A preencher.</td></tr>
+            <tr><td>☐</td><td>Logs não exibem senhas, tokens, chaves ou dados pessoais desnecessários.</td><td>A preencher.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="source">Fonte: elaboração própria (2026).</p>
+      </section>
+
+      <section id="seguranca">
+        <h2>9. Segurança e operação</h2>
+        <ul>
+          <li>Manter segredos exclusivamente no ambiente protegido do provedor.</li>
+          <li>Usar HTTPS, CORS restrito e menor privilégio no banco.</li>
+          <li>Não publicar backups, fotos, documentos, arquivos <span class="code">.env</span> ou tokens.</li>
+          <li>Conferir armazenamento persistente antes de aceitar uploads de produção.</li>
+          <li>Monitorar health check, erros 5xx, conexões com o banco, fila de e-mails e webhooks.</li>
+          <li>Revisar logs sem incluir senha, hash de senha, foto facial, coordenadas ou documentos completos.</li>
+          <li>Aplicar atualizações de dependência em homologação antes de promover a produção.</li>
+          <li>Executar backups periódicos e testar restauração em ambiente separado.</li>
+        </ul>
+        <div class="note"><p><strong>Responsabilidade:</strong> publicar a aplicação não substitui homologação de pagamentos, aprovação jurídica das cláusulas, política de privacidade, autorização para tratamento de dados ou teste de restauração.</p></div>
+      </section>
+
+      <section id="rollback">
+        <h2>10. Rollback e encerramento</h2>
+        <ol class="step-list">
+          <li>Interromper a promoção e registrar horário, commit, serviço afetado e mensagem observada.</li>
+          <li>Se o problema for somente no frontend, voltar o artefato web anterior e invalidar o cache de <span class="code">index.html</span>.</li>
+          <li>Se o problema for no backend, voltar para a versão compatível com o schema atual. Não executar código antigo se a migração removeu estruturas que ele dependia.</li>
+          <li>Se a migração já tiver sido aplicada, não tentar desfazê-la com comandos manuais. Restaurar o backup somente com plano aprovado e versão compatível.</li>
+          <li>Revalidar <span class="code">/api/status</span>, login, catálogo, reservas e contratos antes de reabrir o atendimento.</li>
+          <li>Registrar a causa, o impacto, o horário de recuperação e a ação preventiva no histórico de implantação.</li>
+        </ol>
+        <h3>10.1 Critério de conclusão</h3>
+        <p>A implantação será considerada concluída quando frontend e backend estiverem acessíveis por HTTPS, o health check estiver saudável, o banco estiver na versão esperada, o checklist estiver preenchido e os casos críticos de catálogo, reserva, pagamento, contrato e assinatura tiverem sido executados em ambiente de homologação.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p><strong>LOCAJÁ</strong> · Documento de Implantação em Nuvem</p>
+      <p>Versão 1.0 · 28/11/2026</p>
+    </footer>
+  </article>
+</body>
+</html>
