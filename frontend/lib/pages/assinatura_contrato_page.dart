@@ -25,6 +25,8 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
   final _senha = TextEditingController();
   final _nomeAssinatura = TextEditingController();
   Map<String, dynamic>? _documento;
+  Uint8List? _pdfBytes;
+  bool _pdfAssinado = false;
   Uint8List? _foto;
   Map<String, Object?>? _localizacao;
   String? _erro;
@@ -80,9 +82,17 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
 
   Future<void> _carregar() => _executar(() async {
     final value = await _api.documento(widget.locacaoId);
+    final signature = value['assinatura'];
+    final signed = signature is Map && signature['status'] == 'ASSINADO';
+    final pdf = await _api.baixarPdf(
+      value['id_documento'] as String,
+      assinado: signed,
+    );
     if (mounted) {
       setState(() {
         _documento = value;
+        _pdfBytes = pdf;
+        _pdfAssinado = signed;
       });
     }
   });
@@ -251,10 +261,12 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
   });
 
   Future<void> _baixar(bool signed) => _executar(() async {
-    final bytes = await _api.baixarPdf(
-      _documento!['id_documento'] as String,
-      assinado: signed,
-    );
+    final bytes = _pdfBytes != null && _pdfAssinado == signed
+        ? _pdfBytes!
+        : await _api.baixarPdf(
+            _documento!['id_documento'] as String,
+            assinado: signed,
+          );
     final name = signed ? 'contrato-assinado' : 'contrato-para-leitura';
     final mobile =
         !kIsWeb &&
@@ -372,14 +384,14 @@ class _AssinaturaContratoPageState extends State<AssinaturaContratoPage> {
                 ),
                 const Divider(height: 32),
                 const Text(
-                  'Leia o contrato abaixo. O PDF completo continua disponível para download.',
+                  'Leia abaixo o mesmo arquivo PDF que será baixado e preservado na assinatura.',
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 620,
-                  child: ContratoLeitura(
-                    html: '${document['html'] ?? document['texto'] ?? ''}',
-                  ),
+                  child: _pdfBytes == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : ContratoLeitura(bytes: _pdfBytes!),
                 ),
                 if (!concluido && !emAnalise) ...[
                   const Divider(height: 32),

@@ -1,24 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import 'contrato_html_renderer.dart';
+import 'contrato_pdf_viewer.dart';
 
-class ContratoLeitura extends StatefulWidget {
-  const ContratoLeitura({super.key, required this.html});
-  final String html;
-
-  @override
-  State<ContratoLeitura> createState() => _ContratoLeituraState();
-}
-
-class _ContratoLeituraState extends State<ContratoLeitura> {
-  final _scrollController = ScrollController();
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
+class ContratoLeitura extends StatelessWidget {
+  const ContratoLeitura({super.key, required this.bytes});
+  final Uint8List bytes;
 
   @override
   Widget build(BuildContext context) {
@@ -60,18 +49,7 @@ class _ContratoLeituraState extends State<ContratoLeitura> {
             ),
           ),
           Expanded(
-            child: Scrollbar(
-              controller: _scrollController,
-              thumbVisibility: true,
-              child: SingleChildScrollView(
-                controller: _scrollController,
-                padding: const EdgeInsets.fromLTRB(28, 24, 28, 36),
-                child: SizedBox(
-                  height: 900,
-                  child: ContratoHtmlRenderer(html: widget.html),
-                ),
-              ),
-            ),
+            child: ContratoPdfViewer(key: ValueKey(bytes), bytes: bytes),
           ),
         ],
       ),
