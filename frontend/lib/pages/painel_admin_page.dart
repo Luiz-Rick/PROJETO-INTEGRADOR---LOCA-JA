@@ -741,6 +741,8 @@ class _HistoricoFinanceiroAdminState extends State<_HistoricoFinanceiroAdmin> {
         subtitle: Text(
           '${widget.dashboard?['vendas_mes'] ?? 0} vendas confirmadas ou estornadas • '
           '$devolucoes devoluções • ${_dinheiro(devolvido)} devolvido',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
         children: [
           Padding(
@@ -811,16 +813,26 @@ class _HistoricoFinanceiroAdminState extends State<_HistoricoFinanceiroAdmin> {
                       '${motivo.isEmpty ? '' : '\nMotivo: $motivo'}',
                     ),
                     trailing: SizedBox(
-                      width: 150,
+                      width: 132,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(
-                            _dinheiro(registro['valor']),
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              _dinheiro(registro['valor']),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
-                          Text(status, style: TextStyle(color: cor)),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(status, style: TextStyle(color: cor)),
+                          ),
                         ],
                       ),
                     ),
