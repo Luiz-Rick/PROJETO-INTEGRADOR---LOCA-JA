@@ -17,6 +17,7 @@ class Contrato {
     this.clienteNome,
     this.motocicletaNome,
     this.statusPagamento = 'SEM_PAGAMENTO',
+    this.pagamentoConfirmadoEm,
     this.documentoEmitido = false,
     this.contratoAssinado = false,
   });
@@ -33,6 +34,7 @@ class Contrato {
   final String? clienteNome;
   final String? motocicletaNome;
   final String statusPagamento;
+  final String? pagamentoConfirmadoEm;
   final bool documentoEmitido;
   final bool contratoAssinado;
 
@@ -81,6 +83,7 @@ class Contrato {
       statusPagamento: json['status_pagamento'] == null
           ? 'SEM_PAGAMENTO'
           : '${json['status_pagamento']}',
+      pagamentoConfirmadoEm: json['pagamento_confirmado_em']?.toString(),
       documentoEmitido: boolValue('documento_emitido'),
       contratoAssinado: boolValue('contrato_assinado'),
     );

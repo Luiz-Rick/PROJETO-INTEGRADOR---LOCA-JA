@@ -563,6 +563,11 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text('R\$ ${contrato.valorBase.toStringAsFixed(2)}'),
+                        if (_dentroDoPrazoReembolso(contrato))
+                          TextButton(
+                            onPressed: () => _solicitarReembolso(contrato),
+                            child: const Text('Solicitar reembolso'),
+                          ),
                         if (contrato.statusPagamento != 'CONFIRMADO' &&
                             contrato.status != 'FINALIZADA' &&
                             contrato.status != 'CANCELADA')
@@ -633,11 +638,14 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
   }
 
   bool _dentroDoPrazoReembolso(Contrato contrato) {
-    final devolucao = DateTime.tryParse(contrato.devolucaoPrevista);
+    final confirmado = contrato.pagamentoConfirmadoEm == null
+        ? null
+        : DateTime.tryParse(contrato.pagamentoConfirmadoEm!);
+    final prazo = confirmado?.toUtc().add(const Duration(days: 7));
     return contrato.statusPagamento == 'CONFIRMADO' &&
         contrato.status == 'RESERVA_CONFIRMADA' &&
-        devolucao != null &&
-        DateTime.now().toUtc().isBefore(devolucao.toUtc());
+        prazo != null &&
+        DateTime.now().toUtc().isBefore(prazo);
   }
 
   Future<void> _solicitarReembolso(Contrato contrato) async {

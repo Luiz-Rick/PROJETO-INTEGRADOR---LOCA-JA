@@ -866,7 +866,8 @@ class _HistoricoFinanceiroAdminState extends State<_HistoricoFinanceiroAdmin> {
                     subtitle: Text(
                       '${registro['codigo_contrato'] ?? 'Locação ${registro['id_locacao']}'} • '
                       '${registro['forma_pagamento'] ?? '-'} • '
-                      '${_data(registro['data_venda'])}'
+                      '${status == 'Estornado' ? 'Estorno em ' : ''}'
+                      '${_data(status == 'Estornado' ? registro['data_reembolso'] : registro['data_venda'])}'
                       '${motivo.isEmpty ? '' : '\nMotivo: $motivo'}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
