@@ -31,6 +31,21 @@ const _condicoesCampos = {
       'Combustível: nível, exigência de devolução e cálculo de diferenças',
 };
 
+const _condicoesPadrao = {
+  'vistoria':
+      'Vistoria prévia na retirada, com registro do estado geral, pneus, luzes, avarias e itens entregues.',
+  'protecao':
+      'A proteção contratada observará as coberturas, exclusões e franquia informadas antes da contratação.',
+  'cancelamento':
+      'Cancelamentos e ausência na retirada seguirão a política informada pela locadora e a legislação aplicável.',
+  'limite_territorial':
+      'Uso autorizado em João Pessoa/PB e região previamente informada, somente pelo condutor aprovado no contrato.',
+  'quilometragem':
+      'Limite de quilometragem e eventual cobrança por excedente serão os valores apresentados antes da contratação.',
+  'combustivel':
+      'O veículo deve ser devolvido com o mesmo nível de combustível registrado na retirada; diferenças serão calculadas conforme esta condição.',
+};
+
 const _dadosLocadoraPadrao = {
   'razao_social': 'LOCA JA LTDA',
   'cnpj': '30.141.236/0001-09',
@@ -60,7 +75,8 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
     for (final key in _empresaCampos.keys) key: TextEditingController(),
   };
   final _condicoes = {
-    for (final key in _condicoesCampos.keys) key: TextEditingController(),
+    for (final key in _condicoesCampos.keys)
+      key: TextEditingController(text: _condicoesPadrao[key]),
   };
   List<Contrato> _locacoes = [];
   List<Map<String, dynamic>> _analises = [];
@@ -505,8 +521,9 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                       : (value) => setState(() {
                           _locacao = value;
                           _conferido = false;
-                          for (final c in _condicoes.values) {
-                            c.clear();
+                          for (final entry in _condicoes.entries) {
+                            entry.value.text =
+                                _condicoesPadrao[entry.key] ?? '';
                           }
                         }),
                 ),
