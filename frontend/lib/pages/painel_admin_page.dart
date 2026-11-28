@@ -38,6 +38,7 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
   }
 
   Future<void> _carregarDados() async {
+    await widget.repository.atualizarCatalogoMotos();
     Map<String, dynamic>? dashboard;
     List<AdminCadastro>? cadastros;
     String? erroDashboard;
@@ -110,6 +111,10 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
     final vendedores = dashboard?['vendedores'] as List? ?? const [];
     final vendas = dashboard?['vendas_mes'] as num? ?? 0;
     final motos = dashboard?['motos_cadastradas'] as num? ?? 0;
+    final motosDisponiveis = dashboard?['motos_disponiveis'] as num? ?? 0;
+    final motosReservadas = dashboard?['motos_reservadas'] as num? ?? 0;
+    final motosLocadas = dashboard?['motos_locadas'] as num? ?? 0;
+    final motosManutencao = dashboard?['motos_manutencao'] as num? ?? 0;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1080),
@@ -123,11 +128,21 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Painel do administrador',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Painel do administrador',
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Atualizar indicadores e disponibilidade',
+                    onPressed: _carregarDados,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               const Text(
@@ -196,6 +211,26 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                     title: 'Motos cadastradas',
                     value: '$motos',
                     icon: Icons.two_wheeler,
+                  ),
+                  _MetricCard(
+                    title: 'Motos disponíveis',
+                    value: '$motosDisponiveis',
+                    icon: Icons.check_circle_outline,
+                  ),
+                  _MetricCard(
+                    title: 'Motos reservadas',
+                    value: '$motosReservadas',
+                    icon: Icons.event_available_outlined,
+                  ),
+                  _MetricCard(
+                    title: 'Motos em locação',
+                    value: '$motosLocadas',
+                    icon: Icons.route_outlined,
+                  ),
+                  _MetricCard(
+                    title: 'Em manutenção',
+                    value: '$motosManutencao',
+                    icon: Icons.build_outlined,
                   ),
                 ],
               ),
@@ -1464,6 +1499,7 @@ class _MotoAdminItem extends StatelessWidget {
         ? '${formatarPreco(moto.precoDia)}/dia • '
               '${formatarPreco(moto.valorSemanal)}/semana • '
               '${formatarPreco(moto.valorMensal)}/mês'
+              '${moto.quantidadeTotal == null ? '' : '\n${moto.quantidadeDisponivel ?? 0} disponível(is) • ${moto.quantidadeReservada ?? 0} reservada(s) • ${moto.quantidadeLocada ?? 0} em locação • ${moto.quantidadeManutencao ?? 0} em manutenção • ${moto.quantidadeTotal} total'}'
         : 'Aluguel indisponível';
     final imagem = ClipRRect(
       borderRadius: BorderRadius.circular(8),
@@ -1745,6 +1781,11 @@ class _CadastroMotoDialogState extends State<_CadastroMotoDialog> {
             motoOriginal?.sincronizadaBanco ?? widget.sincronizarBanco,
         destaque: _destaque.text.trim().isEmpty ? null : _destaque.text.trim(),
         disponivelParaAluguel: _aluguel,
+        quantidadeTotal: motoOriginal?.quantidadeTotal,
+        quantidadeDisponivel: motoOriginal?.quantidadeDisponivel,
+        quantidadeReservada: motoOriginal?.quantidadeReservada,
+        quantidadeLocada: motoOriginal?.quantidadeLocada,
+        quantidadeManutencao: motoOriginal?.quantidadeManutencao,
         fotos: List.unmodifiable(_fotos),
       ),
     );

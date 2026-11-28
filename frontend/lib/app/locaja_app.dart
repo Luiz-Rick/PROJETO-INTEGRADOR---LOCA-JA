@@ -298,6 +298,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
               widget.repository.sessaoAtual == PerfilAcesso.cliente,
           motoIdInicial: RotaSimulacao.motoIdDaUri(nome),
           reservaBusca: _reservaBusca,
+          onReservaCriada: widget.repository.atualizarCatalogoMotos,
         ),
       ),
       _SecaoPagina(

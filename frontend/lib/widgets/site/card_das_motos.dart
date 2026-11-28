@@ -49,6 +49,31 @@ class MotoCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (moto.quantidadeDisponivel != null)
+                  Positioned(
+                    right: 12,
+                    top: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: moto.quantidadeDisponivel! > 0
+                            ? const Color(0xFF087A4C)
+                            : const Color(0xFF8E2A2A),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${moto.quantidadeDisponivel} disponível(is)',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
             Padding(
@@ -102,8 +127,10 @@ class MotoCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (moto.disponivelParaAluguel) ...[
-                          const Text(
-                            'Aluguel a partir de',
+                          Text(
+                            moto.quantidadeDisponivel == null
+                                ? 'Aluguel a partir de'
+                                : '${moto.quantidadeDisponivel} de ${moto.quantidadeTotal ?? 0} unidade(s) disponível(is)',
                             style: TextStyle(
                               color: AppColors.muted,
                               fontSize: 12,

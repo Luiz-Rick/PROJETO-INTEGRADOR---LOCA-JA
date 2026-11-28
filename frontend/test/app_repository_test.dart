@@ -32,6 +32,11 @@ void main() {
                   'indicacao': 'Uso urbano.',
                   'destaque': null,
                   'disponivelParaAluguel': true,
+                  'quantidadeTotal': 4,
+                  'quantidadeDisponivel': 2,
+                  'quantidadeReservada': 1,
+                  'quantidadeLocada': 1,
+                  'quantidadeManutencao': 0,
                   'ativo': true,
                 },
               ],
@@ -47,6 +52,13 @@ void main() {
         repository.motos.firstWhere((moto) => moto.id == 'cg-160').nome,
         'CG 160 publicada',
       );
+      final publicada = repository.motos.firstWhere(
+        (moto) => moto.id == 'cg-160',
+      );
+      expect(publicada.quantidadeTotal, 4);
+      expect(publicada.quantidadeDisponivel, 2);
+      expect(publicada.quantidadeReservada, 1);
+      expect(publicada.quantidadeLocada, 1);
 
       repository.atualizarMoto(
         const Moto(

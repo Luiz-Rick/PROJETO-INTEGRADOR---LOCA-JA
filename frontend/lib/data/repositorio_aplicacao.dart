@@ -216,6 +216,11 @@ Map<String, Object?> motoToJson(moto_data.Moto moto) => <String, Object?>{
   'indicacao': moto.indicacao,
   'destaque': moto.destaque,
   'disponivelParaAluguel': moto.disponivelParaAluguel,
+  'quantidadeTotal': moto.quantidadeTotal,
+  'quantidadeDisponivel': moto.quantidadeDisponivel,
+  'quantidadeReservada': moto.quantidadeReservada,
+  'quantidadeLocada': moto.quantidadeLocada,
+  'quantidadeManutencao': moto.quantidadeManutencao,
   'fotos': [for (final foto in moto.fotos) base64Encode(foto)],
 };
 
@@ -223,7 +228,12 @@ Map<String, Object?> motoToAnuncioJson(moto_data.Moto moto) {
   return motoToJson(moto)
     ..remove('precoSemanal')
     ..remove('precoMensal')
-    ..remove('sincronizadaBanco');
+    ..remove('sincronizadaBanco')
+    ..remove('quantidadeTotal')
+    ..remove('quantidadeDisponivel')
+    ..remove('quantidadeReservada')
+    ..remove('quantidadeLocada')
+    ..remove('quantidadeManutencao');
 }
 
 moto_data.Moto motoFromJson(Map<String, dynamic> json) => moto_data.Moto(
@@ -250,6 +260,11 @@ moto_data.Moto motoFromJson(Map<String, dynamic> json) => moto_data.Moto(
       'Indicada para deslocamentos urbanos e uso diário.',
   destaque: _texto(json['destaque']),
   disponivelParaAluguel: json['disponivelParaAluguel'] == true,
+  quantidadeTotal: (json['quantidadeTotal'] as num?)?.toInt(),
+  quantidadeDisponivel: (json['quantidadeDisponivel'] as num?)?.toInt(),
+  quantidadeReservada: (json['quantidadeReservada'] as num?)?.toInt(),
+  quantidadeLocada: (json['quantidadeLocada'] as num?)?.toInt(),
+  quantidadeManutencao: (json['quantidadeManutencao'] as num?)?.toInt(),
   fotos: (json['fotos'] as List<Object?>? ?? const [])
       .whereType<String>()
       .map((base64) => _bytes(base64))

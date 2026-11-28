@@ -20,6 +20,7 @@ class SimulacaoPage extends StatefulWidget {
     this.clienteAutenticado = false,
     this.motoIdInicial,
     this.reservaBusca,
+    this.onReservaCriada,
   });
 
   final List<Moto> motos;
@@ -27,6 +28,7 @@ class SimulacaoPage extends StatefulWidget {
   final bool clienteAutenticado;
   final String? motoIdInicial;
   final ReservaBusca? reservaBusca;
+  final Future<void> Function()? onReservaCriada;
 
   @override
   State<SimulacaoPage> createState() => _SimulacaoPageState();
@@ -314,6 +316,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
         ],
         formaPagamento: _formaPagamento,
       );
+      await widget.onReservaCriada?.call();
       if (!mounted) return;
       _aviso(
         'Reserva ${contrato.codigo} criada: R\$ ${contrato.valorBase.toStringAsFixed(2)}. O contrato usa seu cadastro aprovado. Nenhum pagamento foi confirmado.',

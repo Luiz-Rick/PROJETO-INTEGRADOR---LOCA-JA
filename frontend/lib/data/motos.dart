@@ -19,6 +19,11 @@ class Moto {
     this.indicacao = 'Indicada para deslocamentos urbanos e uso diário.',
     this.destaque,
     this.disponivelParaAluguel = true,
+    this.quantidadeTotal,
+    this.quantidadeDisponivel,
+    this.quantidadeReservada,
+    this.quantidadeLocada,
+    this.quantidadeManutencao,
     this.fotos = const [],
   });
 
@@ -39,6 +44,11 @@ class Moto {
   final String indicacao;
   final String? destaque;
   final bool disponivelParaAluguel;
+  final int? quantidadeTotal;
+  final int? quantidadeDisponivel;
+  final int? quantidadeReservada;
+  final int? quantidadeLocada;
+  final int? quantidadeManutencao;
   final List<Uint8List> fotos;
 
   int get valorSemanal =>
