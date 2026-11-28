@@ -94,204 +94,178 @@
     <main>
       <h2 class="toc-title">Sumário</h2>
       <nav class="toc" aria-label="Sumário">
-        <a href="#identificacao">1. Identificação do projeto</a>
-        <a href="#arquitetura">2. Arquitetura da solução</a>
-        <a href="#preparacao">3. Pré-requisitos</a>
-        <a href="#configuracao">4. Configuração de ambientes</a>
-        <a href="#banco">5. Banco de dados e migrações</a>
-        <a href="#backend">6. Publicação do backend</a>
-        <a href="#frontend">7. Publicação do frontend</a>
-        <a href="#validacao">8. Validação pós-publicação</a>
-        <a href="#seguranca">9. Segurança e operação</a>
-        <a href="#rollback">10. Rollback e encerramento</a>
+        <a href="#objetivo">1. Objetivo e escopo da implantação</a>
+        <a href="#componentes">2. Componentes publicados na nuvem</a>
+        <a href="#fluxo">3. Fluxo de promoção entre ambientes</a>
+        <a href="#railway">4. Implantação do backend no Railway</a>
+        <a href="#mysql">5. Banco MySQL e migrações</a>
+        <a href="#flutter">6. Geração e publicação do frontend</a>
+        <a href="#configuracoes">7. Configurações e integrações</a>
+        <a href="#operacao">8. Operação após a publicação</a>
+        <a href="#continuidade">9. Rollback e continuidade do serviço</a>
       </nav>
 
-      <section id="identificacao">
-        <h2>1. Identificação do projeto</h2>
+      <section id="objetivo">
+        <h2>1. Objetivo e escopo da implantação</h2>
+        <p class="lead">Este documento descreve como o LocaJá sai do ambiente de desenvolvimento e passa a funcionar como serviço web acessível pela internet. Ele trata de infraestrutura, empacotamento, configuração, banco de dados, publicação e continuidade; não substitui o documento de testes manuais.</p>
+        <p>A solução é uma plataforma de locação de motocicletas para João Pessoa, com catálogo, reservas, contas de cliente e equipe, contratos, assinatura, pagamentos e controle de disponibilidade da frota. A implantação mantém frontend e backend separados para que cada parte possa ser atualizada sem expor a base de dados.</p>
         <div class="table-wrap"><table>
-          <caption>Quadro 1 – Identificação da implantação</caption>
+          <caption>Quadro 1 – Escopo técnico da implantação</caption>
+          <thead><tr><th>Item</th><th>Definição adotada</th></tr></thead>
           <tbody>
-            <tr><th>Campo</th><th>Descrição</th></tr>
-            <tr><td>Projeto</td><td>LocaJá – plataforma de locação de motocicletas.</td></tr>
-            <tr><td>Equipe</td><td>Bryney Nascimento Rodrigues – 03353241<br>Luiz Henrique da Silva Pereira – 03359730<br>Miguel Santos do Nascimento – 03356876</td></tr>
-            <tr><td>Professor</td><td>Emmanoel Monteiro de Sousa Junior.</td></tr>
-            <tr><td>Tecnologias</td><td>Flutter/Dart, HTML, CSS, Python, Flask, MySQL, REST/JSON, JWT, GitHub e serviços de hospedagem em nuvem.</td></tr>
-            <tr><td>Versão de referência</td><td>Backend: <span class="code">0814691</span> · Frontend: <span class="code">e2a03b1</span> · atualização de 28/11/2026.</td></tr>
-            <tr><td>Ambiente</td><td>Produção deve utilizar HTTPS, banco MySQL gerenciado, armazenamento persistente e variáveis secretas configuradas no provedor. O backend publicado atualmente utiliza endereço Railway documentado no frontend.</td></tr>
+            <tr><td>Versionamento</td><td>Dois repositórios GitHub: aplicação Flutter Web e servidor Flask.</td></tr>
+            <tr><td>Ambiente de desenvolvimento</td><td>Execução local e Highway, usado pela equipe para desenvolver e revisar a aplicação.</td></tr>
+            <tr><td>Backend em produção</td><td>Serviço Python/Flask publicado no Railway, executado por Gunicorn.</td></tr>
+            <tr><td>Dados</td><td>MySQL remoto, acessado exclusivamente pelo backend e atualizado por migrações versionadas.</td></tr>
+            <tr><td>Frontend em produção</td><td>Artefatos gerados por <span class="code">flutter build web --release</span>, publicados em hospedagem HTTPS configurada para o projeto.</td></tr>
+            <tr><td>Fora do escopo</td><td>Firebase Hosting não faz parte do fluxo atual; a publicação deve usar os serviços realmente configurados para o projeto.</td></tr>
           </tbody>
         </table></div>
         <p class="source">Fonte: elaboração própria (2026).</p>
       </section>
 
-      <section id="arquitetura">
-        <h2>2. Arquitetura da solução</h2>
-        <p class="lead">A implantação é dividida em uma aplicação cliente, uma API protegida e um banco relacional. O cliente nunca acessa diretamente o MySQL e não recebe chaves privadas.</p>
+      <section id="componentes">
+        <h2>2. Componentes publicados na nuvem</h2>
+        <p>Os componentes abaixo formam uma cadeia de execução. O navegador conversa com a API; a API aplica as regras e acessa o MySQL; integrações de e-mail e pagamento são chamadas pelo servidor, nunca diretamente pelo cliente.</p>
         <div class="table-wrap"><table>
-          <caption>Quadro 2 – Componentes da arquitetura em nuvem</caption>
-          <thead><tr><th>Componente</th><th>Responsabilidade</th><th>Requisito de publicação</th></tr></thead>
+          <caption>Quadro 2 – Inventário dos componentes implantados</caption>
+          <thead><tr><th>Componente</th><th>Onde fica</th><th>Função na produção</th></tr></thead>
           <tbody>
-            <tr><td>Frontend Flutter Web</td><td>Catálogo, simulação, autenticação, perfil, contratos, assinatura e painéis.</td><td>Publicar artefatos web por HTTPS e configurar a URL pública da API com <span class="code">LOCAJA_API_URL</span>.</td></tr>
-            <tr><td>Backend Flask</td><td>Regras de negócio, autorização, reservas, pagamentos, contratos, auditoria e integração com serviços.</td><td>Executar com Gunicorn em processo gerenciado, com health check e reinício automático.</td></tr>
-            <tr><td>MySQL</td><td>Persistência de clientes, frota, reservas, locações, pagamentos e contratos.</td><td>Usar banco gerenciado, TLS quando exigido, backup e usuário com privilégio mínimo.</td></tr>
-            <tr><td>Armazenamento privado</td><td>Fotos cadastrais e evidências contratuais.</td><td>Usar volume persistente ou storage configurado; nunca depender do disco efêmero do container.</td></tr>
-            <tr><td>Serviços externos</td><td>SMTP/e-mail, provedor de pagamento, Resend e LocaAI quando habilitados.</td><td>Configurar credenciais somente no ambiente do backend e validar cada integração separadamente.</td></tr>
-            <tr><td>Repositórios GitHub</td><td>Versionamento independente do frontend e backend.</td><td>Publicar somente código e documentação; segredos, backups e arquivos .env ficam fora do Git.</td></tr>
+            <tr><td>Frontend Flutter Web</td><td>Hospedagem HTTPS do projeto</td><td>Entrega o catálogo, login, reservas, contratos, assinatura e painéis ao navegador.</td></tr>
+            <tr><td>API Flask</td><td>Railway</td><td>Expõe endpoints REST, autentica usuários, controla frota, contratos, pagamentos e auditoria.</td></tr>
+            <tr><td>Processo de aplicação</td><td>Container/serviço Railway</td><td>Executa <span class="code">gunicorn -c gunicorn.conf.py app:app</span> e reinicia o serviço quando necessário.</td></tr>
+            <tr><td>Banco MySQL</td><td>Servidor MySQL gerenciado/remoto</td><td>Persiste clientes, motos, reservas, locações, contratos, documentos e eventos.</td></tr>
+            <tr><td>Armazenamento de uploads</td><td>Volume persistente ou storage configurado no backend</td><td>Conserva fotos, documentos e evidências mesmo após reinício do serviço.</td></tr>
+            <tr><td>GitHub Actions</td><td>Repositório do backend</td><td>Executa qualidade, segurança e testes antes de permitir a promoção de uma versão.</td></tr>
           </tbody>
         </table></div>
         <p class="source">Fonte: elaboração própria (2026).</p>
-        <div class="note"><p><strong>Nota:</strong> o ambiente de desenvolvimento pode usar Highway ou execução local. A publicação não deve depender de Firebase Hosting, pois o fluxo atual utiliza a infraestrutura definida para cada serviço e o backend Railway documentado.</p></div>
       </section>
 
-      <section id="preparacao">
-        <h2>3. Pré-requisitos</h2>
-        <h3>3.1 Recursos e acessos</h3>
+      <section id="fluxo">
+        <h2>3. Fluxo de promoção entre ambientes</h2>
+        <p>O fluxo de implantação é orientado por commit. A mesma versão que passa pela revisão é construída e promovida; configurações sensíveis são injetadas somente no ambiente de destino.</p>
+        <div class="table-wrap"><table>
+          <caption>Quadro 3 – Etapas do fluxo de entrega</caption>
+          <thead><tr><th>Etapa</th><th>Entrada</th><th>Saída esperada</th></tr></thead>
+          <tbody>
+            <tr><td>Desenvolvimento</td><td>Código alterado no ambiente local/Highway.</td><td>Funcionalidade revisada e sem credenciais no código.</td></tr>
+            <tr><td>Commit e push</td><td>Branch principal dos repositórios GitHub.</td><td>Histórico rastreável com autor, data e versão.</td></tr>
+            <tr><td>Integração contínua</td><td>Workflow do backend.</td><td>Lint, Bandit, testes, auditoria de dependências e verificação de segredos concluídos.</td></tr>
+            <tr><td>Build do backend</td><td>Commit aprovado e arquivos de dependência.</td><td>Imagem/serviço Railway pronto para iniciar com Gunicorn.</td></tr>
+            <tr><td>Atualização do banco</td><td>Plano de migração revisado e backup.</td><td>Schema compatível com o código publicado.</td></tr>
+            <tr><td>Build do frontend</td><td>Commit do Flutter e URL pública da API.</td><td>Pasta <span class="code">build/web</span> pronta para hospedagem.</td></tr>
+            <tr><td>Operação</td><td>Serviços acessíveis por HTTPS.</td><td>Health check, logs e métricas acompanhados; rollback possível.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="source">Fonte: elaboração própria (2026).</p>
+        <div class="note"><p><strong>Regra de promoção:</strong> uma falha de CI, migração ou health check interrompe a publicação. Não se deve “corrigir” a produção editando arquivos diretamente no servidor.</p></div>
+      </section>
+
+      <section id="railway">
+        <h2>4. Implantação do backend no Railway</h2>
+        <p>O backend Flask é o componente que está efetivamente publicado no Railway. O serviço recebe o código do repositório do servidor, instala as dependências fixadas e inicia a aplicação atrás do Gunicorn.</p>
         <ol class="step-list">
-          <li>Repositórios GitHub atualizados, com branch de publicação revisada e commits identificados.</li>
-          <li>Projeto ou serviço de hospedagem do backend com Python compatível, processo Gunicorn e acesso às variáveis de ambiente.</li>
-          <li>Banco MySQL de homologação separado do banco de produção, com backup e restauração testados.</li>
-          <li>Domínio ou URL HTTPS para a API e endereço HTTPS para o frontend.</li>
-          <li>Acessos administrativos ao provedor de nuvem, ao banco, ao e-mail, ao armazenamento e ao provedor financeiro, conforme o escopo habilitado.</li>
-          <li>Conta de teste de cliente, conta de equipe e conta de administrador sem dados pessoais reais.</li>
+          <li>Selecionar no repositório o commit aprovado pela revisão e pelo workflow de CI.</li>
+          <li>Executar a instalação com <span class="code">requirements.txt</span> e as restrições de <span class="code">requirements.lock.txt</span>; o <span class="code">railpack.json</span> garante que o lockfile esteja disponível no build.</li>
+          <li>Iniciar com <span class="code">gunicorn -c gunicorn.conf.py app:app</span>, usando as configurações de workers e timeout do projeto.</li>
+          <li>Injetar no painel do Railway as variáveis do banco, segurança, CORS, armazenamento, e-mail, pagamento e IA.</li>
+          <li>Configurar <span class="code">GET /api/status</span> como health check. A rota deve responder HTTP 200 e indicar API e banco saudáveis.</li>
+          <li>Após a publicação, consultar logs do deploy e confirmar que não houve erro de importação, conexão ou migração automática inesperada.</li>
         </ol>
-        <h3>3.2 Estrutura de arquivos obrigatória</h3>
-        <div class="table-wrap"><table>
-          <caption>Quadro 3 – Arquivos que devem acompanhar a publicação</caption>
-          <thead><tr><th>Parte</th><th>Arquivos ou diretórios</th><th>Motivo</th></tr></thead>
-          <tbody>
-            <tr><td>Backend</td><td><span class="code">app.py</span>, <span class="code">routes/</span>, <span class="code">services/</span>, <span class="code">database/</span>, <span class="code">templates/</span>, <span class="code">requirements.txt</span>, <span class="code">requirements.lock.txt</span> e <span class="code">railpack.json</span>.</td><td>A API, as regras, os templates contratuais, as migrações e as dependências precisam ser publicados juntos.</td></tr>
-            <tr><td>Frontend</td><td>Projeto Flutter, <span class="code">lib/</span>, <span class="code">assets/</span>, <span class="code">web/</span> e <span class="code">pubspec.yaml</span>.</td><td>O catálogo, as telas, imagens e configuração de build são partes da mesma versão.</td></tr>
-            <tr><td>Documentação</td><td>API, requisitos, testes manuais, implantação e contrato.</td><td>Permite reproduzir, auditar e validar a publicação.</td></tr>
-          </tbody>
-        </table></div>
-        <p class="source">Fonte: elaboração própria (2026).</p>
+        <div class="note"><p><strong>Resultado:</strong> a API pública é consumida pelo frontend por HTTPS. O endereço configurado no Flutter deve apontar para o domínio Railway vigente, sem registrar o endereço como segredo.</p></div>
       </section>
 
-      <section id="configuracao">
-        <h2>4. Configuração de ambientes</h2>
-        <p>Os valores abaixo são nomes de configuração. As credenciais reais devem ser cadastradas somente no cofre de variáveis do provedor, nunca neste documento ou no repositório.</p>
-        <div class="table-wrap"><table>
-          <caption>Quadro 4 – Variáveis de ambiente por finalidade</caption>
-          <thead><tr><th>Grupo</th><th>Variáveis principais</th><th>Obrigatoriedade e cuidado</th></tr></thead>
-          <tbody>
-            <tr><td>Banco</td><td><span class="code">DB_HOST</span>, <span class="code">DB_PORT</span>, <span class="code">DB_USER</span>, <span class="code">DB_PASSWORD</span>, <span class="code">DB_NAME</span>, <span class="code">DB_SSL_CA</span>.</td><td>Obrigatórias; apontar primeiro para homologação e confirmar o nome real do banco.</td></tr>
-            <tr><td>Segurança</td><td><span class="code">JWT_SECRET_KEY</span>, <span class="code">FLASK_SECRET_KEY</span>, <span class="code">APP_ENV</span>, <span class="code">CORS_ORIGINS</span>, <span class="code">TRUSTED_PROXY_HOPS</span>.</td><td>Chaves longas e diferentes; produção exige origens HTTPS explícitas.</td></tr>
-            <tr><td>Armazenamento</td><td><span class="code">UPLOAD_FOLDER</span>, <span class="code">FIREBASE_CREDENCIAIS</span>, <span class="code">FIREBASE_STORAGE_BUCKET</span>.</td><td>Usar volume persistente ou storage privado. Não salvar evidência em caminho efêmero.</td></tr>
-            <tr><td>E-mail</td><td><span class="code">MAIL_SERVER</span>, <span class="code">MAIL_PORT</span>, <span class="code">MAIL_USERNAME</span>, <span class="code">MAIL_PASSWORD</span>, <span class="code">MAIL_DEFAULT_SENDER</span>, TLS/SSL.</td><td>Homologar envio e worker de contratos sem exibir credenciais nos logs.</td></tr>
-            <tr><td>Recuperação</td><td><span class="code">RESEND_API_KEY</span>, <span class="code">RESEND_FROM_EMAIL</span>.</td><td>Usar domínio verificado no provedor e testar resposta sem revelar o token.</td></tr>
-            <tr><td>Pagamentos</td><td><span class="code">PAYMENTS_WEBHOOK_SECRET</span> e credenciais do provedor adotado.</td><td>Webhook deve usar assinatura HMAC; solicitação de checkout não confirma pagamento.</td></tr>
-            <tr><td>IA</td><td><span class="code">GEMINI_API_KEY</span>, <span class="code">GEMINI_MODEL</span>, <span class="code">IA_TIMEOUT</span>.</td><td>Opcional; sem chave a IA deve responder indisponível, sem expor detalhes do provedor.</td></tr>
-          </tbody>
-        </table></div>
-        <p class="source">Fonte: elaboração própria (2026).</p>
-      </section>
-
-      <section id="banco">
-        <h2>5. Banco de dados e migrações</h2>
-        <h3>5.1 Procedimento seguro</h3>
+      <section id="mysql">
+        <h2>5. Banco MySQL e migrações</h2>
+        <p>O banco é um recurso persistente independente do ciclo de vida do container. Por isso, publicar uma nova versão não significa recriar o banco: significa aplicar somente as migrações que ainda não estão registradas.</p>
         <ol class="step-list">
-          <li>Gerar backup completo do banco de destino, incluindo dados, views, índices e triggers.</li>
-          <li>Restaurar o backup em uma base separada e confirmar que a restauração pode ser lida.</li>
-          <li>Configurar as variáveis do banco de homologação no ambiente local do backend.</li>
-          <li>Executar <span class="code">python migrate.py --plan</span> para listar versões pendentes sem escrever.</li>
-          <li>Executar <span class="code">python migrate.py</span> apenas após revisar o plano.</li>
-          <li>Executar <span class="code">python migrate.py --check</span> e confirmar as migrações obrigatórias.</li>
-          <li>Validar login, cadastros, frota, reservas, contratos, pagamentos e devoluções na cópia.</li>
-          <li>Repetir a aplicação em uma janela de manutenção no destino de produção, com os workers antigos parados.</li>
-        </ol>
-        <div class="note"><p><strong>Proibição:</strong> não executar <span class="code">--init</span> em banco existente, não marcar migração manualmente e não executar o arquivo SQL recebido inteiro como se fosse uma atualização.</p></div>
-        <h3>5.2 Verificação reproduzível</h3>
-        <p class="no-indent code">python scripts/run_mysql_tests.py --mysqld "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe" --production-schema</p>
-        <p>O runner usa instância MySQL isolada, dados sintéticos e diretório temporário. Ele não substitui backup, homologação ou autorização para alterar o banco real.</p>
-      </section>
-
-      <section id="backend">
-        <h2>6. Publicação do backend</h2>
-        <ol class="step-list">
-          <li>Selecionar o commit revisado do repositório do servidor e confirmar que os testes de CI estão verdes.</li>
-          <li>Configurar o serviço para instalar as dependências de <span class="code">requirements.txt</span> usando as restrições de <span class="code">requirements.lock.txt</span>.</li>
-          <li>Configurar o comando de inicialização: <span class="code">gunicorn -c gunicorn.conf.py app:app</span>.</li>
-          <li>Inserir as variáveis de produção no painel do serviço, mantendo chaves fora do GitHub.</li>
-          <li>Configurar health check para <span class="code">GET /api/status</span>. A resposta esperada é HTTP 200 com <span class="code">status: ok</span> e <span class="code">database: ok</span>.</li>
-          <li>Publicar primeiro em homologação e validar os casos do documento de testes manuais.</li>
-          <li>Promover a mesma versão para produção, sem recompilar com arquivos ou variáveis diferentes.</li>
+          <li>Gerar e verificar um backup do banco de produção antes da janela de mudança.</li>
+          <li>Executar <span class="code">python migrate.py --plan</span> para visualizar as versões pendentes.</li>
+          <li>Revisar compatibilidade entre a migração e a versão do backend que será promovida.</li>
+          <li>Executar <span class="code">python migrate.py</span> e depois <span class="code">python migrate.py --check</span>.</li>
+          <li>Consultar <span class="code">/api/status</span> e observar o log da aplicação após a atualização.</li>
         </ol>
         <div class="table-wrap"><table>
-          <caption>Quadro 5 – Critérios de saúde do backend</caption>
-          <thead><tr><th>Verificação</th><th>Resultado esperado</th></tr></thead>
+          <caption>Quadro 4 – Controles do banco de produção</caption>
+          <thead><tr><th>Controle</th><th>Aplicação no LocaJá</th></tr></thead>
           <tbody>
-            <tr><td>Rota raiz</td><td>API responde sem expor segredos.</td></tr>
-            <tr><td><span class="code">/api/status</span></td><td>Banco conectado e versões de migração obrigatórias presentes.</td></tr>
-            <tr><td>HTTPS e CORS</td><td>Origem do frontend aceita; HTTP inseguro rejeitado em produção.</td></tr>
-            <tr><td>Login</td><td>Cliente, equipe e administrador acessam apenas as áreas permitidas.</td></tr>
-            <tr><td>Contrato</td><td>PDF apresentado, baixado e assinado preserva o mesmo documento-base.</td></tr>
+            <tr><td>Isolamento</td><td>O navegador não possui credencial nem rota direta para o MySQL.</td></tr>
+            <tr><td>Schema</td><td>Versões de migração são mantidas no repositório do backend.</td></tr>
+            <tr><td>Backup</td><td>Backup anterior e teste periódico de restauração em base separada.</td></tr>
+            <tr><td>Proibição</td><td>Não executar <span class="code">--init</span> em banco existente nem alterar tabelas manualmente sem migração.</td></tr>
           </tbody>
         </table></div>
         <p class="source">Fonte: elaboração própria (2026).</p>
       </section>
 
-      <section id="frontend">
-        <h2>7. Publicação do frontend</h2>
+      <section id="flutter">
+        <h2>6. Geração e publicação do frontend</h2>
+        <p>O frontend não é “executado” no Railway como a API. Ele é compilado pelo Flutter para arquivos estáticos e, então, enviado ao serviço de hospedagem web definido para o projeto.</p>
         <ol class="step-list">
-          <li>Executar <span class="code">flutter pub get</span> no projeto Flutter.</li>
-          <li>Executar <span class="code">flutter analyze</span> e os testes Flutter.</li>
-          <li>Gerar o build web com a URL HTTPS correta da API, por exemplo: <span class="code">flutter build web --release --dart-define=LOCAJA_API_URL=https://api.exemplo</span>.</li>
-          <li>Publicar o conteúdo de <span class="code">build/web</span> em hospedagem HTTPS com fallback para <span class="code">index.html</span> nas rotas do aplicativo.</li>
-          <li>Configurar cache com cuidado: arquivos versionados podem ter cache longo, mas <span class="code">index.html</span> deve ser atualizado imediatamente após cada publicação.</li>
-          <li>Validar o catálogo, a quantidade de motos, a reserva, o contrato e a assinatura em navegador desktop e Android.</li>
+          <li>Atualizar dependências com <span class="code">flutter pub get</span> e conferir o código com <span class="code">flutter analyze</span>.</li>
+          <li>Gerar o artefato de produção: <span class="code">flutter build web --release --dart-define=LOCAJA_API_URL=https://endereco-da-api</span>.</li>
+          <li>Publicar o conteúdo de <span class="code">build/web</span> em HTTPS, configurando fallback de rotas para <span class="code">index.html</span>.</li>
+          <li>Invalidar o cache de <span class="code">index.html</span> após uma nova versão; arquivos com hash podem permanecer em cache.</li>
+          <li>Conferir, no navegador e no Android, se o frontend chama a API correta e se não há bloqueio de CORS ou mixed content.</li>
         </ol>
-        <div class="note"><p><strong>Importante:</strong> a URL da API é pública, mas tokens, senhas, chaves de banco, chaves de cifra e credenciais de serviços jamais devem ser embutidos no Flutter.</p></div>
+        <div class="note"><p><strong>Segredo:</strong> somente a URL pública da API pode ser compilada no Flutter. Senhas, tokens, chaves de banco e credenciais de serviços permanecem no backend.</p></div>
       </section>
 
-      <section id="validacao">
-        <h2>8. Validação pós-publicação</h2>
-        <div class="table-wrap"><table class="checklist">
-          <caption>Quadro 6 – Checklist de aceitação da implantação</caption>
-          <thead><tr><th>OK</th><th>Verificação</th><th>Responsável / data</th></tr></thead>
+      <section id="configuracoes">
+        <h2>7. Configurações e integrações</h2>
+        <p>As configurações são separadas por ambiente. O documento registra os nomes esperados, mas nunca os valores reais.</p>
+        <div class="table-wrap"><table>
+          <caption>Quadro 5 – Configurações injetadas no backend</caption>
+          <thead><tr><th>Grupo</th><th>Exemplos</th><th>Objetivo</th></tr></thead>
           <tbody>
-            <tr><td>☐</td><td>Frontend abre por HTTPS e carrega os assets.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Frontend consulta <span class="code">/api/status</span> e o banco aparece saudável.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Catálogo mostra quantidade total e disponível da frota.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Reserva diminui a disponibilidade sem permitir sobreposição.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Painel administrativo mostra disponíveis, reservadas, locadas e em manutenção.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Cadastro e upload de documentos funcionam em storage persistente.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Contrato apresenta locais, valor por extenso e forma de pagamento.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Visualização e download usam o mesmo PDF.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Assinatura fica em análise até conferência humana.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>PDF assinado preserva as páginas originais e manifesto valida.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Pagamentos só confirmam por webhook autenticado.</td><td>A preencher.</td></tr>
-            <tr><td>☐</td><td>Logs não exibem senhas, tokens, chaves ou dados pessoais desnecessários.</td><td>A preencher.</td></tr>
+            <tr><td>Aplicação</td><td><span class="code">APP_ENV</span>, <span class="code">CORS_ORIGINS</span>, <span class="code">TRUSTED_PROXY_HOPS</span></td><td>Identificar produção, restringir origens e interpretar o proxy HTTPS.</td></tr>
+            <tr><td>Banco</td><td><span class="code">DB_HOST</span>, <span class="code">DB_PORT</span>, <span class="code">DB_USER</span>, <span class="code">DB_PASSWORD</span>, <span class="code">DB_NAME</span></td><td>Conectar a API ao MySQL sem expor credenciais.</td></tr>
+            <tr><td>Autenticação</td><td><span class="code">JWT_SECRET_KEY</span>, <span class="code">FLASK_SECRET_KEY</span></td><td>Assinar tokens e proteger sessões.</td></tr>
+            <tr><td>Arquivos</td><td><span class="code">UPLOAD_FOLDER</span> e configuração do storage persistente</td><td>Manter fotos e documentos após reinício.</td></tr>
+            <tr><td>Comunicação</td><td>SMTP/Resend e remetente verificado</td><td>Enviar contratos, avisos e recuperação de acesso.</td></tr>
+            <tr><td>Pagamento e IA</td><td>Credenciais do gateway, webhook, <span class="code">GEMINI_API_KEY</span></td><td>Receber eventos autenticados e habilitar recursos opcionais.</td></tr>
           </tbody>
         </table></div>
         <p class="source">Fonte: elaboração própria (2026).</p>
       </section>
 
-      <section id="seguranca">
-        <h2>9. Segurança e operação</h2>
+      <section id="operacao">
+        <h2>8. Operação após a publicação</h2>
+        <p>A implantação termina somente quando existe capacidade de acompanhar o serviço. A rotina de operação deve observar:</p>
         <ul>
-          <li>Manter segredos exclusivamente no ambiente protegido do provedor.</li>
-          <li>Usar HTTPS, CORS restrito e menor privilégio no banco.</li>
-          <li>Não publicar backups, fotos, documentos, arquivos <span class="code">.env</span> ou tokens.</li>
-          <li>Conferir armazenamento persistente antes de aceitar uploads de produção.</li>
-          <li>Monitorar health check, erros 5xx, conexões com o banco, fila de e-mails e webhooks.</li>
-          <li>Revisar logs sem incluir senha, hash de senha, foto facial, coordenadas ou documentos completos.</li>
-          <li>Aplicar atualizações de dependência em homologação antes de promover a produção.</li>
-          <li>Executar backups periódicos e testar restauração em ambiente separado.</li>
+          <li>health check <span class="code">/api/status</span>, disponibilidade HTTP e erros 5xx;</li>
+          <li>logs de inicialização, conexão com MySQL, envio de e-mail e recebimento de webhooks;</li>
+          <li>uso de CPU, memória, armazenamento persistente e conexões do banco;</li>
+          <li>backup periódico e evidência de que uma restauração pode ser realizada;</li>
+          <li>expiração de certificados, domínio, credenciais e tokens de integração;</li>
+          <li>divergência entre quantidade total, reservada, locada e disponível da frota;</li>
+          <li>integridade do PDF de contrato entre visualização, download e assinatura.</li>
         </ul>
-        <div class="note"><p><strong>Responsabilidade:</strong> publicar a aplicação não substitui homologação de pagamentos, aprovação jurídica das cláusulas, política de privacidade, autorização para tratamento de dados ou teste de restauração.</p></div>
+        <div class="table-wrap"><table>
+          <caption>Quadro 6 – Evidências de operação</caption>
+          <thead><tr><th>Evidência</th><th>Periodicidade</th><th>Responsável</th></tr></thead>
+          <tbody>
+            <tr><td>Resultado do health check e logs do deploy</td><td>A cada publicação</td><td>Equipe técnica</td></tr>
+            <tr><td>Backup e teste de restauração</td><td>Periódico, definido pelo responsável pelo banco</td><td>Administrador da infraestrutura</td></tr>
+            <tr><td>Revisão de dependências e segredos</td><td>A cada mudança relevante</td><td>Equipe de desenvolvimento</td></tr>
+            <tr><td>Registro de incidentes e mudanças</td><td>Sempre que houver ocorrência</td><td>Responsável pela operação</td></tr>
+          </tbody>
+        </table></div>
+        <p class="source">Fonte: elaboração própria (2026).</p>
       </section>
 
-      <section id="rollback">
-        <h2>10. Rollback e encerramento</h2>
+      <section id="continuidade">
+        <h2>9. Rollback e continuidade do serviço</h2>
         <ol class="step-list">
-          <li>Interromper a promoção e registrar horário, commit, serviço afetado e mensagem observada.</li>
-          <li>Se o problema for somente no frontend, voltar o artefato web anterior e invalidar o cache de <span class="code">index.html</span>.</li>
-          <li>Se o problema for no backend, voltar para a versão compatível com o schema atual. Não executar código antigo se a migração removeu estruturas que ele dependia.</li>
-          <li>Se a migração já tiver sido aplicada, não tentar desfazê-la com comandos manuais. Restaurar o backup somente com plano aprovado e versão compatível.</li>
-          <li>Revalidar <span class="code">/api/status</span>, login, catálogo, reservas e contratos antes de reabrir o atendimento.</li>
-          <li>Registrar a causa, o impacto, o horário de recuperação e a ação preventiva no histórico de implantação.</li>
+          <li>Registrar o commit, horário, serviço afetado, logs e impacto antes de alterar a implantação.</li>
+          <li>Falha apenas no frontend: restaurar o artefato web anterior e limpar o cache de <span class="code">index.html</span>.</li>
+          <li>Falha no backend: retornar ao último commit compatível com o schema atual e confirmar o health check.</li>
+          <li>Falha após migração: não apagar tabelas manualmente; avaliar restauração do backup com a pessoa responsável pelo banco.</li>
+          <li>Se uma integração externa estiver indisponível, desabilitar somente a função afetada e preservar reservas e contratos já registrados.</li>
+          <li>Após a recuperação, documentar causa, tempo de indisponibilidade, dados afetados e ação preventiva.</li>
         </ol>
-        <h3>10.1 Critério de conclusão</h3>
-        <p>A implantação será considerada concluída quando frontend e backend estiverem acessíveis por HTTPS, o health check estiver saudável, o banco estiver na versão esperada, o checklist estiver preenchido e os casos críticos de catálogo, reserva, pagamento, contrato e assinatura tiverem sido executados em ambiente de homologação.</p>
+        <div class="note"><p><strong>Critério de conclusão:</strong> frontend e API acessíveis por HTTPS, banco na versão esperada, uploads persistentes, health check saudável e histórico de publicação atualizado.</p></div>
       </section>
     </main>
 
