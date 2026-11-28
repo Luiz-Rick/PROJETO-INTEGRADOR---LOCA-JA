@@ -97,6 +97,31 @@ class MotoCard extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
+                  if (moto.quantidadeDisponivel != null) ...[
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 16,
+                          color: moto.quantidadeDisponivel! > 0
+                              ? AppColors.primary
+                              : Colors.red.shade700,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${moto.quantidadeDisponivel} unidade(s) disponível(is)',
+                          style: TextStyle(
+                            color: moto.quantidadeDisponivel! > 0
+                                ? AppColors.primary
+                                : Colors.red.shade700,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   Wrap(
                     spacing: 12,

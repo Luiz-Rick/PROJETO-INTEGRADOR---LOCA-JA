@@ -56,10 +56,40 @@ class DetalhesMotoPage extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          moto.nome,
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w900),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              moto.nome,
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w900),
+                            ),
+                            if (moto.quantidadeDisponivel != null) ...[
+                              const SizedBox(height: 5),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.inventory_2_outlined,
+                                    size: 17,
+                                    color: moto.quantidadeDisponivel! > 0
+                                        ? AppColors.primary
+                                        : Colors.red.shade700,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${moto.quantidadeDisponivel} unidade(s) disponível(is)',
+                                    style: TextStyle(
+                                      color: moto.quantidadeDisponivel! > 0
+                                          ? AppColors.primary
+                                          : Colors.red.shade700,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                       OutlinedButton.icon(
