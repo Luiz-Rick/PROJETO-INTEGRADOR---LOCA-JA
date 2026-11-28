@@ -14,6 +14,8 @@ class Contrato {
     required this.valorBase,
     required this.quantidadeDiarias,
     required this.status,
+    this.clienteNome,
+    this.motocicletaNome,
     this.statusPagamento = 'SEM_PAGAMENTO',
     this.documentoEmitido = false,
     this.contratoAssinado = false,
@@ -28,6 +30,8 @@ class Contrato {
   final double valorBase;
   final int quantidadeDiarias;
   final String status;
+  final String? clienteNome;
+  final String? motocicletaNome;
   final String statusPagamento;
   final bool documentoEmitido;
   final bool contratoAssinado;
@@ -72,6 +76,8 @@ class Contrato {
       valorBase: valorBase,
       quantidadeDiarias: intValue('quantidade_diarias'),
       status: stringValue('status_locacao'),
+      clienteNome: json['nome_cliente']?.toString(),
+      motocicletaNome: json['motocicleta']?.toString(),
       statusPagamento: json['status_pagamento'] == null
           ? 'SEM_PAGAMENTO'
           : '${json['status_pagamento']}',

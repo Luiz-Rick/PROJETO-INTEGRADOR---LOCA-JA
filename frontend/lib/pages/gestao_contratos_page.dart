@@ -76,6 +76,7 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
     for (final key in _condicoesCampos.keys)
       key: TextEditingController(text: _condicoesPadrao[key]),
   };
+  final _buscaLocacaoController = TextEditingController();
   List<Contrato> _locacoes = [];
   List<Map<String, dynamic>> _analises = [];
   List<Map<String, dynamic>> _assinados = [];
@@ -98,6 +99,7 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
     for (final c in [..._empresa.values, ..._condicoes.values]) {
       c.dispose();
     }
+    _buscaLocacaoController.dispose();
     super.dispose();
   }
 
@@ -444,188 +446,220 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
     ],
   );
 
+  List<Contrato> get _locacoesFiltradas {
+    final busca = _buscaLocacaoController.text.trim().toLowerCase();
+    if (busca.isEmpty) return _locacoes;
+    return _locacoes.where((locacao) {
+      final nome = (locacao.clienteNome ?? '').toLowerCase();
+      final codigo = locacao.codigo.toLowerCase();
+      return nome.contains(busca) || codigo.contains(busca);
+    }).toList();
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Contratos e análise facial'),
-      actions: [
-        IconButton(
-          onPressed: _ocupado ? null : _carregar,
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    ),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 950),
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            if (_ocupado) const LinearProgressIndicator(),
-            if (_mensagem != null)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(_mensagem!),
+  Widget build(BuildContext context) {
+    final locacoesFiltradas = _locacoesFiltradas;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Contratos e análise facial'),
+        actions: [
+          IconButton(
+            onPressed: _ocupado ? null : _carregar,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 950),
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              if (_ocupado) const LinearProgressIndicator(),
+              if (_mensagem != null)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(_mensagem!),
+                ),
+              const Text(
+                'Os dados do cliente, veículo, período e valores são vinculados automaticamente ao cadastro. Informe nesta área apenas os dados institucionais da locadora e as condições comerciais aplicáveis.',
               ),
-            const Text(
-              'Os dados do cliente, veículo, período e valores são vinculados automaticamente ao cadastro. Informe nesta área apenas os dados institucionais da locadora e as condições comerciais aplicáveis.',
-            ),
-            ExpansionTile(
-              title: const Text('Dados da locadora e privacidade'),
-              subtitle: const Text(
-                'Informações oficiais exibidas nos contratos. O administrador pode atualizá-las quando necessário.',
-              ),
-              children: [
-                _campos(_empresaCampos, _empresa),
-                FilledButton(
-                  onPressed: _ocupado
-                      ? null
-                      : () => _executar(() async {
-                          await widget.auth.putAutenticado(
-                            '/contratos/configuracao',
-                            _dadosEmpresa(),
-                          );
-                          if (mounted) {
-                            setState(
-                              () => _mensagem =
-                                  'Dados da locadora salvos no banco.',
+              ExpansionTile(
+                title: const Text('Dados da locadora e privacidade'),
+                subtitle: const Text(
+                  'Informações oficiais exibidas nos contratos. O administrador pode atualizá-las quando necessário.',
+                ),
+                children: [
+                  _campos(_empresaCampos, _empresa),
+                  FilledButton(
+                    onPressed: _ocupado
+                        ? null
+                        : () => _executar(() async {
+                            await widget.auth.putAutenticado(
+                              '/contratos/configuracao',
+                              _dadosEmpresa(),
                             );
-                          }
-                        }),
-                  child: const Text('Salvar dados da locadora'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            ExpansionTile(
-              title: const Text('Completar condições e emitir contrato'),
-              children: [
-                DropdownButtonFormField<int>(
-                  key: ValueKey(_locacoes.map((c) => c.id).join(',')),
-                  initialValue: _locacao,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Reserva'),
-                  items: [
-                    for (final r in _locacoes)
-                      DropdownMenuItem(
-                        value: r.id,
-                        child: Text(
-                          '${r.codigo} — R\$ ${r.valorBase.toStringAsFixed(2)}',
-                        ),
-                      ),
-                  ],
-                  onChanged: _ocupado
-                      ? null
-                      : (value) => setState(() {
-                          _locacao = value;
+                            if (mounted) {
+                              setState(
+                                () => _mensagem =
+                                    'Dados da locadora salvos no banco.',
+                              );
+                            }
+                          }),
+                    child: const Text('Salvar dados da locadora'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              ExpansionTile(
+                title: const Text('Completar condições e emitir contrato'),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: TextField(
+                      controller: _buscaLocacaoController,
+                      onChanged: (_) => setState(() {
+                        if (_locacao != null &&
+                            !_locacoesFiltradas.any((c) => c.id == _locacao)) {
+                          _locacao = null;
                           _conferido = false;
-                          for (final entry in _condicoes.entries) {
-                            entry.value.text =
-                                _condicoesPadrao[entry.key] ?? '';
-                          }
-                        }),
-                ),
-                const SizedBox(height: 16),
-                _campos(_condicoesCampos, _condicoes),
-                CheckboxListTile(
-                  value: _conferido,
-                  onChanged: (v) => setState(() => _conferido = v ?? false),
-                  title: const Text(
-                    'Conferi os documentos e a elegibilidade da cláusula 2: idade, CNH definitiva e tempo de emissão.',
+                        }
+                      }),
+                      decoration: const InputDecoration(
+                        labelText: 'Buscar por nome do cliente ou contrato',
+                        prefixIcon: Icon(Icons.search),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  DropdownButtonFormField<int>(
+                    key: ValueKey(_locacoes.map((c) => c.id).join(',')),
+                    initialValue: _locacao,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Reserva'),
+                    items: [
+                      for (final r in locacoesFiltradas)
+                        DropdownMenuItem(
+                          value: r.id,
+                          child: Text(
+                            '${r.clienteNome ?? 'Cliente'} — ${r.codigo} — '
+                            'R\$ ${r.valorBase.toStringAsFixed(2)}',
+                          ),
+                        ),
+                    ],
+                    onChanged: _ocupado
+                        ? null
+                        : (value) => setState(() {
+                            _locacao = value;
+                            _conferido = false;
+                            for (final entry in _condicoes.entries) {
+                              entry.value.text =
+                                  _condicoesPadrao[entry.key] ?? '';
+                            }
+                          }),
+                  ),
+                  const SizedBox(height: 16),
+                  _campos(_condicoesCampos, _condicoes),
+                  CheckboxListTile(
+                    value: _conferido,
+                    onChanged: (v) => setState(() => _conferido = v ?? false),
+                    title: const Text(
+                      'Conferi os documentos e a elegibilidade da cláusula 2: idade, CNH definitiva e tempo de emissão.',
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: _ocupado || _locacao == null || !_conferido
+                        ? null
+                        : () => _executar(() async {
+                            // A emissão lê a configuração institucional do
+                            // banco. Salve-a automaticamente para que o
+                            // administrador não precise repetir a operação em
+                            // outro botão antes de emitir.
+                            await widget.auth.putAutenticado(
+                              '/contratos/configuracao',
+                              _dadosEmpresa(),
+                            );
+                            await widget.auth.putAutenticado(
+                              '/contratos/locacoes/$_locacao/preparacao',
+                              {
+                                for (final e in _condicoes.entries)
+                                  e.key: e.value.text.trim(),
+                                'elegibilidade_conferida': _conferido,
+                              },
+                            );
+                            await ContratosApi(
+                              auth: widget.auth,
+                            ).documento(_locacao!);
+                            try {
+                              await _atualizar();
+                              _mostrarMensagem(
+                                'Contrato emitido. O cliente já pode '
+                                'acessá-lo em Meus aluguéis.',
+                              );
+                            } catch (_) {
+                              // A emissão já foi confirmada pelo endpoint. Uma
+                              // falha posterior ao recarregar a fila não deve
+                              // apresentar a operação como se tivesse falhado.
+                              _mostrarMensagem(
+                                'Contrato emitido. Atualize o painel para '
+                                'recarregar a lista de contratos.',
+                              );
+                            }
+                          }),
+                    child: const Text('Salvar condições e emitir'),
+                  ),
+                ],
+              ),
+              const Divider(height: 40),
+              Text(
+                'Assinaturas pendentes de conferência',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              if (_analises.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Text(
+                    'Não há assinaturas pendentes de conferência no momento.',
                   ),
                 ),
-                FilledButton(
-                  onPressed: _ocupado || _locacao == null || !_conferido
-                      ? null
-                      : () => _executar(() async {
-                          // A emissão lê a configuração institucional do
-                          // banco. Salve-a automaticamente para que o
-                          // administrador não precise repetir a operação em
-                          // outro botão antes de emitir.
-                          await widget.auth.putAutenticado(
-                            '/contratos/configuracao',
-                            _dadosEmpresa(),
-                          );
-                          await widget.auth.putAutenticado(
-                            '/contratos/locacoes/$_locacao/preparacao',
-                            {
-                              for (final e in _condicoes.entries)
-                                e.key: e.value.text.trim(),
-                              'elegibilidade_conferida': _conferido,
-                            },
-                          );
-                          await ContratosApi(
-                            auth: widget.auth,
-                          ).documento(_locacao!);
-                          try {
-                            await _atualizar();
-                            _mostrarMensagem(
-                              'Contrato emitido. O cliente já pode '
-                              'acessá-lo em Meus aluguéis.',
-                            );
-                          } catch (_) {
-                            // A emissão já foi confirmada pelo endpoint. Uma
-                            // falha posterior ao recarregar a fila não deve
-                            // apresentar a operação como se tivesse falhado.
-                            _mostrarMensagem(
-                              'Contrato emitido. Atualize o painel para '
-                              'recarregar a lista de contratos.',
-                            );
-                          }
-                        }),
-                  child: const Text('Salvar condições e emitir'),
+              for (final item in _analises)
+                ListTile(
+                  title: Text(
+                    '${item['nome_cliente']} — ${item['codigo_contrato']}',
+                  ),
+                  subtitle: Text('Aceite recebido: ${item['recebido_em']} UTC'),
+                  trailing: FilledButton(
+                    onPressed: _ocupado ? null : () => _analisar(item),
+                    child: const Text('Analisar'),
+                  ),
                 ),
-              ],
-            ),
-            const Divider(height: 40),
-            Text(
-              'Assinaturas pendentes de conferência',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            if (_analises.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(18),
-                child: Text(
-                  'Não há assinaturas pendentes de conferência no momento.',
-                ),
+              const Divider(height: 36),
+              Text(
+                'Contratos assinados',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            for (final item in _analises)
-              ListTile(
-                title: Text(
-                  '${item['nome_cliente']} — ${item['codigo_contrato']}',
+              if (_assinados.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Text('Nenhum contrato assinado disponível.'),
                 ),
-                subtitle: Text('Aceite recebido: ${item['recebido_em']} UTC'),
-                trailing: FilledButton(
-                  onPressed: _ocupado ? null : () => _analisar(item),
-                  child: const Text('Analisar'),
+              for (final item in _assinados)
+                ListTile(
+                  leading: const Icon(Icons.verified_outlined),
+                  title: Text(
+                    '${item['nome_cliente']} — ${item['codigo_contrato']}',
+                  ),
+                  subtitle: Text('Validado em ${item['analisado_em']} UTC'),
+                  trailing: OutlinedButton.icon(
+                    onPressed: () => _abrirContratoAssinado(item),
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: const Text('Visualizar contrato'),
+                  ),
                 ),
-              ),
-            const Divider(height: 36),
-            Text(
-              'Contratos assinados',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            if (_assinados.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(18),
-                child: Text('Nenhum contrato assinado disponível.'),
-              ),
-            for (final item in _assinados)
-              ListTile(
-                leading: const Icon(Icons.verified_outlined),
-                title: Text(
-                  '${item['nome_cliente']} — ${item['codigo_contrato']}',
-                ),
-                subtitle: Text('Validado em ${item['analisado_em']} UTC'),
-                trailing: OutlinedButton.icon(
-                  onPressed: () => _abrirContratoAssinado(item),
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('Visualizar contrato'),
-                ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

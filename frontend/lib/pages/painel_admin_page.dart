@@ -31,6 +31,7 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
   List<AdminCadastro> _cadastros = const [];
   String? _erroDashboard;
   String? _erroCadastros;
+  bool _mostrarReservas = false;
 
   @override
   void initState() {
@@ -116,6 +117,12 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
     final motosReservadas = dashboard?['motos_reservadas'] as num? ?? 0;
     final motosLocadas = dashboard?['motos_locadas'] as num? ?? 0;
     final motosManutencao = dashboard?['motos_manutencao'] as num? ?? 0;
+    final reservas =
+        (dashboard?['reservas'] as List?)
+            ?.whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList() ??
+        const <Map<String, dynamic>>[];
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1080),
@@ -226,6 +233,9 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                         title: 'Motos reservadas',
                         value: '$motosReservadas',
                         icon: Icons.event_available_outlined,
+                        onTap: () => setState(
+                          () => _mostrarReservas = !_mostrarReservas,
+                        ),
                       ),
                       _MetricCard(
                         title: 'Motos em locação',
@@ -241,6 +251,7 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                   ),
                 ),
               ),
+              if (_mostrarReservas) _ReservasAdminCard(reservas: reservas),
               const SizedBox(height: 24),
               if (widget.authApi != null)
                 _ProximasDevolucoesAdmin(dashboard: dashboard),
@@ -1571,11 +1582,13 @@ class _MetricCard extends StatelessWidget {
     required this.title,
     required this.value,
     required this.icon,
+    this.onTap,
   });
 
   final String title;
   final String value;
   final IconData icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -1583,28 +1596,74 @@ class _MetricCard extends StatelessWidget {
     child: SizedBox(
       width: 250,
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Icon(icon, color: AppColors.primary, size: 28),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      value,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    Text(title, style: const TextStyle(color: AppColors.muted)),
-                  ],
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Icon(icon, color: AppColors.primary, size: 28),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        value,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      Text(
+                        title,
+                        style: const TextStyle(color: AppColors.muted),
+                      ),
+                      if (onTap != null)
+                        const Text(
+                          'Toque ou clique para ver detalhes',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 11,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
+    ),
+  );
+}
+
+class _ReservasAdminCard extends StatelessWidget {
+  const _ReservasAdminCard({required this.reservas});
+
+  final List<Map<String, dynamic>> reservas;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ExpansionTile(
+      initiallyExpanded: true,
+      leading: const Icon(Icons.event_available_outlined),
+      title: const Text('Clientes com motos reservadas'),
+      subtitle: Text('${reservas.length} reserva(s) ativa(s)'),
+      children: [
+        if (reservas.isEmpty)
+          const ListTile(title: Text('Nenhuma reserva pendente ou confirmada.'))
+        else
+          for (final reserva in reservas)
+            ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: Text('${reserva['nome_cliente'] ?? 'Cliente'}'),
+              subtitle: Text(
+                '${reserva['motocicleta'] ?? 'Motocicleta'} • '
+                '${reserva['codigo_contrato'] ?? 'Reserva'}',
+              ),
+              trailing: Text('${reserva['status_locacao'] ?? ''}'),
+            ),
+      ],
     ),
   );
 }
