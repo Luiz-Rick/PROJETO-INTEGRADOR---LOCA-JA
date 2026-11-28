@@ -46,6 +46,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   final _cnhCondutorController = TextEditingController();
   final _telefoneCondutorController = TextEditingController();
   final _cidadeCondutorController = TextEditingController();
+  var _formaPagamento = 'CARTAO_CREDITO';
 
   var _step = 0;
   var _motoId = '';
@@ -311,6 +312,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
             if (_selectedExtras.contains(extra.id))
               {'id_extra': extra.id, 'quantidade': 1},
         ],
+        formaPagamento: _formaPagamento,
       );
       if (!mounted) return;
       _aviso(
@@ -369,6 +371,10 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   static String? _validarCidade(String? value) {
     final cidade = (value ?? '').trim();
     if (cidade.length < 2) return 'Informe a cidade.';
+    if (cidade.toLowerCase() != 'joão pessoa' &&
+        cidade.toLowerCase() != 'joao pessoa') {
+      return 'A locação está disponível apenas em João Pessoa/PB.';
+    }
     if (!RegExp(
       r"^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ '\u2019-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$",
     ).hasMatch(cidade)) {
@@ -453,6 +459,9 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                     cnhCondutorController: _cnhCondutorController,
                     telefoneCondutorController: _telefoneCondutorController,
                     cidadeCondutorController: _cidadeCondutorController,
+                    formaPagamento: _formaPagamento,
+                    onFormaPagamento: (value) =>
+                        setState(() => _formaPagamento = value),
                     onMoto: (id) => setState(() => _motoId = id),
                     onDatesChanged: () => setState(() {}),
                     onExtra: _toggleExtra,
@@ -514,6 +523,8 @@ class _FormCard extends StatelessWidget {
     required this.cnhCondutorController,
     required this.telefoneCondutorController,
     required this.cidadeCondutorController,
+    required this.formaPagamento,
+    required this.onFormaPagamento,
     required this.onMoto,
     required this.onDatesChanged,
     required this.onExtra,
@@ -535,6 +546,8 @@ class _FormCard extends StatelessWidget {
   final TextEditingController cnhCondutorController;
   final TextEditingController telefoneCondutorController;
   final TextEditingController cidadeCondutorController;
+  final String formaPagamento;
+  final ValueChanged<String> onFormaPagamento;
   final ValueChanged<String> onMoto;
   final VoidCallback onDatesChanged;
   final ValueChanged<int> onExtra;
@@ -581,6 +594,8 @@ class _FormCard extends StatelessWidget {
                       extrasErro: extrasErro,
                       selectedExtras: selectedExtras,
                       onExtra: onExtra,
+                      formaPagamento: formaPagamento,
+                      onFormaPagamento: onFormaPagamento,
                     ),
             ),
             const SizedBox(height: 22),
@@ -916,17 +931,48 @@ class _ExtrasList extends StatelessWidget {
     required this.extrasErro,
     required this.selectedExtras,
     required this.onExtra,
+    required this.formaPagamento,
+    required this.onFormaPagamento,
   });
 
   final List<EquipamentoExtra> extras;
   final String? extrasErro;
   final Set<int> selectedExtras;
   final ValueChanged<int> onExtra;
+  final String formaPagamento;
+  final ValueChanged<String> onFormaPagamento;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Forma de pagamento preferida',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final option in const [
+              ('CARTAO_CREDITO', 'Cartão de crédito', Icons.credit_card),
+              ('PIX', 'PIX', Icons.qr_code_2),
+              ('DINHEIRO', 'Dinheiro', Icons.payments_outlined),
+              ('BOLETO', 'Boleto', Icons.receipt_long_outlined),
+            ])
+              ChoiceChip(
+                selected: formaPagamento == option.$1,
+                avatar: Icon(option.$3, size: 18),
+                label: Text(option.$2),
+                onSelected: (_) => onFormaPagamento(option.$1),
+              ),
+          ],
+        ),
+        const Divider(height: 28),
         if (extrasErro != null)
           ListTile(
             leading: const Icon(Icons.cloud_off_outlined),

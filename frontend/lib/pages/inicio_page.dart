@@ -59,7 +59,7 @@ class _HeroState extends State<_Hero> {
       badge: 'Frota para todos os trajetos',
       title: 'Alugue sua moto e siga sem parar',
       subtitle:
-          'Frota revisada, seguro e capacete inclusos, retirada rápida e assistência 24 horas em todo o Brasil.',
+          'Frota revisada, seguro e capacete inclusos, com retirada rápida em João Pessoa/PB.',
       price: 'Diárias a partir de R\$ 59',
     ),
     _HeroSlide(
@@ -484,22 +484,7 @@ class _SearchPanel extends StatefulWidget {
 }
 
 class _SearchPanelState extends State<_SearchPanel> {
-  static const _cidadesNordeste = [
-    'Aracaju - SE',
-    'Campina Grande - PB',
-    'Caruaru - PE',
-    'Fortaleza - CE',
-    'Ilhéus - BA',
-    'João Pessoa - PB',
-    'Maceió - AL',
-    'Natal - RN',
-    'Olinda - PE',
-    'Petrolina - PE',
-    'Recife - PE',
-    'Salvador - BA',
-    'São Luís - MA',
-    'Teresina - PI',
-  ];
+  static const _cidadesNordeste = ['João Pessoa - PB'];
 
   String? _cidade;
   final _retirada = TextEditingController();
