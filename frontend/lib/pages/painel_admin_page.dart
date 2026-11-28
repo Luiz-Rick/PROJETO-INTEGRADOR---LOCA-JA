@@ -253,6 +253,8 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                     label: const Text('Gerenciar equipamentos extras'),
                   ),
                 ),
+              // Os indicadores permanecem informativos; somente reservas
+              // abrem detalhes, sem alterar a altura dos demais cartões.
               ScrollConfiguration(
                 behavior: const _AdminHorizontalScrollBehavior(),
                 child: SingleChildScrollView(
