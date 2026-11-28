@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -192,47 +193,53 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                     label: const Text('Gerenciar equipamentos extras'),
                   ),
                 ),
-              Wrap(
-                spacing: 14,
-                runSpacing: 14,
-                children: [
-                  _MetricCard(
-                    title: 'Vendas concluídas',
-                    value: '$vendas',
-                    icon: Icons.trending_up,
+              ScrollConfiguration(
+                behavior: const _AdminHorizontalScrollBehavior(),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    children: [
+                      _MetricCard(
+                        title: 'Vendas concluídas',
+                        value: '$vendas',
+                        icon: Icons.trending_up,
+                      ),
+                      _MetricCard(
+                        title: 'Receita do mês',
+                        value:
+                            'R\$ ${((dashboard?['receita_mes'] as num?) ?? 0).toStringAsFixed(2)}',
+                        icon: Icons.bar_chart,
+                      ),
+                      _MetricCard(
+                        title: 'Motos cadastradas',
+                        value: '$motos',
+                        icon: Icons.two_wheeler,
+                      ),
+                      _MetricCard(
+                        title: 'Motos disponíveis',
+                        value: '$motosDisponiveis',
+                        icon: Icons.check_circle_outline,
+                      ),
+                      _MetricCard(
+                        title: 'Motos reservadas',
+                        value: '$motosReservadas',
+                        icon: Icons.event_available_outlined,
+                      ),
+                      _MetricCard(
+                        title: 'Motos em locação',
+                        value: '$motosLocadas',
+                        icon: Icons.route_outlined,
+                      ),
+                      _MetricCard(
+                        title: 'Em manutenção',
+                        value: '$motosManutencao',
+                        icon: Icons.build_outlined,
+                      ),
+                    ],
                   ),
-                  _MetricCard(
-                    title: 'Receita do mês',
-                    value:
-                        'R\$ ${((dashboard?['receita_mes'] as num?) ?? 0).toStringAsFixed(2)}',
-                    icon: Icons.bar_chart,
-                  ),
-                  _MetricCard(
-                    title: 'Motos cadastradas',
-                    value: '$motos',
-                    icon: Icons.two_wheeler,
-                  ),
-                  _MetricCard(
-                    title: 'Motos disponíveis',
-                    value: '$motosDisponiveis',
-                    icon: Icons.check_circle_outline,
-                  ),
-                  _MetricCard(
-                    title: 'Motos reservadas',
-                    value: '$motosReservadas',
-                    icon: Icons.event_available_outlined,
-                  ),
-                  _MetricCard(
-                    title: 'Motos em locação',
-                    value: '$motosLocadas',
-                    icon: Icons.route_outlined,
-                  ),
-                  _MetricCard(
-                    title: 'Em manutenção',
-                    value: '$motosManutencao',
-                    icon: Icons.build_outlined,
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: 24),
               if (widget.authApi != null)
@@ -1571,29 +1578,45 @@ class _MetricCard extends StatelessWidget {
   final IconData icon;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 250,
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Icon(icon, color: AppColors.primary, size: 28),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(value, style: Theme.of(context).textTheme.headlineSmall),
-                  Text(title, style: const TextStyle(color: AppColors.muted)),
-                ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 14),
+    child: SizedBox(
+      width: 250,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Icon(icon, color: AppColors.primary, size: 28),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      value,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    Text(title, style: const TextStyle(color: AppColors.muted)),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
   );
+}
+
+class _AdminHorizontalScrollBehavior extends MaterialScrollBehavior {
+  const _AdminHorizontalScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
+    PointerDeviceKind.mouse,
+  };
 }
 
 class _SellerInfo extends StatelessWidget {
