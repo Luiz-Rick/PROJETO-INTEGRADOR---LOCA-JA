@@ -684,7 +684,9 @@
     }
 
     .toc a {
-      display: block;
+      display: flex;
+      align-items: baseline;
+      gap: 5pt;
       padding: 2pt 0;
       color: #000;
       border-radius: 0;
@@ -693,6 +695,10 @@
       text-decoration: none;
       text-transform: uppercase;
     }
+
+    .toc a > span:first-child { order: 1; }
+    .toc a::after { content: ""; order: 2; flex: 1; border-bottom: 1px dotted #000; margin: 0 3pt 3pt; }
+    .toc-page { order: 3; min-width: 18pt; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
     .toc a:hover { background: none; text-decoration: underline; }
 
@@ -930,7 +936,7 @@
       .toolbar { display: none; }
       main { padding: 0; }
       .toc { break-after: page; }
-      section { break-before: page; margin-top: 0; }
+      section { margin-top: 36pt; }
       .card,
       .scope-card,
       .note,
@@ -975,21 +981,21 @@
     </header>
 
     <div class="toolbar">
-      <p>Documento controlado · revisão recomendada sempre que uma regra de negócio for alterada</p>
+      <p>Documento acadêmico de requisitos e regras de negócio do LocaJá.</p>
       <button type="button" onclick="window.print()">Imprimir / salvar em PDF</button>
     </div>
 
     <main>
       <h2 class="toc-title">Sumário</h2>
       <nav class="toc" aria-label="Sumário">
-        <a href="#apresentacao">1. Apresentação</a>
-        <a href="#escopo">2. Escopo</a>
-        <a href="#atores">3. Atores</a>
-        <a href="#funcionais">4. Requisitos funcionais</a>
-        <a href="#nao-funcionais">5. Requisitos não funcionais</a>
-        <a href="#negocio">6. Regras de negócio</a>
-        <a href="#fluxos">7. Fluxos críticos</a>
-        <a href="#aceitacao">8. Aceitação</a>
+        <a href="#apresentacao"><span>1. Apresentação</span><span class="toc-page">3</span></a>
+        <a href="#escopo"><span>2. Escopo</span><span class="toc-page">3</span></a>
+        <a href="#atores"><span>3. Atores</span><span class="toc-page">5</span></a>
+        <a href="#funcionais"><span>4. Requisitos funcionais</span><span class="toc-page">6</span></a>
+        <a href="#nao-funcionais"><span>5. Requisitos não funcionais</span><span class="toc-page">9</span></a>
+        <a href="#negocio"><span>6. Regras de negócio</span><span class="toc-page">12</span></a>
+        <a href="#fluxos"><span>7. Fluxos críticos</span><span class="toc-page">14</span></a>
+        <a href="#aceitacao"><span>8. Aceitação</span><span class="toc-page">15</span></a>
       </nav>
 
       <section id="apresentacao">
@@ -1147,7 +1153,6 @@
             </tbody>
           </table>
         </div>
-        <p class="source">Fonte: elaboração própria (2026).</p>
       </section>
 
       <section id="nao-funcionais">
@@ -1175,7 +1180,6 @@
             </tbody>
           </table>
         </div>
-        <p class="source">Fonte: elaboração própria (2026).</p>
 
         <h3>Desempenho, confiabilidade e disponibilidade</h3>
         <div class="table-wrap">
@@ -1193,7 +1197,6 @@
             </tbody>
           </table>
         </div>
-        <p class="source">Fonte: elaboração própria (2026).</p>
 
         <h3>Usabilidade, acessibilidade e manutenção</h3>
         <div class="table-wrap">
@@ -1212,7 +1215,6 @@
             </tbody>
           </table>
         </div>
-        <p class="source">Fonte: elaboração própria (2026).</p>
       </section>
 
       <section id="negocio">
@@ -1254,10 +1256,6 @@
               <tr><td class="req-id">RN-26</td><td>O contrato assinado deve conservar todas as páginas do PDF aceito pelo cliente, acrescentando somente assinatura, recibo e elementos de validação.</td><td>Assinatura, download e auditoria.</td></tr>
             </tbody>
           </table>
-        </div>
-        <p class="source">Fonte: elaboração própria (2026).</p>
-        <div class="note">
-          <strong>Observação jurídica e operacional:</strong> regras de caução, arrependimento, juros, franquia, proteção, sinistros e recuperação de posse devem ser aprovadas pelos responsáveis do negócio e por assessoria competente antes de qualquer automação definitiva.
         </div>
       </section>
 
