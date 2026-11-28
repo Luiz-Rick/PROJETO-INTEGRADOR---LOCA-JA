@@ -33,17 +33,17 @@ const _condicoesCampos = {
 
 const _condicoesPadrao = {
   'vistoria':
-      'Vistoria prévia na retirada, com registro do estado geral, pneus, luzes, avarias e itens entregues.',
+      'Na retirada, locadora e locatário conferirão o estado geral da motocicleta, pneus, freios, luzes, acessórios, documentos, avarias aparentes, quilometragem e nível de combustível. As condições serão registradas e deverão ser contestadas antes do início da utilização.',
   'protecao':
-      'A proteção contratada observará as coberturas, exclusões e franquia informadas antes da contratação.',
+      'A proteção contratada limita-se às coberturas expressamente informadas neste contrato. Permanecem excluídos danos decorrentes de uso indevido, condução por pessoa não autorizada, competição, embriaguez, ato ilícito ou descumprimento das instruções de segurança. A franquia ou coparticipação será cobrada conforme o valor apresentado antes da contratação.',
   'cancelamento':
-      'Cancelamentos e ausência na retirada seguirão a política informada pela locadora e a legislação aplicável.',
+      'O cancelamento deverá ser solicitado pelos canais oficiais antes da retirada. A ausência do locatário no horário reservado poderá sujeitar a contratação às condições de retenção ou cobrança previamente informadas, respeitados o Código de Defesa do Consumidor e os direitos de arrependimento quando aplicáveis.',
   'limite_territorial':
-      'Uso autorizado em João Pessoa/PB e região previamente informada, somente pelo condutor aprovado no contrato.',
+      'A motocicleta será utilizada exclusivamente pelo locatário ou condutor adicional aprovado e dentro do território de João Pessoa/PB e áreas previamente autorizadas pela locadora. É proibida a sublocação, cessão, empréstimo ou condução por terceiro não identificado no contrato.',
   'quilometragem':
-      'Limite de quilometragem e eventual cobrança por excedente serão os valores apresentados antes da contratação.',
+      'A franquia de quilometragem, quando aplicável, corresponderá ao limite informado no quadro-resumo. A quilometragem excedente será apurada pela diferença entre os registros de retirada e devolução e cobrada pelo preço unitário apresentado antes da contratação.',
   'combustivel':
-      'O veículo deve ser devolvido com o mesmo nível de combustível registrado na retirada; diferenças serão calculadas conforme esta condição.',
+      'A motocicleta deverá ser devolvida com o mesmo nível de combustível registrado na retirada. Havendo diferença negativa, o locatário pagará o custo do combustível faltante e eventual taxa de serviço previamente informada. Não haverá reembolso por combustível excedente, salvo previsão expressa em contrário.',
 };
 
 const _dadosLocadoraPadrao = {
