@@ -525,18 +525,44 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                           _conferido = false;
                         }
                       }),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Buscar por nome do cliente ou contrato',
-                        prefixIcon: Icon(Icons.search),
-                        border: OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.search),
+                        border: const OutlineInputBorder(),
+                        suffixIcon: _buscaLocacaoController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Limpar busca',
+                                onPressed: () {
+                                  _buscaLocacaoController.clear();
+                                  setState(() {});
+                                },
+                                icon: const Icon(Icons.clear),
+                              ),
                       ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Text(
+                      _locacoes.isEmpty
+                          ? 'Nenhuma reserva disponível para emissão.'
+                          : '${locacoesFiltradas.length} de ${_locacoes.length} '
+                                'reserva(s) encontrada(s).',
+                      style: const TextStyle(color: Colors.black54),
                     ),
                   ),
                   DropdownButtonFormField<int>(
                     key: ValueKey(_locacoes.map((c) => c.id).join(',')),
                     initialValue: _locacao,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Reserva'),
+                    decoration: InputDecoration(
+                      labelText: 'Reserva',
+                      helperText:
+                          locacoesFiltradas.isEmpty && _locacoes.isNotEmpty
+                          ? 'Nenhuma reserva corresponde à busca.'
+                          : 'Selecione o cliente e o contrato que será emitido.',
+                    ),
                     items: [
                       for (final r in locacoesFiltradas)
                         DropdownMenuItem(
