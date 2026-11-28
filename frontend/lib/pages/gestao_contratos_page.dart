@@ -76,7 +76,7 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
   };
   final _condicoes = {
     for (final key in _condicoesCampos.keys)
-      key: TextEditingController(text: _condicoesPadrao[key]),
+      key: TextEditingController(text: _condicoesPadrao[key]?.toUpperCase()),
   };
   List<Contrato> _locacoes = [];
   List<Map<String, dynamic>> _analises = [];
@@ -523,7 +523,8 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                           _conferido = false;
                           for (final entry in _condicoes.entries) {
                             entry.value.text =
-                                _condicoesPadrao[entry.key] ?? '';
+                                _condicoesPadrao[entry.key]?.toUpperCase() ??
+                                '';
                           }
                         }),
                 ),
