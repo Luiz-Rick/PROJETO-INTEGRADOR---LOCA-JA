@@ -33,8 +33,9 @@
     .toc-title { margin:0 0 18pt; font-size:12pt; text-align:center; text-transform:uppercase; }
     .toc { margin:0 0 35mm; }
     .toc a { display:flex; align-items:baseline; gap:5pt; padding:2pt 0; color:#000; text-decoration:none; text-transform:uppercase; }
-    .toc a::after { content:""; flex:1; border-bottom:1px dotted #000; margin:0 3pt 3pt; }
-    .toc-page { min-width:18pt; text-align:right; }
+    .toc a > span:first-child { order:1; }
+    .toc a::after { content:""; order:2; flex:1; border-bottom:1px dotted #000; margin:0 3pt 3pt; }
+    .toc-page { order:3; min-width:18pt; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
     section { margin-top:36pt; }
     h2 { margin:0 0 18pt; font-size:12pt; line-height:1.5; text-transform:uppercase; }
     h3 { margin:18pt 0 9pt; font-size:12pt; line-height:1.5; }
