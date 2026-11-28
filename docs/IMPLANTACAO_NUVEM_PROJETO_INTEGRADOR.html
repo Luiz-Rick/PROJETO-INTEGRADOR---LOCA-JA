@@ -32,7 +32,9 @@
     main { padding:30mm 20mm 20mm 30mm; }
     .toc-title { margin:0 0 18pt; font-size:12pt; text-align:center; text-transform:uppercase; }
     .toc { margin:0 0 35mm; }
-    .toc a { display:block; padding:2pt 0; color:#000; text-decoration:none; text-transform:uppercase; }
+    .toc a { display:flex; align-items:baseline; gap:5pt; padding:2pt 0; color:#000; text-decoration:none; text-transform:uppercase; }
+    .toc a::after { content:""; flex:1; border-bottom:1px dotted #000; margin:0 3pt 3pt; }
+    .toc-page { min-width:18pt; text-align:right; }
     section { margin-top:36pt; }
     h2 { margin:0 0 18pt; font-size:12pt; line-height:1.5; text-transform:uppercase; }
     h3 { margin:18pt 0 9pt; font-size:12pt; line-height:1.5; }
@@ -94,15 +96,15 @@
     <main>
       <h2 class="toc-title">Sumário</h2>
       <nav class="toc" aria-label="Sumário">
-        <a href="#objetivo">1. Objetivo e escopo da implantação</a>
-        <a href="#componentes">2. Componentes publicados na nuvem</a>
-        <a href="#fluxo">3. Fluxo de promoção entre ambientes</a>
-        <a href="#railway">4. Implantação do backend no Railway</a>
-        <a href="#mysql">5. Banco MySQL e migrações</a>
-        <a href="#flutter">6. Geração e publicação do frontend</a>
-        <a href="#configuracoes">7. Configurações e integrações</a>
-        <a href="#operacao">8. Operação após a publicação</a>
-        <a href="#continuidade">9. Rollback e continuidade do serviço</a>
+        <a href="#objetivo"><span>1. Objetivo e escopo da implantação</span><span class="toc-page">3</span></a>
+        <a href="#componentes"><span>2. Componentes publicados na nuvem</span><span class="toc-page">3</span></a>
+        <a href="#fluxo"><span>3. Fluxo de promoção entre ambientes</span><span class="toc-page">4</span></a>
+        <a href="#railway"><span>4. Implantação do backend no Railway</span><span class="toc-page">4</span></a>
+        <a href="#mysql"><span>5. Banco MySQL e migrações</span><span class="toc-page">5</span></a>
+        <a href="#flutter"><span>6. Geração e publicação do frontend</span><span class="toc-page">5</span></a>
+        <a href="#configuracoes"><span>7. Configurações e integrações</span><span class="toc-page">5</span></a>
+        <a href="#operacao"><span>8. Operação após a publicação</span><span class="toc-page">6</span></a>
+        <a href="#continuidade"><span>9. Rollback e continuidade do serviço</span><span class="toc-page">6</span></a>
       </nav>
 
       <section id="objetivo">
