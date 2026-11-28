@@ -21,14 +21,12 @@ const _empresaCampos = {
   'prazo_retencao': 'Política e prazo de retenção das evidências',
 };
 const _condicoesCampos = {
-  'vistoria':
-      'Vistoria prévia: estado, pneus, luzes, avarias e itens entregues',
-  'protecao': 'Proteção: coberturas, exclusões e franquia',
-  'cancelamento': 'Política de cancelamento e ausência na retirada',
-  'limite_territorial': 'Limite territorial e condutor autorizado',
-  'quilometragem': 'Limite de quilômetros e preço do excedente',
-  'combustivel':
-      'Combustível: nível, exigência de devolução e cálculo de diferenças',
+  'vistoria': 'VISTORIA E ENTREGA',
+  'protecao': 'PROTEÇÃO E EXCLUSÕES',
+  'cancelamento': 'CANCELAMENTO',
+  'limite_territorial': 'LIMITE TERRITORIAL E CONDUTOR AUTORIZADO',
+  'quilometragem': 'FRANQUIA DE QUILOMETRAGEM',
+  'combustivel': 'COMBUSTÍVEL',
 };
 
 const _condicoesPadrao = {
@@ -76,7 +74,7 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
   };
   final _condicoes = {
     for (final key in _condicoesCampos.keys)
-      key: TextEditingController(text: _condicoesPadrao[key]?.toUpperCase()),
+      key: TextEditingController(text: _condicoesPadrao[key]),
   };
   List<Contrato> _locacoes = [];
   List<Map<String, dynamic>> _analises = [];
@@ -523,8 +521,7 @@ class _GestaoContratosPageState extends State<GestaoContratosPage> {
                           _conferido = false;
                           for (final entry in _condicoes.entries) {
                             entry.value.text =
-                                _condicoesPadrao[entry.key]?.toUpperCase() ??
-                                '';
+                                _condicoesPadrao[entry.key] ?? '';
                           }
                         }),
                 ),
