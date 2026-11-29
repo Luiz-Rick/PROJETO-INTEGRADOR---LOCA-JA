@@ -10,6 +10,8 @@ class EquipamentoExtra {
     required this.nome,
     required this.descricao,
     required this.valorDiaria,
+    this.quantidadeTotal = 0,
+    this.quantidadeReservada = 0,
     required this.quantidadeDisponivel,
     this.fotos = const [],
   });
@@ -19,6 +21,8 @@ class EquipamentoExtra {
   final String nome;
   final String? descricao;
   final num valorDiaria;
+  final int quantidadeTotal;
+  final int quantidadeReservada;
   final int quantidadeDisponivel;
   final List<Uint8List> fotos;
 
@@ -37,6 +41,8 @@ class EquipamentoExtra {
       nome: json['nome'] as String? ?? 'Equipamento extra',
       descricao: json['descricao'] as String?,
       valorDiaria: valor,
+      quantidadeTotal: (json['quantidade_total'] as num?)?.toInt() ?? 0,
+      quantidadeReservada: (json['quantidade_reservada'] as num?)?.toInt() ?? 0,
       quantidadeDisponivel: disponivel.toInt(),
       fotos: (json['fotos'] as List<Object?>? ?? const [])
           .whereType<String>()
@@ -104,7 +110,8 @@ class ExtrasApi {
     if (valorDiaria != null) dados['valor_diaria'] = valorDiaria;
     if (quantidadeTotal != null) dados['quantidade_total'] = quantidadeTotal;
     if (ativo != null) dados['ativo'] = ativo;
-    if (fotos != null) dados['fotos'] = [for (final foto in fotos) base64Encode(foto)];
+    if (fotos != null)
+      dados['fotos'] = [for (final foto in fotos) base64Encode(foto)];
     await authApi.patchAutenticado('/extras/admin/$id', dados);
   }
 }

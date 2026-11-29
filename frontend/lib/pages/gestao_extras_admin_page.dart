@@ -93,9 +93,14 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
 
   Future<void> _editarFotos(EquipamentoExtra extra) async {
     final picker = ImagePicker();
-    final escolhidas = await picker.pickMultiImage(imageQuality: 82, maxWidth: 1600);
+    final escolhidas = await picker.pickMultiImage(
+      imageQuality: 82,
+      maxWidth: 1600,
+    );
     if (escolhidas.isEmpty) return;
-    final novas = await Future.wait(escolhidas.map((foto) => foto.readAsBytes()));
+    final novas = await Future.wait(
+      escolhidas.map((foto) => foto.readAsBytes()),
+    );
     final fotos = [...extra.fotos, ...novas].take(10).toList();
     try {
       await extrasApi.editar(extra.id, fotos: fotos);
@@ -172,11 +177,17 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
                       child: ListTile(
                         leading: extra.fotos.isEmpty
                             ? const Icon(Icons.inventory_2_outlined)
-                            : Image.memory(extra.fotos.first, width: 52, height: 52, fit: BoxFit.cover),
+                            : Image.memory(
+                                extra.fotos.first,
+                                width: 52,
+                                height: 52,
+                                fit: BoxFit.cover,
+                              ),
                         title: Text(extra.nome),
                         subtitle: Text(
                           '${extra.codigo} • R\$ ${extra.valorDiaria.toStringAsFixed(2)}/dia • '
-                          '${extra.quantidadeDisponivel} disponível(is)',
+                          '${extra.quantidadeDisponivel} disponível(is) • '
+                          '${extra.quantidadeReservada} reservado(s)',
                         ),
                         trailing: Wrap(
                           children: [
