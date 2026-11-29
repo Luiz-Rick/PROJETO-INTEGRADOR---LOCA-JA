@@ -29,6 +29,7 @@ class PainelAdminPage extends StatefulWidget {
 class _PainelAdminPageState extends State<PainelAdminPage> {
   late final AuthApi _authApi = widget.authApi ?? authApi;
   Map<String, dynamic>? _dashboard;
+  UsuarioAutenticado? _usuario;
   List<AdminCadastro> _cadastros = const [];
   String? _erroDashboard;
   String? _erroCadastros;
@@ -36,7 +37,15 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.authApi != null) _carregarDados();
+    if (widget.authApi != null) {
+      _carregarDados();
+      _carregarUsuario();
+    }
+  }
+
+  Future<void> _carregarUsuario() async {
+    final usuario = await _authApi.restaurarSessao();
+    if (mounted && usuario != null) setState(() => _usuario = usuario);
   }
 
   Future<void> _carregarDados() async {
@@ -211,6 +220,59 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                 'Acompanhe o desempenho do vendedor e gerencie os anúncios da frota.',
                 style: TextStyle(color: AppColors.muted),
               ),
+              if (_usuario != null) ...[
+                const SizedBox(height: 16),
+                Card(
+                  margin: EdgeInsets.zero,
+                  color: AppColors.surface,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        const CircleAvatar(
+                          radius: 20,
+                          child: Icon(Icons.admin_panel_settings_outlined),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _usuario!.nome,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _usuario!.email,
+                                style: const TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          _usuario!.nivelAcessoAdmin == 'TOTAL'
+                              ? 'Administrador total'
+                              : 'Administrador gerencial',
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               if (widget.authApi != null)
                 Padding(

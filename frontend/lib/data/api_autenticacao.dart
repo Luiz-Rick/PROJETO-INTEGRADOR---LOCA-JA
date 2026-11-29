@@ -18,6 +18,7 @@ class UsuarioAutenticado {
     required this.email,
     required this.tipo,
     this.perfilFuncionario,
+    this.nivelAcessoAdmin,
   });
 
   final int id;
@@ -25,6 +26,7 @@ class UsuarioAutenticado {
   final String email;
   final TipoUsuario tipo;
   final PerfilFuncionario? perfilFuncionario;
+  final String? nivelAcessoAdmin;
 }
 
 class PerfilAutenticado {
@@ -317,6 +319,7 @@ class AuthApi {
         'ADMINISTRADOR' => PerfilFuncionario.administrador,
         _ => null,
       },
+      nivelAcessoAdmin: usuario['nivel_acesso_admin'] as String?,
     );
   }
 
@@ -364,6 +367,7 @@ class AuthApi {
             : usuario['perfil'] == 'FUNCIONARIO'
             ? PerfilFuncionario.funcionario
             : null,
+        nivelAcessoAdmin: usuario['nivel_acesso_admin'] as String?,
       );
     } on TimeoutException {
       return null;
