@@ -9,6 +9,7 @@ import '../data/documentos.dart' as documentos;
 import '../theme/app_theme.dart';
 import '../widgets/date_input_formatter.dart';
 import '../widgets/password_field.dart';
+import '../widgets/password_policy.dart';
 
 const _cidadesPorUf = <String, List<String>>{
   'AC': ['Rio Branco'],
@@ -668,9 +669,9 @@ class _RecuperacaoSenhaDialogState extends State<_RecuperacaoSenhaDialog> {
                                 ),
                               ),
                             ),
-                            validator: (valor) => (valor?.length ?? 0) >= 8
+                            validator: (valor) => senhaForte(valor ?? '')
                                 ? null
-                                : 'A senha deve ter ao menos 8 caracteres.',
+                                : mensagemSenhaForte,
                           ),
                           const SizedBox(height: 12),
                           PasswordFormField(
@@ -1533,14 +1534,11 @@ class _RegistrationDetailsPageState extends State<_RegistrationDetailsPage> {
                         label: 'Senha',
                         icon: Icons.lock_outline,
                         obscureText: true,
-                        helperText:
-                            'Mínimo de 8 caracteres, com letra e número.',
+                        helperText: mensagemSenhaForte,
                         validator: (value) {
                           final senha = value ?? '';
-                          if (senha.length < 8 ||
-                              !RegExp(r'[A-Za-z]').hasMatch(senha) ||
-                              !RegExp(r'\d').hasMatch(senha)) {
-                            return 'Use ao menos 8 caracteres, uma letra e um número.';
+                          if (!senhaForte(senha)) {
+                            return mensagemSenhaForte;
                           }
                           return null;
                         },

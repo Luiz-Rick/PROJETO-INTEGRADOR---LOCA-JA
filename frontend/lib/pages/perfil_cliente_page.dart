@@ -9,6 +9,7 @@ import '../data/pagamentos_api.dart';
 import '../theme/app_theme.dart';
 import 'assinatura_contrato_page.dart';
 import '../widgets/password_field.dart';
+import '../widgets/password_policy.dart';
 
 enum _SecaoCliente { overview, rentals, payments, profile, security }
 
@@ -1098,9 +1099,8 @@ class _PerfilClientePageState extends State<PerfilClientePage> {
               PasswordFormField(
                 controller: nova,
                 decoration: const InputDecoration(labelText: 'Nova senha'),
-                validator: (v) => (v ?? '').length < 8
-                    ? 'Use pelo menos 8 caracteres.'
-                    : null,
+                validator: (v) =>
+                    !senhaForte(v ?? '') ? mensagemSenhaForte : null,
               ),
               PasswordFormField(
                 controller: confirmacao,

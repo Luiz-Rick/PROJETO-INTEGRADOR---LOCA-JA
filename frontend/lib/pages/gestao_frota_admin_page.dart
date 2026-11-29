@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/api_autenticacao.dart';
 import '../data/repositorio_aplicacao.dart';
 import '../widgets/password_field.dart';
+import '../widgets/password_policy.dart';
 
 class GestaoFrotaAdminPage extends StatefulWidget {
   const GestaoFrotaAdminPage({
@@ -126,8 +127,8 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
             !['telefone', 'chassi', 'cor'].contains(entry.key)) {
           return 'Preencha este campo.';
         }
-        if (entry.key == 'senha' && texto.length < 8) {
-          return 'Use pelo menos 8 caracteres.';
+        if (entry.key == 'senha' && !senhaForte(texto)) {
+          return mensagemSenhaForte;
         }
         if (entry.key == 'confirmar' && value != campos['senha']!.text) {
           return 'As senhas não coincidem.';

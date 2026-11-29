@@ -11,6 +11,7 @@ import '../data/motos.dart';
 import '../theme/app_theme.dart';
 import '../widgets/moto_galeria.dart';
 import '../widgets/password_field.dart';
+import '../widgets/password_policy.dart';
 import 'gestao_contratos_page.dart';
 import 'gestao_frota_admin_page.dart';
 import 'gestao_extras_admin_page.dart';
@@ -549,7 +550,18 @@ class _PerfilAdministradorCardState extends State<_PerfilAdministradorCard> {
   }
 
   Future<void> _salvarSenha() async {
-    if (_nova.text.length < 12 || _nova.text != _confirmacao.text) return;
+    if (!senhaForte(_nova.text)) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(mensagemSenhaForte)));
+      return;
+    }
+    if (_nova.text != _confirmacao.text) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('As senhas não coincidem.')));
+      return;
+    }
     setState(() => _ocupado = true);
     try {
       await widget.auth.alterarSenha(
@@ -605,7 +617,7 @@ class _PerfilAdministradorCardState extends State<_PerfilAdministradorCard> {
               PasswordTextField(
                 controller: _nova,
                 decoration: const InputDecoration(
-                  labelText: 'Nova senha (mínimo 12 caracteres)',
+                  labelText: 'Nova senha (mínimo 8 + complexidade)',
                 ),
               ),
               const SizedBox(height: 8),
