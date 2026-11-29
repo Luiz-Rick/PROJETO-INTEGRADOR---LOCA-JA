@@ -222,56 +222,7 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
               ),
               if (_usuario != null) ...[
                 const SizedBox(height: 16),
-                Card(
-                  margin: EdgeInsets.zero,
-                  color: AppColors.surface,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        const CircleAvatar(
-                          radius: 20,
-                          child: Icon(Icons.admin_panel_settings_outlined),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _usuario!.nome,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                _usuario!.email,
-                                style: const TextStyle(
-                                  color: AppColors.muted,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          _usuario!.nivelAcessoAdmin == 'TOTAL'
-                              ? 'Administrador total'
-                              : 'Administrador gerencial',
-                          style: const TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                _PerfilAdministradorCard(auth: _authApi, usuario: _usuario!),
               ],
               const SizedBox(height: 24),
               if (widget.authApi != null)
@@ -565,9 +516,10 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
 }
 
 class _PerfilAdministradorCard extends StatefulWidget {
-  const _PerfilAdministradorCard({required this.auth});
+  const _PerfilAdministradorCard({required this.auth, required this.usuario});
 
   final AuthApi auth;
+  final UsuarioAutenticado usuario;
 
   @override
   State<_PerfilAdministradorCard> createState() =>
@@ -652,13 +604,27 @@ class _PerfilAdministradorCardState extends State<_PerfilAdministradorCard> {
     child: ExpansionTile(
       initiallyExpanded: false,
       leading: const Icon(Icons.manage_accounts_outlined),
-      title: const Text('Meu perfil de administrador'),
-      subtitle: const Text('Clique para alterar nome ou senha.'),
+      title: Text(widget.usuario.nome),
+      subtitle: Text(
+        '${widget.usuario.email} • '
+        '${widget.usuario.nivelAcessoAdmin == 'TOTAL' ? 'Administrador total' : 'Administrador gerencial'}',
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Column(
             children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.badge_outlined),
+                title: const Text('Dados da conta'),
+                subtitle: Text(
+                  'Nome: ${widget.usuario.nome}\n'
+                  'E-mail: ${widget.usuario.email}\n'
+                  'Nível: ${widget.usuario.nivelAcessoAdmin == 'TOTAL' ? 'Administrador total' : 'Administrador gerencial'}',
+                ),
+              ),
+              const Divider(),
               TextField(
                 controller: _nome,
                 decoration: const InputDecoration(labelText: 'Novo nome'),
