@@ -116,22 +116,25 @@ class _EntrarPageState extends State<EntrarPage> {
                       style: TextStyle(color: AppColors.muted),
                     ),
                     const SizedBox(height: 20),
-                    SegmentedButton<PerfilAcesso>(
-                      segments: const [
-                        ButtonSegment(
-                          value: PerfilAcesso.cliente,
-                          icon: Icon(Icons.person_outline),
-                          label: Text('Cliente'),
+                    Center(
+                      child: SegmentedButton<PerfilAcesso>(
+                        segments: const [
+                          ButtonSegment(
+                            value: PerfilAcesso.cliente,
+                            icon: Icon(Icons.person_outline),
+                            label: Text('Cliente'),
+                          ),
+                          ButtonSegment(
+                            value: PerfilAcesso.administrador,
+                            icon: Icon(Icons.admin_panel_settings_outlined),
+                            label: Text('Administrador'),
+                          ),
+                        ],
+                        selected: {_perfilSelecionado},
+                        onSelectionChanged: (selection) => setState(
+                          () => _perfilSelecionado = selection.first,
                         ),
-                        ButtonSegment(
-                          value: PerfilAcesso.administrador,
-                          icon: Icon(Icons.admin_panel_settings_outlined),
-                          label: Text('Administrador'),
-                        ),
-                      ],
-                      selected: {_perfilSelecionado},
-                      onSelectionChanged: (selection) =>
-                          setState(() => _perfilSelecionado = selection.first),
+                      ),
                     ),
                     const SizedBox(height: 20),
                     const TabBar(
