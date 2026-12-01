@@ -7,13 +7,13 @@ import 'data/api_autenticacao.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final usuario = await authApi.restaurarSessao();
-  if (usuario != null) {
+  if (usuario != null &&
+      (usuario.tipo == TipoUsuario.cliente ||
+          usuario.perfilFuncionario == PerfilFuncionario.administrador)) {
     appRepository.iniciarSessao(
       usuario.tipo == TipoUsuario.cliente
           ? PerfilAcesso.cliente
-          : usuario.perfilFuncionario == PerfilFuncionario.administrador
-          ? PerfilAcesso.administrador
-          : PerfilAcesso.vendedor,
+          : PerfilAcesso.administrador,
       usuario.email,
     );
   } else {

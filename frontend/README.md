@@ -77,7 +77,7 @@ produção, o Flask armazena os arquivos no Firebase Storage; armazenamento loca
 
 Administradores autenticados usam `/admin/cadastros` para revisar a fila e
 `/admin/cadastros/<id>/status` para aprovar ou rejeitar. O dashboard usa
-`/admin/dashboard`, que calcula vendas, receita, motos e vendedores diretamente
+`/admin/dashboard`, que calcula vendas, receita e motos diretamente
 no MySQL.
 
 ## Organização

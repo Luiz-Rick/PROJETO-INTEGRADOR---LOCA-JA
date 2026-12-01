@@ -81,11 +81,8 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
     }
   }
 
-  Future<void> _formulario({
-    required bool administrador,
-    bool vendedor = false,
-  }) async {
-    final funcionario = administrador || vendedor;
+  Future<void> _formulario({required bool administrador}) async {
+    final funcionario = administrador;
     final labels = funcionario
         ? <String, String>{
             'nome': 'Nome completo',
@@ -168,8 +165,6 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
           title: Text(
             administrador
                 ? 'Criar administrador'
-                : vendedor
-                ? 'Cadastrar vendedor'
                 : 'Adicionar unidades à frota',
           ),
           content: SizedBox(
@@ -351,9 +346,8 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
           'email': dados['email'],
           'telefone': dados['telefone'],
           'senha': dados['senha'],
-          'perfil': administrador ? 'ADMINISTRADOR' : 'FUNCIONARIO',
-          'nivel_acesso_admin': administrador ? nivel : 'NENHUM',
-          if (vendedor) 'cargo': 'Vendedor',
+          'perfil': 'ADMINISTRADOR',
+          'nivel_acesso_admin': nivel,
         });
       } else {
         final cadastradas = <String>[];
@@ -413,8 +407,6 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
             content: Text(
               administrador
                   ? 'Administrador cadastrado.'
-                  : vendedor
-                  ? 'Vendedor cadastrado.'
                   : '${dadosUnidades.length} unidade(s) cadastrada(s).',
             ),
           ),
@@ -582,13 +574,6 @@ class _GestaoFrotaAdminPageState extends State<GestaoFrotaAdminPage> {
                       : () => _formulario(administrador: true),
                   icon: const Icon(Icons.person_add),
                   label: const Text('Criar administrador'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _ocupado
-                      ? null
-                      : () => _formulario(administrador: false, vendedor: true),
-                  icon: const Icon(Icons.person_add_alt),
-                  label: const Text('Cadastrar vendedor'),
                 ),
               ],
             ),

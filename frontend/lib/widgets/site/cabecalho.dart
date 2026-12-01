@@ -91,8 +91,6 @@ class SiteHeader extends StatelessWidget {
                                   ? AppPage.perfilCliente
                                   : currentRole == PerfilAcesso.administrador
                                   ? AppPage.painelAdmin
-                                  : currentRole == PerfilAcesso.vendedor
-                                  ? AppPage.painelVendedor
                                   : AppPage.entrar,
                             ),
                             icon: Icon(
@@ -108,8 +106,6 @@ class SiteHeader extends StatelessWidget {
                                   ? 'Meu perfil'
                                   : currentRole == PerfilAcesso.administrador
                                   ? 'Painel'
-                                  : currentRole == PerfilAcesso.vendedor
-                                  ? 'Vendedor'
                                   : 'Entrar',
                             ),
                           ),
@@ -199,18 +195,13 @@ class MobileMenu extends StatelessWidget {
                     : Icons.admin_panel_settings_outlined,
                 label: currentRole == PerfilAcesso.cliente
                     ? 'Meu perfil'
-                    : currentRole == PerfilAcesso.vendedor
-                    ? 'Painel do vendedor'
                     : 'Painel administrativo',
                 selected:
                     currentPage == AppPage.perfilCliente ||
-                    currentPage == AppPage.painelAdmin ||
-                    currentPage == AppPage.painelVendedor,
+                    currentPage == AppPage.painelAdmin,
                 onTap: () => onNavigate(
                   currentRole == PerfilAcesso.cliente
                       ? AppPage.perfilCliente
-                      : currentRole == PerfilAcesso.vendedor
-                      ? AppPage.painelVendedor
                       : AppPage.painelAdmin,
                 ),
               ),

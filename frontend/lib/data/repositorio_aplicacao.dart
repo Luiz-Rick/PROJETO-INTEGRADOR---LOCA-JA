@@ -7,7 +7,7 @@ import 'motos.dart' as moto_data;
 import 'api_autenticacao.dart';
 import 'storage_local.dart';
 
-enum PerfilAcesso { cliente, administrador, vendedor }
+enum PerfilAcesso { cliente, administrador }
 
 class PerfilCliente {
   const PerfilCliente({
@@ -25,24 +25,6 @@ class PerfilCliente {
   final String cpf;
   final String cnh;
   final String endereco;
-}
-
-class PerfilVendedor {
-  const PerfilVendedor({
-    required this.nome,
-    required this.email,
-    required this.telefone,
-    required this.cargo,
-    required this.vendasConcluidas,
-    required this.producaoMensal,
-  });
-
-  final String nome;
-  final String email;
-  final String telefone;
-  final String cargo;
-  final int vendasConcluidas;
-  final int producaoMensal;
 }
 
 enum StatusCadastroCliente { pendente, aprovado, recusado }
@@ -275,7 +257,6 @@ abstract class LocaJaRepository extends ChangeNotifier {
   List<moto_data.Moto> get motos;
   List<CadastroCliente> get cadastrosClientes;
   PerfilCliente get perfilCliente;
-  PerfilVendedor get perfilVendedor;
   PerfilAcesso? get sessaoAtual;
 
   /// Carrega sessão, frota e cadastros persistidos. Segura em memória:
@@ -320,7 +301,7 @@ class LocalDemoRepository extends LocaJaRepository {
   final List<CadastroCliente> _cadastrosClientes = [];
   PerfilAcesso? _sessaoAtual;
   String _emailCliente = 'mariana@email.com';
-  String _emailVendedor = 'carlos.mendes@locaja.com';
+  String _emailAdministrador = '';
   bool _estadoCarregado = false;
 
   @override
@@ -353,7 +334,7 @@ class LocalDemoRepository extends LocaJaRepository {
             if (_sessaoAtual == PerfilAcesso.cliente) {
               _emailCliente = lista[1] as String;
             } else {
-              _emailVendedor = lista[1] as String;
+              _emailAdministrador = lista[1] as String;
             }
           }
         }
@@ -493,16 +474,6 @@ class LocalDemoRepository extends LocaJaRepository {
   );
 
   @override
-  PerfilVendedor get perfilVendedor => PerfilVendedor(
-    nome: 'Carlos Mendes',
-    email: _emailVendedor,
-    telefone: '(11) 3333-0101',
-    cargo: 'Consultor de vendas',
-    vendasConcluidas: 28,
-    producaoMensal: 12,
-  );
-
-  @override
   void adicionarMoto(moto_data.Moto moto) {
     if (_motosCatalogoRemoto.containsKey(moto.id)) {
       _motosCatalogoRemoto[moto.id] = moto;
@@ -590,7 +561,7 @@ class LocalDemoRepository extends LocaJaRepository {
     if (perfil == PerfilAcesso.cliente) {
       _emailCliente = email;
     } else {
-      _emailVendedor = email;
+      _emailAdministrador = email;
     }
     _persistirSessao();
     notifyListeners();
@@ -613,7 +584,7 @@ class LocalDemoRepository extends LocaJaRepository {
     }
     final email = perfil == PerfilAcesso.cliente
         ? _emailCliente
-        : _emailVendedor;
+        : _emailAdministrador;
     await store.set(_chaveSessao, jsonEncode([perfil.name, email]));
   }
 

@@ -173,7 +173,6 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 600;
     final dashboard = _dashboard;
-    final vendedores = dashboard?['vendedores'] as List? ?? const [];
     final vendas = dashboard?['vendas_mes'] as num? ?? 0;
     final motos = dashboard?['motos_cadastradas'] as num? ?? 0;
     final motosDisponiveis = dashboard?['motos_disponiveis'] as num? ?? 0;
@@ -217,7 +216,7 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Acompanhe o desempenho do vendedor e gerencie os anúncios da frota.',
+                'Acompanhe os indicadores e gerencie os anúncios da frota.',
                 style: TextStyle(color: AppColors.muted),
               ),
               if (_usuario != null) ...[
@@ -331,44 +330,6 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
               ],
               if (widget.authApi == null)
                 _CadastrosClientesCard(repository: widget.repository),
-              const SizedBox(height: 18),
-              Card(
-                child: Padding(
-                  padding: EdgeInsets.all(compact ? 16 : 22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Informações do vendedor',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Consulte e gerencie os vendedores cadastrados.',
-                        style: TextStyle(color: AppColors.muted),
-                      ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 40,
-                        runSpacing: 16,
-                        children: [
-                          for (final vendedor in vendedores)
-                            _SellerInfo(
-                              label: vendedor['nome'] as String,
-                              value:
-                                  '${vendedor['cargo'] ?? 'Vendedor'} • ${vendedor['email']} • ${vendedor['telefone'] ?? ''}',
-                            ),
-                          if (vendedores.isEmpty)
-                            const _SellerInfo(
-                              label: 'Vendedores',
-                              value: 'Nenhum vendedor ativo cadastrado',
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               const SizedBox(height: 18),
               Card(
                 child: Padding(
@@ -1750,26 +1711,6 @@ class _AdminHorizontalScrollBehavior extends MaterialScrollBehavior {
     ...super.dragDevices,
     PointerDeviceKind.mouse,
   };
-}
-
-class _SellerInfo extends StatelessWidget {
-  const _SellerInfo({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 210,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(color: AppColors.muted)),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-      ],
-    ),
-  );
 }
 
 class _CadastroMotoDialog extends StatefulWidget {

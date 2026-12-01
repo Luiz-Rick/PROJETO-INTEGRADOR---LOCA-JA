@@ -8,7 +8,6 @@ import '../pages/entrar_page.dart';
 import '../pages/inicio_page.dart';
 import '../pages/motos_page.dart';
 import '../pages/painel_admin_page.dart';
-import '../pages/painel_vendedor_page.dart';
 import '../pages/ajuda_page.dart';
 import '../pages/perfil_cliente_page.dart';
 import '../pages/simulacao_page.dart';
@@ -29,7 +28,6 @@ enum AppPage {
   entrar,
   perfilCliente,
   painelAdmin,
-  painelVendedor,
   ajudaPerguntas,
   ajudaDocumentos,
   ajudaCancelamento,
@@ -45,7 +43,6 @@ enum AppPage {
     AppPage.entrar => '/entrar',
     AppPage.perfilCliente => '/cliente/perfil',
     AppPage.painelAdmin => '/administrador/painel',
-    AppPage.painelVendedor => '/vendedor/painel',
     AppPage.ajudaPerguntas => '/ajuda/perguntas',
     AppPage.ajudaDocumentos => '/ajuda/documentos',
     AppPage.ajudaCancelamento => '/ajuda/cancelamento',
@@ -61,7 +58,6 @@ enum AppPage {
     '/entrar' => AppPage.entrar,
     '/cliente/perfil' => AppPage.perfilCliente,
     '/administrador/painel' => AppPage.painelAdmin,
-    '/vendedor/painel' => AppPage.painelVendedor,
     '/ajuda/perguntas' => AppPage.ajudaPerguntas,
     '/ajuda/documentos' => AppPage.ajudaDocumentos,
     '/ajuda/cancelamento' => AppPage.ajudaCancelamento,
@@ -144,7 +140,6 @@ String? paginaNaoAutorizada(
   final PerfilAcesso? necessario = switch (pagina) {
     AppPage.perfilCliente => PerfilAcesso.cliente,
     AppPage.painelAdmin => PerfilAcesso.administrador,
-    AppPage.painelVendedor => PerfilAcesso.vendedor,
     _ => null,
   };
   if (necessario == null) return null;
@@ -315,7 +310,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           repository: widget.repository,
           authApi: authApi,
         ),
-        PerfilAcesso.vendedor => PainelVendedorPage(authApi: authApi),
         _ => PerfilClientePage(
           repository: widget.repository,
           onNavigate: _go,
@@ -348,9 +342,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     Navigator.of(context).pushNamed(
       perfil == PerfilAcesso.cliente
           ? AppPage.perfilCliente.path
-          : perfil == PerfilAcesso.administrador
-          ? AppPage.painelAdmin.path
-          : AppPage.painelVendedor.path,
+          : AppPage.painelAdmin.path,
     );
   }
 
@@ -390,7 +382,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
     final precisaAutenticacao =
         pagina == AppPage.perfilCliente ||
         pagina == AppPage.painelAdmin ||
-        pagina == AppPage.painelVendedor ||
         pagina == AppPage.pagamentoSucesso ||
         pagina == AppPage.pagamentoPendente ||
         pagina == AppPage.pagamentoFalha;
@@ -407,8 +398,6 @@ class _LocaJAShellState extends State<_LocaJAShell> {
           ? AppPage.entrar
           : sessao == PerfilAcesso.administrador
           ? AppPage.painelAdmin
-          : sessao == PerfilAcesso.vendedor
-          ? AppPage.painelVendedor
           : AppPage.perfilCliente;
       detalhe = null;
       pagamento = null;
@@ -472,9 +461,7 @@ class _LocaJAShellState extends State<_LocaJAShell> {
         : _indexSeccao(_pagina);
     final contaVisivel =
         _idMotoDetalhe == null &&
-        (_pagina == AppPage.perfilCliente ||
-            _pagina == AppPage.painelAdmin ||
-            _pagina == AppPage.painelVendedor) &&
+        (_pagina == AppPage.perfilCliente || _pagina == AppPage.painelAdmin) &&
         widget.repository.estadoCarregado &&
         authApi.autenticado &&
         paginaNaoAutorizada(

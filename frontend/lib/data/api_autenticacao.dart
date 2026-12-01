@@ -438,8 +438,7 @@ class AuthApi {
   Future<Map<String, dynamic>> obterDashboardAdmin() async {
     final resposta = await get('/admin/dashboard');
     if (resposta['vendas_mes'] is! num ||
-        resposta['motos_cadastradas'] is! num ||
-        resposta['vendedores'] is! List) {
+        resposta['motos_cadastradas'] is! num) {
       throw const AuthApiException('A API retornou um dashboard inválido.');
     }
 

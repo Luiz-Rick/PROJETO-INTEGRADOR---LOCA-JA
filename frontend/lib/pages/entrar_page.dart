@@ -128,11 +128,6 @@ class _EntrarPageState extends State<EntrarPage> {
                           icon: Icon(Icons.admin_panel_settings_outlined),
                           label: Text('Administrador'),
                         ),
-                        ButtonSegment(
-                          value: PerfilAcesso.vendedor,
-                          icon: Icon(Icons.storefront_outlined),
-                          label: Text('Vendedor'),
-                        ),
                       ],
                       selected: {_perfilSelecionado},
                       onSelectionChanged: (selection) =>
@@ -234,7 +229,18 @@ class _LoginFormState extends State<_LoginForm> {
           ? PerfilAcesso.cliente
           : usuario.perfilFuncionario == PerfilFuncionario.administrador
           ? PerfilAcesso.administrador
-          : PerfilAcesso.vendedor;
+          : null;
+      if (perfil == null) {
+        widget.authApi.encerrarSessao();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Acesso disponível apenas para clientes e administradores.',
+            ),
+          ),
+        );
+        return;
+      }
       if (perfil != widget.perfil) {
         widget.authApi.encerrarSessao();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -276,7 +282,6 @@ class _LoginFormState extends State<_LoginForm> {
             labelText: switch (widget.perfil) {
               PerfilAcesso.cliente => 'E-mail do cliente',
               PerfilAcesso.administrador => 'E-mail do administrador',
-              PerfilAcesso.vendedor => 'E-mail do vendedor',
             },
             prefixIcon: Icon(Icons.mail_outline),
             hintText: 'email@exemplo.com',
@@ -322,7 +327,6 @@ class _LoginFormState extends State<_LoginForm> {
           label: Text(switch (widget.perfil) {
             PerfilAcesso.cliente => 'Entrar como cliente',
             PerfilAcesso.administrador => 'Entrar como administrador',
-            PerfilAcesso.vendedor => 'Entrar como vendedor',
           }),
         ),
       ],

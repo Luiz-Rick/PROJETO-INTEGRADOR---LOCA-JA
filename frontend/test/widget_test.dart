@@ -203,81 +203,68 @@ void main() {
     expect(find.text('Informe um e-mail válido.'), findsOneWidget);
   });
 
-  testWidgets(
-    'seller cannot enter the administrator area and can enter seller area',
-    (WidgetTester tester) async {
-      final headersAposLogin = <String, String>{};
-      final api = AuthApi(
-        client: MockClient((request) async {
-          if (request.url.path == '/auth/login') {
-            return http.Response(
-              jsonEncode({
-                'tipo_usuario': 'funcionario',
-                'usuario': {
-                  'id': 7,
-                  'nome': 'Funcionario',
-                  'email': 'funcionario@example.com',
-                  'perfil': 'FUNCIONARIO',
-                },
-                'access_token': 'test-token',
-              }),
-              200,
-            );
-          }
-          headersAposLogin.addAll(request.headers);
-          return http.Response('{}', 200);
-        }),
-        baseUrl: ApiConfig.baseUrl,
-      );
-      PerfilAcesso? perfilAutenticado;
+  testWidgets('non-administrator employee cannot enter the application', (
+    WidgetTester tester,
+  ) async {
+    final headersAposLogin = <String, String>{};
+    final api = AuthApi(
+      client: MockClient((request) async {
+        if (request.url.path == '/auth/login') {
+          return http.Response(
+            jsonEncode({
+              'tipo_usuario': 'funcionario',
+              'usuario': {
+                'id': 7,
+                'nome': 'Funcionario',
+                'email': 'funcionario@example.com',
+                'perfil': 'FUNCIONARIO',
+              },
+              'access_token': 'test-token',
+            }),
+            200,
+          );
+        }
+        headersAposLogin.addAll(request.headers);
+        return http.Response('{}', 200);
+      }),
+      baseUrl: ApiConfig.baseUrl,
+    );
+    PerfilAcesso? perfilAutenticado;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: EntrarPage(
-                repository: LocalDemoRepository(),
-                authApi: api,
-                onLogin: (perfil, _) => perfilAutenticado = perfil,
-              ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: EntrarPage(
+              repository: LocalDemoRepository(),
+              authApi: api,
+              onLogin: (perfil, _) => perfilAutenticado = perfil,
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      await tester.tap(find.text('Administrador'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextField).at(0),
-        'funcionario@example.com',
-      );
-      await tester.enterText(find.byType(TextField).at(1), 'senha-segura');
-      await tester.tap(find.text('Entrar como administrador'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Administrador'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'funcionario@example.com',
+    );
+    await tester.enterText(find.byType(TextField).at(1), 'senha-segura');
+    await tester.tap(find.text('Entrar como administrador'));
+    await tester.pumpAndSettle();
 
-      expect(
-        find.textContaining('Selecione esse perfil para entrar.'),
-        findsOneWidget,
-      );
-      expect(perfilAutenticado, isNull);
+    expect(
+      find.text('Acesso disponível apenas para clientes e administradores.'),
+      findsOneWidget,
+    );
+    expect(perfilAutenticado, isNull);
+    expect(find.text('Vendedor'), findsNothing);
 
-      await api.get('/auth/me');
-      expect(headersAposLogin, isNot(contains('Authorization')));
-
-      await tester.tap(find.text('Vendedor'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextField).at(0),
-        'funcionario@example.com',
-      );
-      await tester.enterText(find.byType(TextField).at(1), 'senha-segura');
-      await tester.ensureVisible(find.text('Entrar como vendedor'));
-      await tester.pump(const Duration(seconds: 4));
-      await tester.tap(find.text('Entrar como vendedor'));
-      await tester.pumpAndSettle();
-      expect(perfilAutenticado, PerfilAcesso.vendedor);
-    },
-  );
+    await api.get('/auth/me');
+    expect(headersAposLogin, isNot(contains('Authorization')));
+  });
 
   testWidgets('administrator login enters the administrator area', (
     WidgetTester tester,
@@ -646,7 +633,6 @@ void main() {
               'vendas_mes': 0,
               'receita_mes': 0,
               'motos_cadastradas': 0,
-              'vendedores': [],
             }),
             200,
           );
