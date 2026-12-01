@@ -58,6 +58,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
   var _confirmed = false;
   var _reservando = false;
   int? _perfilIdCarregado;
+  var _avisoContaAoInformarData = false;
 
   @override
   void initState() {
@@ -267,6 +268,21 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
       ..showSnackBar(SnackBar(content: Text(mensagem)));
   }
 
+  void _aoAlterarDatas() {
+    setState(() {});
+    if (widget.clienteAutenticado ||
+        authApi.autenticado ||
+        _avisoContaAoInformarData) {
+      return;
+    }
+    final informouData =
+        documentos.dataBrasileira(_retiradaController.text) != null ||
+        documentos.dataBrasileira(_devolucaoController.text) != null;
+    if (!informouData) return;
+    _avisoContaAoInformarData = true;
+    _aviso('Para alugar uma moto, você precisa criar uma conta ou entrar.');
+  }
+
   void _moverPara(int destino) {
     if (destino > _step && !_validarPassoAtual()) return;
     setState(() => _step = destino);
@@ -466,7 +482,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
                     onFormaPagamento: (value) =>
                         setState(() => _formaPagamento = value),
                     onMoto: (id) => setState(() => _motoId = id),
-                    onDatesChanged: () => setState(() {}),
+                    onDatesChanged: _aoAlterarDatas,
                     onExtra: _toggleExtra,
                     onBack: _step == 0 ? null : () => setState(() => _step--),
                     onNext: _step < 2

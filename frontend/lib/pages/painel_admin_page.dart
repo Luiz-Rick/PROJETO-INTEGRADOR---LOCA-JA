@@ -286,6 +286,8 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
                         value:
                             'R\$ ${((dashboard?['receita_mes'] as num?) ?? 0).toStringAsFixed(2)}',
                         icon: Icons.bar_chart,
+                        onTap: () =>
+                            _mostrarHistoricoReceita(context, dashboard),
                       ),
                       _MetricCard(
                         title: 'Motos cadastradas',
@@ -373,6 +375,63 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _mostrarHistoricoReceita(
+    BuildContext context,
+    Map<String, dynamic>? dashboard,
+  ) async {
+    final historico =
+        (dashboard?['historico_receita'] as List?)
+            ?.whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList() ??
+        const <Map<String, dynamic>>[];
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Receitas dos últimos meses'),
+        content: SizedBox(
+          width: 460,
+          child: historico.isEmpty
+              ? const Text('Nenhuma receita confirmada nos últimos 12 meses.')
+              : ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: historico.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, index) {
+                    final item = historico[index];
+                    final mes = '${item['mes'] ?? ''}'.split('-');
+                    final titulo = mes.length == 2
+                        ? '${mes[1]}/${mes[0]}'
+                        : '${item['mes'] ?? 'Mês'}';
+                    final receita = item['receita'] is num
+                        ? (item['receita'] as num).toDouble()
+                        : double.tryParse('${item['receita']}') ?? 0;
+                    return ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.credit_card_outlined),
+                      ),
+                      title: Text(titulo),
+                      subtitle: Text(
+                        '${item['vendas'] ?? 0} venda(s) confirmada(s)',
+                      ),
+                      trailing: Text(
+                        'R\$ ${receita.toStringAsFixed(2)}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Fechar'),
+          ),
+        ],
       ),
     );
   }
