@@ -76,11 +76,13 @@ class EntrarPage extends StatefulWidget {
     required this.repository,
     required this.onLogin,
     this.authApi,
+    this.mostrarCadastroInicial = false,
   });
 
   final LocaJaRepository repository;
   final void Function(PerfilAcesso perfil, String email) onLogin;
   final AuthApi? authApi;
+  final bool mostrarCadastroInicial;
 
   @override
   State<EntrarPage> createState() => _EntrarPageState();
@@ -101,6 +103,7 @@ class _EntrarPageState extends State<EntrarPage> {
               padding: const EdgeInsets.all(20),
               child: DefaultTabController(
                 length: 2,
+                initialIndex: widget.mostrarCadastroInicial ? 1 : 0,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,

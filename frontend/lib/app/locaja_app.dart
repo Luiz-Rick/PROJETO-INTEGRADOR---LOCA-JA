@@ -55,7 +55,7 @@ enum AppPage {
   static AppPage fromPath(String path) => switch (path) {
     '/motos' => AppPage.motos,
     _ when path.startsWith('/simulacao') => AppPage.simulacao,
-    '/entrar' => AppPage.entrar,
+    _ when path.startsWith('/entrar') => AppPage.entrar,
     '/cliente/perfil' => AppPage.perfilCliente,
     '/administrador/painel' => AppPage.painelAdmin,
     '/ajuda/perguntas' => AppPage.ajudaPerguntas,
@@ -289,6 +289,8 @@ class _LocaJAShellState extends State<_LocaJAShell> {
         fabrica: () => SimulacaoPage(
           motos: widget.repository.motos,
           onNavigate: () => _go(AppPage.entrar),
+          onRequireAccount: () =>
+              Navigator.of(context).pushNamed('/entrar?cadastro=1'),
           clienteAutenticado:
               authApi.autenticado &&
               widget.repository.sessaoAtual == PerfilAcesso.cliente,
@@ -299,8 +301,11 @@ class _LocaJAShellState extends State<_LocaJAShell> {
       ),
       _SecaoPagina(
         repository: widget.repository,
-        fabrica: () =>
-            EntrarPage(repository: widget.repository, onLogin: _aoEntrar),
+        fabrica: () => EntrarPage(
+          repository: widget.repository,
+          onLogin: _aoEntrar,
+          mostrarCadastroInicial: nome.startsWith('/entrar?cadastro=1'),
+        ),
       ),
     ];
     _secaoConta = _SecaoPagina(

@@ -17,6 +17,7 @@ class SimulacaoPage extends StatefulWidget {
     super.key,
     required this.motos,
     required this.onNavigate,
+    this.onRequireAccount,
     this.clienteAutenticado = false,
     this.motoIdInicial,
     this.reservaBusca,
@@ -25,6 +26,7 @@ class SimulacaoPage extends StatefulWidget {
 
   final List<Moto> motos;
   final VoidCallback onNavigate;
+  final VoidCallback? onRequireAccount;
   final bool clienteAutenticado;
   final String? motoIdInicial;
   final ReservaBusca? reservaBusca;
@@ -285,6 +287,14 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
 
   void _moverPara(int destino) {
     if (destino > _step && !_validarPassoAtual()) return;
+    if (destino > _step &&
+        _step == 0 &&
+        !widget.clienteAutenticado &&
+        !authApi.autenticado) {
+      _aviso('Crie sua conta para continuar com o aluguel da moto.');
+      (widget.onRequireAccount ?? widget.onNavigate)();
+      return;
+    }
     setState(() => _step = destino);
   }
 
@@ -295,7 +305,7 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
 
   Future<void> _solicitarReserva() async {
     if (!authApi.autenticado) {
-      widget.onNavigate();
+      (widget.onRequireAccount ?? widget.onNavigate)();
       return;
     }
     if (!_validarTudo()) return;
