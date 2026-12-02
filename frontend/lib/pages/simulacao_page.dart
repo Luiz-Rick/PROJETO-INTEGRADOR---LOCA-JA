@@ -295,6 +295,10 @@ class _SimulacaoPageState extends State<SimulacaoPage> {
       (widget.onRequireAccount ?? widget.onNavigate)();
       return;
     }
+    // Atualiza o catálogo ao entrar na etapa de extras. Isso faz a foto e o
+    // estoque alterados pelo administrador aparecerem sem exigir que o
+    // cliente feche e abra novamente a simulação.
+    if (destino == 2) _carregarExtras();
     setState(() => _step = destino);
   }
 
