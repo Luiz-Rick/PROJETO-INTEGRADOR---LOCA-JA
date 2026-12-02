@@ -18,6 +18,7 @@ class GestaoExtrasAdminPage extends StatefulWidget {
 
 class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
   late Future<List<EquipamentoExtra>> _extras;
+  late final ExtrasApi _extrasApi = ExtrasApi(auth: widget.auth);
 
   @override
   void initState() {
@@ -26,14 +27,14 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
   }
 
   void _atualizar() {
-    _extras = extrasApi.listarAdmin();
+    _extras = _extrasApi.listarAdmin();
   }
 
   Future<void> _novoExtra() async {
     final form = await _formulario();
     if (form == null) return;
     try {
-      await extrasApi.criar(
+      await _extrasApi.criar(
         codigo: form.codigo,
         nome: form.nome,
         descricao: form.descricao,
@@ -82,7 +83,7 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
     controller.dispose();
     if (quantidade == null || quantidade < 0) return;
     try {
-      await extrasApi.editar(extra.id, quantidadeTotal: quantidade);
+      await _extrasApi.editar(extra.id, quantidadeTotal: quantidade);
       if (!mounted) return;
       setState(_atualizar);
       _aviso('Quantidade atualizada.');
@@ -94,16 +95,19 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
   Future<void> _editarFotos(EquipamentoExtra extra) async {
     final picker = ImagePicker();
     final escolhidas = await picker.pickMultiImage(
-      imageQuality: 82,
-      maxWidth: 1600,
+      // O backend limita cada imagem a 2 MB. Ao substituir as fotos, não
+      // reenviamos a imagem antiga e reduzimos as novas antes do base64.
+      imageQuality: 70,
+      maxWidth: 1400,
+      maxHeight: 1400,
     );
     if (escolhidas.isEmpty) return;
     final novas = await Future.wait(
       escolhidas.map((foto) => foto.readAsBytes()),
     );
-    final fotos = [...extra.fotos, ...novas].take(10).toList();
+    final fotos = novas.take(10).toList();
     try {
-      await extrasApi.editar(extra.id, fotos: fotos);
+      await _extrasApi.editar(extra.id, fotos: fotos);
       if (mounted) {
         setState(_atualizar);
         _aviso('Fotos atualizadas.');
