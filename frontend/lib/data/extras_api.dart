@@ -27,12 +27,13 @@ class EquipamentoExtra {
   final List<Uint8List> fotos;
 
   factory EquipamentoExtra.fromJson(Map<String, dynamic> json) {
-    final id = json['id_extra'];
-    final valor = json['valor_diaria'] is num
-        ? json['valor_diaria'] as num
-        : num.tryParse(json['valor_diaria']?.toString() ?? '');
-    final disponivel = json['quantidade_disponivel'];
-    if (id is! int || valor is! num || disponivel is! num) {
+    // MySQL pode serializar DECIMAL/SUM como texto (por exemplo, "100" e
+    // "50.00"). Normalize os valores antes de validar para aceitar tanto a
+    // resposta numérica quanto a resposta textual da API.
+    final id = _asInt(json['id_extra']);
+    final valor = _asNum(json['valor_diaria']);
+    final disponivel = _asInt(json['quantidade_disponivel']);
+    if (id == null || valor == null || disponivel == null) {
       throw const AuthApiException('A API retornou extras inválidos.');
     }
     return EquipamentoExtra(
@@ -41,20 +42,35 @@ class EquipamentoExtra {
       nome: json['nome'] as String? ?? 'Equipamento extra',
       descricao: json['descricao'] as String?,
       valorDiaria: valor,
-      quantidadeTotal: (json['quantidade_total'] as num?)?.toInt() ?? 0,
-      quantidadeReservada: (json['quantidade_reservada'] as num?)?.toInt() ?? 0,
-      quantidadeDisponivel: disponivel.toInt(),
+      quantidadeTotal: _asInt(json['quantidade_total']) ?? 0,
+      quantidadeReservada: _asInt(json['quantidade_reservada']) ?? 0,
+      quantidadeDisponivel: disponivel,
       fotos: (json['fotos'] as List<Object?>? ?? const [])
           .whereType<String>()
           .map((foto) => Uint8List.fromList(base64Decode(foto)))
           .toList(),
     );
   }
+
+  static int? _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '');
+  }
+
+  static num? _asNum(Object? value) {
+    if (value is num) return value;
+    return num.tryParse(value?.toString() ?? '');
+  }
 }
 
 class ExtrasApi {
+  ExtrasApi({AuthApi? auth}) : _auth = auth ?? authApi;
+
+  final AuthApi _auth;
+
   Future<List<EquipamentoExtra>> listarDisponiveis() async {
-    final resposta = await authApi.get('/extras');
+    final resposta = await _auth.get('/extras');
     final itens = resposta['extras'];
     if (itens is! List) {
       throw const AuthApiException('A API retornou extras inválidos.');
@@ -66,7 +82,7 @@ class ExtrasApi {
   }
 
   Future<List<EquipamentoExtra>> listarAdmin() async {
-    final resposta = await authApi.get('/extras/admin');
+    final resposta = await _auth.get('/extras/admin');
     final itens = resposta['extras'];
     if (itens is! List) {
       throw const AuthApiException('A API retornou extras inválidos.');
@@ -85,7 +101,7 @@ class ExtrasApi {
     required int quantidadeTotal,
     List<Uint8List> fotos = const [],
   }) async {
-    await authApi.postAutenticado('/extras/admin', {
+    await _auth.postAutenticado('/extras/admin', {
       'codigo': codigo,
       'nome': nome,
       'descricao': descricao,
@@ -112,7 +128,7 @@ class ExtrasApi {
     if (ativo != null) dados['ativo'] = ativo;
     if (fotos != null)
       dados['fotos'] = [for (final foto in fotos) base64Encode(foto)];
-    await authApi.patchAutenticado('/extras/admin/$id', dados);
+    await _auth.patchAutenticado('/extras/admin/$id', dados);
   }
 }
 
