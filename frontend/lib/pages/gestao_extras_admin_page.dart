@@ -117,6 +117,29 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
     }
   }
 
+  Future<void> _excluir(EquipamentoExtra extra) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir equipamento?'),
+        content: Text('Excluir "${extra.nome}"? Extras usados em contratos só podem ser desativados.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Excluir')),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
+    try {
+      await _extrasApi.excluir(extra.id);
+      if (!mounted) return;
+      setState(_atualizar);
+      _aviso('Equipamento extra excluído.');
+    } on AuthApiException catch (erro) {
+      if (mounted) _aviso(erro.message);
+    }
+  }
+
   void _aviso(String texto) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -204,6 +227,11 @@ class _GestaoExtrasAdminPageState extends State<GestaoExtrasAdminPage> {
                               tooltip: 'Editar quantidade',
                               onPressed: () => _editarQuantidade(extra),
                               icon: const Icon(Icons.edit_outlined),
+                            ),
+                            IconButton(
+                              tooltip: 'Excluir equipamento',
+                              onPressed: () => _excluir(extra),
+                              icon: const Icon(Icons.delete_outline),
                             ),
                           ],
                         ),

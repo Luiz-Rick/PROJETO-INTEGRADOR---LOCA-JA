@@ -130,6 +130,10 @@ class ExtrasApi {
       dados['fotos'] = [for (final foto in fotos) base64Encode(foto)];
     await _auth.patchAutenticado('/extras/admin/$id', dados);
   }
+
+  Future<void> excluir(int id) async {
+    await _auth.deleteAutenticado('/extras/admin/$id');
+  }
 }
 
 final ExtrasApi extrasApi = ExtrasApi();
